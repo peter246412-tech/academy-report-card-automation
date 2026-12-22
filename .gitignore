@@ -54,5 +54,8 @@ supabase/.temp/
 playwright-report/
 test-results/
 
+# Impeccable local cache and review output
+.impeccable/
+
 # Personal Claude Code settings
 .claude/settings.local.json
