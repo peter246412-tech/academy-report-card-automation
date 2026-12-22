@@ -18,4 +18,5 @@ jobs:
         with:
           node-version: '22'
       - name: Run synthetic-data regression tests
+        working-directory: legacy/apps-script
         run: node --test tests/new-student.test.cjs tests/quarter-reset.test.cjs tests/workflows.test.cjs
