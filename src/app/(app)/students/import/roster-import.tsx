@@ -53,7 +53,7 @@ export function RosterImport({
   }
 
   return (
-    <div className="mt-4 flex flex-col gap-4">
+    <div className="flex flex-col gap-4">
       <Field label="엑셀에서 요일, 시간, 반 이름, 학생 이름 4열을 복사해 붙여넣으세요">
         {(id) => (
           <textarea
@@ -65,7 +65,7 @@ export function RosterImport({
             }}
             rows={entries.length > 0 ? 4 : 10}
             spellCheck={false}
-            className="w-full max-w-3xl rounded-lg border border-input px-2.5 py-2 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
+            className="w-full max-w-3xl rounded-lg border border-input bg-card px-2.5 py-2 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
           />
         )}
       </Field>
@@ -73,7 +73,7 @@ export function RosterImport({
       {missingClasses.length > 0 && (
         <p className="text-sm text-notice-foreground">
           없는 반: {missingClasses.join(", ")}.{" "}
-          <TermLink href="/classes/new?kind=regular">반 만들기</TermLink>에서 먼저 만든 뒤 다시
+          <TermLink href="/classes/new">반 추가</TermLink>에서 먼저 만든 뒤 다시
           붙여넣어 주세요.
         </p>
       )}
@@ -95,7 +95,7 @@ export function RosterImport({
               {entries.map((entry) => (
                 <tr key={entry.line}>
                   <Td>
-                    <label className="-mx-3 flex h-full min-h-10 items-center px-3">
+                    <label className="-mx-4 flex h-full min-h-11 items-center px-4">
                       <input
                         type="checkbox"
                         aria-label={`${entry.name || `${entry.line}번째 줄`} 등록`}
@@ -113,7 +113,7 @@ export function RosterImport({
                   <Td>{entry.days}</Td>
                   <Td className="tabular-nums">{entry.timeSlot}</Td>
                   <Td>
-                    {entry.error && <span className="text-destructive">{entry.error}</span>}
+                    {entry.error && <span className="font-medium text-notice-foreground">{entry.error}</span>}
                     {entry.error && entry.warnings.length > 0 && " · "}
                     <span className="text-notice-foreground">{entry.warnings.join(" · ")}</span>
                   </Td>

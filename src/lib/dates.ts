@@ -5,6 +5,13 @@ export function todayInSeoul(now: Date = new Date()): string {
   return seoulDate.format(now);
 }
 
+const longDate = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", dateStyle: "full" });
+
+/** 2026년 12월 22일 화요일 */
+export function formatLongDate(date: Date): string {
+  return longDate.format(date);
+}
+
 /** 2026-12-22 → 2026. 12. 22. */
 export function formatDate(date: string | null): string {
   return date ? `${date.replaceAll("-", ". ")}.` : "";

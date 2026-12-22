@@ -1,0 +1,113 @@
+import { expect, test, type Page } from "@playwright/test";
+
+// 미리보기 DB 하나를 함께 쓰므로 테스트마다 다른 이름을 쓴다.
+const visit = (page: Page, path: string) => page.goto(path, { waitUntil: "networkidle" });
+
+async function addTeacher(page: Page, name: string) {
+  await page.getByRole("button", { name: "선생님 추가" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("이름").fill(name);
+  await dialog.getByRole("button", { name: "추가", exact: true }).click();
+  await expect(dialog).toBeHidden();
+}
+
+async function addClass(page: Page, name: string) {
+  await visit(page, "/classes/new");
+  await page.getByLabel("구분").selectOption({ label: "문법반" });
+  await page.getByLabel("반 이름").fill(name);
+  await page.getByRole("button", { name: "만들기" }).click();
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+}
+
+test("이름만 등록한 선생님에게 반을 맡기면 이력이 남는다", async ({ page }) => {
+  await addClass(page, "담당시험반");
+  await visit(page, "/classes");
+  await addTeacher(page, "이름만");
+
+  await page.getByRole("button", { name: /^담당 미정/ }).click();
+  await page.getByLabel("담당시험반 담당 선생님").selectOption({ label: "이름만" });
+  // 담당이 정해지면 미정 목록에서 빠진다.
+  await expect(page.getByRole("link", { name: "담당시험반" })).toBeHidden();
+
+  await page.getByRole("button", { name: "이름만 1" }).click();
+  await expect(page.getByRole("table").getByRole("link")).toHaveText(["담당시험반"]);
+
+  await page.getByRole("link", { name: "담당시험반" }).click();
+  await expect(
+    page
+      .getByRole("region", { name: "담당 변경 이력" })
+      .getByRole("row", { name: /담당 미정 이름만 미리보기/ }),
+  ).toBeVisible();
+
+  // 상세 화면에서 돌아와도 고른 선생님이 유지된다.
+  await page.goBack();
+  await expect(page.getByRole("button", { name: "이름만 1" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+});
+
+test("맡은 반이 있는 선생님은 목록에서 뺄 수 없다", async ({ page }) => {
+  await visit(page, "/classes");
+  await page.getByRole("button", { name: /^가상두리/ }).click();
+  await page.getByRole("button", { name: "선생님 정보 수정" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "목록에서 빼기" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("담당하는 반이 남아 있습니다");
+});
+
+test("맡은 반이 없는 선생님은 목록에서 뺄 수 있다", async ({ page }) => {
+  await visit(page, "/classes");
+  await addTeacher(page, "그만둔선생");
+  await page.getByRole("button", { name: "그만둔선생 0" }).click();
+  await page.getByRole("button", { name: "선생님 정보 수정" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "목록에서 빼기" }).click();
+  await expect(page.getByRole("button", { name: /^그만둔선생/ })).toHaveCount(0);
+});
+
+test("출력 설정을 저장하면 다시 열어도 남는다", async ({ page }) => {
+  await visit(page, "/settings");
+  const form = page.getByRole("form", { name: "출력 설정" });
+  await form.getByLabel("전화번호").fill("02-000-0000");
+  await form.getByLabel("용지").selectOption("B5");
+  await form.getByLabel("평균", { exact: true }).uncheck();
+  await form.getByLabel("본문").fill("첫 줄\n둘째 줄");
+  await form.getByRole("button", { name: "저장" }).click();
+  await expect(form.getByText("저장했습니다.")).toBeVisible();
+
+  await visit(page, "/settings");
+  await expect(form.getByLabel("전화번호")).toHaveValue("02-000-0000");
+  await expect(form.getByLabel("용지")).toHaveValue("B5");
+  await expect(form.getByLabel("평균", { exact: true })).not.toBeChecked();
+  await expect(form.getByLabel("본문")).toHaveValue("첫 줄\n둘째 줄");
+});
+
+test("로고를 올리고 지울 수 있고 다른 형식은 거절한다", async ({ page }) => {
+  await visit(page, "/settings");
+  const file = page.getByLabel("로고 파일");
+  await file.setInputFiles({ name: "a.gif", mimeType: "image/gif", buffer: Buffer.from("GIF") });
+  await expect(page.getByRole("alert").first()).toContainText("PNG나 JPG");
+
+  await file.setInputFiles("public/logo.jpg");
+  await expect(page.getByRole("img", { name: "등록한 로고" })).toBeVisible();
+  await page.getByRole("button", { name: "로고 지우기" }).click();
+  await expect(page.getByRole("img", { name: "등록한 로고" })).toBeHidden();
+});
+
+test("허용 이메일을 추가하고 삭제하며 마지막 원장은 지울 수 없다", async ({ page }) => {
+  await visit(page, "/settings?tab=accounts");
+  const form = page.getByRole("form", { name: "이메일 추가" });
+  await form.getByLabel("이름").fill("새직원");
+  await form.getByLabel("Google 이메일").fill("New.Staff@example.com");
+  await form.getByRole("button", { name: "추가" }).click();
+  await expect(page.getByRole("cell", { name: "new.staff@example.com" })).toBeVisible();
+
+  await page.getByRole("button", { name: "새직원 삭제" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "삭제", exact: true }).click();
+  await expect(page.getByRole("cell", { name: "new.staff@example.com" })).toBeHidden();
+
+  await page.getByRole("button", { name: "미리보기 삭제" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "삭제", exact: true }).click();
+  await expect(dialog.getByRole("alert")).toContainText("원장 계정은 하나 이상");
+});

@@ -8,7 +8,15 @@
   --font-sans:
     "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont,
     "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
-  --font-heading: var(--font-sans);
+  --font-heading: "Noto Serif KR", "AppleMyungjo", "Batang", serif;
+  --color-gold: var(--gold);
+  --color-link: var(--link);
+  --color-link-hover: var(--link-hover);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-accent: var(--sidebar-accent);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -38,32 +46,42 @@
   --radius-xl: calc(var(--radius) * 1.4);
 }
 
-/* 기준색은 기존 성적표의 청록(#0b4f65)이다. 금색은 로고에만 쓴다. */
+/* 아이보리 바탕, 먹색 글자, 골드 포인트. 원색 빨강·파랑, 그라데이션, 진한 그림자는 쓰지 않는다. */
 :root {
-  --background: #ffffff;
-  --foreground: #16262d;
+  --background: #f6f4ef;
+  --foreground: #1c1d20;
   --card: #ffffff;
-  --card-foreground: #16262d;
+  --card-foreground: #1c1d20;
   --popover: #ffffff;
-  --popover-foreground: #16262d;
-  --primary: #0b4f65;
-  --primary-foreground: #ffffff;
-  --secondary: #eef3f5;
-  --secondary-foreground: #16262d;
-  --muted: #f3f6f7;
-  --muted-foreground: #55676f;
-  --accent: #e3eef2;
-  --accent-foreground: #0b4f65;
-  --destructive: #b42318;
-  --notice: #fdf6e3;
-  --notice-foreground: #6b4e00;
-  --notice-border: #ecd9a0;
-  --border: #dde4e7;
-  --input: #80929a;
-  --ring: #2b7a94;
-  --sidebar: #ffffff; /* 로고 파일의 배경이 흰색이다. */
-  --sidebar-border: #dde4e7;
-  --radius: 0.375rem;
+  --popover-foreground: #1c1d20;
+  --primary: #1c1d20;
+  --primary-foreground: #f6f4ef;
+  --secondary: #f6f4ef;
+  --secondary-foreground: #4a4842;
+  --muted: #f6f4ef;
+  --muted-foreground: #6b6860;
+  --accent: #f6f4ef;
+  --accent-foreground: #1c1d20;
+  --gold: #b8955a;
+  --link: #8a6b3a;
+  --link-hover: #5e4824;
+  /* 완료 */
+  --success: #eef3ec;
+  --success-foreground: #4f6b52;
+  /* 미완료·주의. 오류도 빨강 대신 이 색과 문구로 알린다. */
+  --notice: #f7eedc;
+  --notice-foreground: #7a5a20;
+  --notice-border: #b8955a;
+  --destructive: #7a5a20;
+  --border: #e3ded3;
+  --input: #e3ded3;
+  --ring: #8a6b3a;
+  --sidebar: #16181c;
+  --sidebar-foreground: #f6f4ef;
+  --sidebar-muted: #b5b1a6;
+  --sidebar-accent: #23262c;
+  --sidebar-border: #2e3138;
+  --radius: 0.625rem; /* 버튼·입력 8~10px, 카드(xl) 14px */
 }
 
 @layer base {

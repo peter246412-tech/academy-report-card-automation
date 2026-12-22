@@ -38,11 +38,17 @@ export function SaveMessage({ error, notice }: { error: string | null; notice?: 
   return (
     <>
       {error && (
-        <p role="alert" className="text-sm text-destructive">
+        <p
+          role="alert"
+          className="rounded-md bg-notice px-2.5 py-1.5 text-sm text-notice-foreground"
+        >
           {error}
         </p>
       )}
-      <p role="status" className="text-sm text-accent-foreground empty:hidden">
+      <p
+        role="status"
+        className="w-fit rounded-md bg-success px-2.5 py-1.5 text-sm text-success-foreground empty:hidden"
+      >
         {notice}
       </p>
     </>

@@ -101,7 +101,7 @@ export function NewStudentDialog({
           <Field label="정규반">
             {(id) => <ClassSelect id={id} name="regular" classes={classes} kind="regular" />}
           </Field>
-          <Field label="Grammar반">
+          <Field label="문법반">
             {(id) => <ClassSelect id={id} name="grammar" classes={classes} kind="grammar" />}
           </Field>
           <div className="flex flex-wrap items-center justify-end gap-3 sm:col-span-2">

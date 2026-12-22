@@ -114,7 +114,7 @@ test("명단을 붙여넣으면 문제 있는 줄을 빼고 등록한다", async
 
 test("반을 만들고 학생을 추가한 뒤에는 폐강할 수 없다", async ({ page }) => {
   await registerStudent(page, "추가학생");
-  await visit(page, "/classes/new?kind=regular");
+  await visit(page, "/classes/new");
   await page.getByLabel("반 이름").fill("Advanced7");
   await page.getByLabel("레벨").selectOption({ label: "Advanced" });
   await page.getByRole("button", { name: "만들기" }).click();
@@ -130,7 +130,8 @@ test("반을 만들고 학생을 추가한 뒤에는 폐강할 수 없다", asyn
 });
 
 test("같은 이름의 반은 만들 수 없다", async ({ page }) => {
-  await visit(page, "/classes/new?kind=grammar");
+  await visit(page, "/classes/new");
+  await page.getByLabel("구분").selectOption({ label: "문법반" });
   await page.getByLabel("반 이름").fill("a");
   await page.getByRole("button", { name: "만들기" }).click();
   await expect(page.getByRole("alert").first()).toContainText("같은 이름의 반");

@@ -13,7 +13,7 @@ export type StudentStatus = keyof typeof STUDENT_STATUS_LABELS;
 
 export const CLASS_KIND_LABELS = {
   regular: "정규반",
-  grammar: "Grammar반",
+  grammar: "문법반",
 } as const;
 export type ClassKind = keyof typeof CLASS_KIND_LABELS;
 export const CLASS_KINDS = ["regular", "grammar"] as const satisfies readonly ClassKind[];

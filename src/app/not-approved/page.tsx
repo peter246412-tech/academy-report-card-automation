@@ -13,7 +13,7 @@ export default async function NotApprovedPage() {
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center px-6 py-12">
-      <h1 className="text-xl font-semibold">승인되지 않은 계정입니다</h1>
+      <h1 className="font-heading text-2xl font-semibold">승인되지 않은 계정입니다</h1>
       <p className="mt-2 text-sm text-muted-foreground">
         {viewer.email && (
           <>

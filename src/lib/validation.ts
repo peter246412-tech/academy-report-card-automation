@@ -9,6 +9,13 @@ const text = z.string().transform(cleanText);
 
 export const requiredText = (message: string) => text.pipe(z.string().min(1, message).max(100));
 export const optionalText = text.pipe(z.string().max(100)).transform((value) => value || null);
+export const email = text
+  .transform((value) => value.toLowerCase())
+  .pipe(z.email("이메일 주소를 확인해 주세요."));
+export const optionalEmail = z.union([
+  z.string().regex(/^\s*$/).transform(() => null),
+  email,
+]);
 export const id = z.uuid("잘못된 요청입니다. 새로고침해 주세요.");
 export const optionalId = z
   .union([z.literal(""), id])

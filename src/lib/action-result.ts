@@ -13,6 +13,14 @@ const DB_MESSAGES: Record<string, string> = {
   date_overlaps_history: "그 날짜에는 이미 다른 반에 다닌 이력이 있습니다. 날짜를 확인해 주세요.",
   date_before_enrolled: "등록일보다 앞선 날짜입니다.",
   classes_active_name_key: "같은 이름의 반이 이미 있습니다.",
+  teachers_active_name_key:
+    "같은 이름의 선생님이 이미 있습니다. 구분할 수 있게 적어 주세요.",
+  teachers_email_key: "다른 선생님이 이미 쓰고 있는 이메일입니다.",
+  teacher_not_active: "목록에서 뺀 선생님입니다. 새로고침한 뒤 다시 골라 주세요.",
+  teacher_has_classes: "담당하는 반이 남아 있습니다. 담당을 먼저 바꿔 주세요.",
+  staff_allowlist_pkey: "이미 등록된 이메일입니다.",
+  last_admin: "원장 계정은 하나 이상 있어야 합니다.",
+  "row-level security": "이 계정으로는 바꿀 수 없습니다.",
   classes_regular_needs_level: "정규반은 레벨을 골라야 합니다.",
 };
 

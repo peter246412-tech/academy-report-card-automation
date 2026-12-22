@@ -24,7 +24,7 @@ const COLUMNS = [
   { key: "name", label: "이름" },
   { key: "grade", label: "학년" },
   { key: "regular", label: "정규반" },
-  { key: "grammar", label: "Grammar반" },
+  { key: "grammar", label: "문법반" },
   { key: "status", label: "상태" },
   { key: "enrolled", label: "등록일" },
 ] as const;
@@ -93,7 +93,7 @@ export function StudentTable({
 
   return (
     <>
-      <div role="search" className="mt-4 mb-3 flex flex-wrap items-center gap-2">
+      <div role="search" className="mb-4 flex flex-wrap items-center gap-2">
         <Input
           type="search"
           aria-label="이름 검색"
@@ -108,7 +108,7 @@ export function StudentTable({
           onChange={(event) => update({ class: event.target.value })}
         >
           <option value="">모든 반</option>
-          <option value="none">정규반 없음</option>
+          <option value="none">정규반 미배정</option>
           {CLASS_KINDS.map((kind) => (
             <optgroup key={kind} label={CLASS_KIND_LABELS[kind]}>
               {classes
@@ -159,7 +159,7 @@ export function StudentTable({
               return (
                 <Th
                   key={key}
-                  className="px-1"
+                  className="px-1.75"
                   aria-sort={sorted ? (filters.desc ? "descending" : "ascending") : undefined}
                 >
                   <Button

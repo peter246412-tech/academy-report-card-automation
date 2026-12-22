@@ -74,10 +74,10 @@ export async function listEnrollments(
 
 export async function getClassFormOptions(): Promise<ClassFormOptions> {
   const db = await getDb();
-  const [levels, settings, profiles] = await Promise.all([
+  const [levels, settings, teachers] = await Promise.all([
     db.list<{ id: string; name: string; sort_order: number }>("levels"),
     db.list<{ key: string; value: unknown }>("settings"),
-    db.list<{ id: string; name: string; is_active: boolean }>("profiles"),
+    listTeachers(),
   ]);
   const setting = (key: string) =>
     (settings.find((row) => row.key === key)?.value ?? []) as string[];
@@ -85,9 +85,39 @@ export async function getClassFormOptions(): Promise<ClassFormOptions> {
     levels: levels.sort((a, b) => a.sort_order - b.sort_order),
     days: setting("class_days"),
     timeSlots: setting("class_time_slots"),
-    teachers: profiles
-      .filter((profile) => profile.is_active)
-      .sort((a, b) => a.name.localeCompare(b.name, "ko"))
-      .map(({ id, name }) => ({ id, name })),
+    teachers: teachers.map(({ id, name }) => ({ id, name })),
   };
+}
+
+export type TeacherRow = {
+  id: string;
+  name: string;
+  email: string | null;
+  is_active: boolean;
+  has_account: boolean;
+  updated_at: string;
+};
+
+/** 목록에서 뺀 선생님은 제외한다. */
+export async function listTeachers(): Promise<TeacherRow[]> {
+  const rows = await (await getDb()).list<TeacherRow>("teacher_list");
+  return rows
+    .filter((teacher) => teacher.is_active)
+    .sort((a, b) => a.name.localeCompare(b.name, "ko"));
+}
+
+export type TeacherChangeRow = {
+  id: string;
+  from_name: string | null;
+  to_name: string | null;
+  changed_at: string;
+  changed_by_name: string | null;
+};
+
+/** 최근 변경부터. */
+export async function listTeacherChanges(classId: string): Promise<TeacherChangeRow[]> {
+  const rows = await (
+    await getDb()
+  ).list<TeacherChangeRow>("class_teacher_changes", { class_id: classId });
+  return rows.sort((a, b) => b.changed_at.localeCompare(a.changed_at));
 }

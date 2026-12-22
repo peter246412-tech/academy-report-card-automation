@@ -1,26 +1,26 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import type { SubmitEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import { Field, formValues, SaveMessage, useSave } from "@/components/app/form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import type { ClassRow } from "@/lib/classes";
-import type { ClassKind } from "@/lib/config/school";
+import { CLASS_KIND_LABELS, CLASS_KINDS, type ClassKind } from "@/lib/config/school";
 import type { ClassFormOptions } from "@/lib/data/school";
 import { withTerm } from "@/lib/terms";
 import { saveClass } from "./actions";
 
 export function ClassForm({
-  kind,
   item,
   options,
 }: {
-  kind: ClassKind;
   item?: ClassRow;
   options: ClassFormOptions;
 }) {
+  // 구분은 만들 때만 고른다. 배정 이력이 구분을 기준으로 남기 때문이다.
+  const [kind, setKind] = useState<ClassKind>(item?.kind ?? "regular");
   const router = useRouter();
   const term = useSearchParams().get("term");
   const { pending, error, notice, save } = useSave();
@@ -52,6 +52,26 @@ export function ClassForm({
 
   return (
     <form onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-3">
+      {!item && (
+        <div className="sm:col-span-3 sm:w-1/3 sm:pr-3">
+          <Field label="구분">
+            {(id) => (
+              <NativeSelect
+                id={id}
+                value={kind}
+                onChange={(event) => setKind(event.target.value as ClassKind)}
+                className="w-full"
+              >
+                {CLASS_KINDS.map((value) => (
+                  <option key={value} value={value}>
+                    {CLASS_KIND_LABELS[value]}
+                  </option>
+                ))}
+              </NativeSelect>
+            )}
+          </Field>
+        </div>
+      )}
       {/* 저장된 값이 바뀌면 입력칸만 새로 만든다. 저장 안내는 남긴다. */}
       <div key={item?.updated_at} className="contents">
         <Field label="반 이름">
@@ -85,7 +105,11 @@ export function ClassForm({
               defaultValue={item?.teacher_id ?? ""}
               className="w-full"
             >
-              <option value="">선택 안 함</option>
+              <option value="">담당 미정</option>
+              {/* 폐강한 반의 담당이 목록에서 빠졌어도 저장할 때 지워지지 않게 한다. */}
+              {item?.teacher_id && !options.teachers.some((t) => t.id === item.teacher_id) && (
+                <option value={item.teacher_id}>{item.teacher_name}</option>
+              )}
               {options.teachers.map((teacher) => (
                 <option key={teacher.id} value={teacher.id}>
                   {teacher.name}

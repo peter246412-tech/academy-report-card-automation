@@ -1,46 +1,23 @@
-import {
-  BookOpen,
-  CalendarDays,
-  FileText,
-  GraduationCap,
-  House,
-  Printer,
-  School,
-  Settings,
-  Users,
-  type LucideIcon,
-} from "lucide-react";
+export const MENU = [
+  { href: "/students", label: "학생관리" },
+  { href: "/classes", label: "반 · 선생님 관리" },
+  { href: "/textbooks", label: "교재관리" },
+] as const;
 
-export type NavItem = {
-  href: string;
-  label: string;
-  icon: LucideIcon;
-  /** 선택한 분기의 데이터를 다루는 화면. 잠긴 분기 안내를 표시한다. */
-  termScoped: boolean;
-};
+export const HOME_SHORTCUTS = [
+  { href: "/students", label: "학생관리", description: "등록, 반 이동, 휴원·퇴원" },
+  { href: "/report-cards", label: "성적표 작성", description: "점수·코멘트 입력과 인쇄" },
+  { href: "/lesson-plans", label: "학습계획표", description: "반별 분기 수업 계획" },
+  { href: "/exam-papers", label: "시험지 만들기", description: "교재 범위로 문제 만들기" },
+] as const;
 
-export const NAV_GROUPS: readonly (readonly NavItem[])[] = [
-  [{ href: "/", label: "홈", icon: House, termScoped: true }],
-  [
-    { href: "/students", label: "학생관리", icon: Users, termScoped: false },
-    { href: "/classes", label: "반관리", icon: School, termScoped: false },
-    { href: "/textbooks", label: "교재관리", icon: BookOpen, termScoped: false },
-  ],
-  [
-    { href: "/report-cards", label: "성적표 작성", icon: GraduationCap, termScoped: true },
-    { href: "/lesson-plans", label: "학습계획표", icon: CalendarDays, termScoped: true },
-    { href: "/exam-papers", label: "시험지 만들기", icon: FileText, termScoped: true },
-  ],
-  [
-    { href: "/output-settings", label: "출력설정", icon: Printer, termScoped: false },
-    { href: "/settings", label: "시스템 설정", icon: Settings, termScoped: false },
-  ],
-];
+/** 선택한 분기의 데이터를 다루는 화면. 분기 드롭다운과 잠긴 분기 안내를 표시한다. */
+const TERM_SCOPED = ["/", "/report-cards", "/lesson-plans", "/exam-papers"];
 
-export function findNavItem(pathname: string): NavItem | undefined {
-  return NAV_GROUPS.flat().find((item) =>
-    item.href === "/"
-      ? pathname === "/"
-      : pathname === item.href || pathname.startsWith(`${item.href}/`),
-  );
+export function isUnder(pathname: string, href: string): boolean {
+  return pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
+}
+
+export function isTermScoped(pathname: string): boolean {
+  return TERM_SCOPED.some((href) => isUnder(pathname, href));
 }

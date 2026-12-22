@@ -1,31 +1,31 @@
 import { expect, test } from "@playwright/test";
 
-const MENUS = [
-  "홈",
-  "학생관리",
-  "반관리",
-  "교재관리",
-  "성적표 작성",
-  "학습계획표",
-  "시험지 만들기",
-  "출력설정",
-  "시스템 설정",
-];
 const LOCKED = "지난 분기 기록 · 읽기 전용";
 
-test("모든 메뉴로 이동할 수 있다", async ({ page }) => {
+test("사이드바 메뉴와 홈 바로가기로 모든 화면에 간다", async ({ page }) => {
   test.slow();
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "주 메뉴" });
-  for (const name of MENUS) {
+  await expect(nav.getByRole("link")).toHaveText(["학생관리", "반 · 선생님 관리", "교재관리"]);
+  for (const name of ["학생관리", "반 · 선생님 관리", "교재관리"]) {
     await nav.getByRole("link", { name }).click();
     await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
     await expect(nav.getByRole("link", { name })).toHaveAttribute("aria-current", "page");
   }
+
+  await page.getByRole("link", { name: "설정", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "설정" })).toBeVisible();
+
+  const shortcuts = page.getByRole("list", { name: "바로가기" });
+  for (const name of ["학생관리", "성적표 작성", "학습계획표", "시험지 만들기"]) {
+    await page.getByRole("link", { name: "월드프렙학원 홈" }).click();
+    await shortcuts.getByRole("link", { name }).click();
+    await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  }
 });
 
-test("고른 분기가 메뉴를 옮겨도 유지되고 잠긴 분기를 안내한다", async ({ page }) => {
-  await page.goto("/");
+test("고른 분기가 화면을 옮겨도 유지되고 잠긴 분기를 안내한다", async ({ page }) => {
+  await page.goto("/", { waitUntil: "networkidle" });
   await expect(page.getByLabel("분기").locator("option:checked")).toHaveText("2026년 4분기");
   await expect(page.getByText(LOCKED)).toBeHidden();
 
@@ -44,22 +44,26 @@ test("고른 분기가 메뉴를 옮겨도 유지되고 잠긴 분기를 안내�
   await expect(page.getByText(LOCKED)).toBeHidden();
 });
 
-test("휴대폰 너비에서 메뉴를 열어 이동하고 가로로 넘치지 않는다", async ({ page }) => {
+test("휴대폰에서는 메뉴가 본문 위에 놓이고 가로로 넘치지 않는다", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 740 });
   await page.goto("/");
-  await page.getByRole("button", { name: "메뉴 열기" }).click();
-  await page.getByRole("dialog").getByRole("link", { name: "반관리" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "반관리" })).toBeVisible();
-  await expect(page.getByRole("dialog")).toBeHidden();
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(overflow).toBe(0);
+  const nav = page.getByRole("navigation", { name: "주 메뉴" });
+  await nav.getByRole("link", { name: "반 · 선생님 관리" }).click();
+  const heading = page.getByRole("heading", { level: 1, name: "반 · 선생님 관리" });
+  await expect(heading).toBeVisible();
+  const navBox = (await nav.boundingBox())!;
+  expect(navBox.y + navBox.height).toBeLessThan((await heading.boundingBox())!.y);
+  for (const path of ["/classes", "/settings", "/settings?tab=accounts"]) {
+    await page.goto(path);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow, path).toBe(0);
+  }
 });
 
 test("로그아웃하면 로그인 화면으로 간다", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "미리보기" }).click();
-  await page.getByRole("menuitem", { name: "로그아웃" }).click();
+  await page.getByRole("button", { name: "로그아웃" }).click();
   await expect(page).toHaveURL("/login");
 });

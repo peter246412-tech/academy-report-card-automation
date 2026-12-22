@@ -1,45 +1,72 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
-import { findNavItem, NAV_GROUPS } from "@/lib/config/navigation";
-import { withTerm } from "@/lib/terms";
+import { usePathname } from "next/navigation";
+import { isUnder, MENU } from "@/lib/config/navigation";
 import { cn } from "@/lib/utils";
+import { Brand } from "./brand";
+import { TermLink } from "./term-link";
 
-export function NavList({ onNavigate }: { onNavigate?: () => void }) {
-  const current = findNavItem(usePathname());
-  const termId = useSearchParams().get("term");
+const FOCUS = "rounded-sm focus-visible:outline-gold";
 
+export function HomeLink() {
+  const active = usePathname() === "/";
   return (
-    <nav aria-label="주 메뉴" className="flex flex-col gap-3 px-3">
-      {NAV_GROUPS.map((group) => (
-        <ul
-          key={group[0].href}
-          className="flex flex-col gap-0.5 border-sidebar-border not-first:border-t not-first:pt-3"
-        >
-          {group.map((item) => {
-            const active = item === current;
-            return (
-              <li key={item.href}>
-                <Link
-                  href={withTerm(item.href, termId)}
-                  aria-current={active ? "page" : undefined}
-                  onClick={onNavigate}
-                  className={cn(
-                    "flex h-11 items-center gap-2.5 rounded-md px-2.5 text-sm transition-colors md:h-9",
-                    active
-                      ? "bg-accent font-semibold text-accent-foreground"
-                      : "text-foreground hover:bg-secondary",
-                  )}
-                >
-                  <item.icon aria-hidden className="size-4 shrink-0" />
-                  {item.label}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      ))}
+    <TermLink
+      plain
+      href="/"
+      aria-label="월드프렙학원 홈"
+      aria-current={active ? "page" : undefined}
+      className={cn("inline-block", FOCUS)}
+    >
+      <Brand />
+    </TermLink>
+  );
+}
+
+export function NavList() {
+  const pathname = usePathname();
+  return (
+    <nav aria-label="주 메뉴">
+      <ul className="flex md:flex-col md:gap-1">
+        {MENU.map((item) => {
+          const active = isUnder(pathname, item.href);
+          return (
+            <li key={item.href} className="flex-1">
+              <TermLink
+                plain
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "flex h-11 items-center justify-center border-gold px-2 text-sm whitespace-nowrap transition-colors focus-visible:-outline-offset-2 focus-visible:outline-gold max-md:border-b-3 md:justify-start md:border-l-3 md:px-5.25",
+                  active
+                    ? "bg-sidebar-accent font-semibold text-sidebar-foreground"
+                    : "border-transparent text-sidebar-muted hover:text-sidebar-foreground",
+                )}
+              >
+                {item.label}
+              </TermLink>
+            </li>
+          );
+        })}
+      </ul>
     </nav>
+  );
+}
+
+export function SettingsLink() {
+  const active = isUnder(usePathname(), "/settings");
+  return (
+    <TermLink
+      plain
+      href="/settings"
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "inline-flex h-11 items-center underline-offset-4 hover:text-sidebar-foreground hover:underline md:h-6",
+        active && "font-semibold text-sidebar-foreground",
+        FOCUS,
+      )}
+    >
+      설정
+    </TermLink>
   );
 }

@@ -3,6 +3,9 @@ import { isPreview } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 import { DbError, type Db } from "./types";
 
+/** id 열이 없는 표의 정렬 기준. */
+const KEY_COLUMNS: Record<string, string> = { settings: "key", staff_allowlist: "email" };
+
 /** 표와 목록은 list로 읽고, 저장은 DB 함수를 call로 부른다. 권한은 DB의 RLS가 확인한다. */
 export async function getDb(): Promise<Db> {
   if (process.env.NODE_ENV === "development" && isPreview) {
@@ -19,7 +22,7 @@ export async function getDb(): Promise<Db> {
           .from(source)
           .select("*", { count: "exact" })
           .match(filter)
-          .order(source === "settings" ? "key" : "id")
+          .order(KEY_COLUMNS[source] ?? "id")
           .range(rows.length, rows.length + 999);
         if (error) throw new DbError(error.message);
         rows.push(...(data as T[]));

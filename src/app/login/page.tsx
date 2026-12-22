@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import { redirect } from "next/navigation";
+import { Brand } from "@/components/app/brand";
 import { Button } from "@/components/ui/button";
 import { signInWithGoogle } from "@/lib/auth/actions";
 import { getViewer } from "@/lib/auth/viewer";
@@ -21,23 +21,15 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center px-6 py-12">
-      {/* 로고 파일 왼쪽에 있는 여백만큼 당겨 글자와 맞춘다. */}
-      <Image
-        src="/logo.jpg"
-        alt="월드프렙학원"
-        width={192}
-        height={68}
-        preload
-        className="-ml-4.5"
-      />
-      <h1 className="mt-4 text-xl font-semibold">영어과 업무 시스템</h1>
+      <Brand />
+      <h1 className="mt-8 font-heading text-2xl font-semibold">영어과 업무 시스템</h1>
       <p className="mt-2 text-sm text-muted-foreground">
         등록된 학원 직원 계정으로 로그인해 주세요.
       </p>
       {message && (
         <p
           role="alert"
-          className="mt-6 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+          className="mt-6 rounded-md bg-notice px-3 py-2 text-sm text-notice-foreground"
         >
           {message}
         </p>
