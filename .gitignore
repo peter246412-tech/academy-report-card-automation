@@ -17,3 +17,42 @@ node_modules/
 private/
 exports/
 generated/
+
+# Spreadsheet and data exports that may contain student records
+*.xls
+*.xlsm
+*.tsv
+*.dump
+*.bak
+
+# Secrets and credentials
+.env
+.env.*
+!.env.example
+.clasprc.json
+*.pem
+*.key
+client_secret*.json
+credentials*.json
+service-account*.json
+
+# Next.js, TypeScript, and Vercel
+.next/
+out/
+build/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+.vercel/
+npm-debug.log*
+
+# Supabase local state
+supabase/.branches/
+supabase/.temp/
+
+# Playwright output
+playwright-report/
+test-results/
+
+# Personal Claude Code settings
+.claude/settings.local.json
