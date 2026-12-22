@@ -49,7 +49,7 @@ export function ClassTable({
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center gap-2">
+      <div className="mb-7 flex flex-wrap items-center gap-2">
         <div role="group" aria-label="선생님별 보기" className="flex flex-wrap gap-2">
           {chips.map((chip) => {
             const count = classes.filter((item) => matches(item, chip.value)).length;
@@ -61,7 +61,7 @@ export function ClassTable({
                 aria-pressed={pressed}
                 onClick={() => select(chip.value)}
                 className={cn(
-                  "h-11 rounded-full border px-3.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:h-8",
+                  "h-11 rounded-full border px-4 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:h-9",
                   pressed
                     ? "border-primary bg-primary text-primary-foreground"
                     : chip.value === NONE && count > 0
@@ -90,28 +90,28 @@ export function ClassTable({
           <tr>
             <Th>반</Th>
             <Th>구분</Th>
-            <Th>요일·시간</Th>
-            <Th className="text-right">학생 수</Th>
-            <Th className="w-56">담당 선생님</Th>
+            <Th>요일 · 시간</Th>
+            <Th className="text-right">학생</Th>
+            <Th className="w-58 pl-6">담당 선생님</Th>
           </tr>
         </thead>
         <tbody>
           {visible.map((item) => (
-            <tr key={item.id} className={item.teacher_id ? "hover:bg-muted/60" : "bg-notice/50"}>
+            <tr key={item.id} className="hover:bg-muted/60">
               <Td>
                 <TermLink href={`/classes/${item.id}`}>{item.name}</TermLink>
               </Td>
-              <Td>{CLASS_KIND_LABELS[item.kind]}</Td>
-              <Td className="tabular-nums">
+              <Td className="text-muted-foreground">{CLASS_KIND_LABELS[item.kind]}</Td>
+              <Td className="text-muted-foreground tabular-nums">
                 {[item.days, item.time_slot].filter(Boolean).join(" ")}
               </Td>
               <Td className="text-right tabular-nums">
-                {item.enrolled_count}명
                 {item.paused_count > 0 && (
-                  <span className="text-muted-foreground"> (휴원 {item.paused_count})</span>
+                  <span className="text-xs text-muted-foreground">휴원 {item.paused_count} · </span>
                 )}
+                {item.enrolled_count}
               </Td>
-              <Td className="py-1.5">
+              <Td className="py-2.5 pl-6">
                 <TeacherSelect item={item} teachers={teachers} />
               </Td>
             </tr>
@@ -147,7 +147,7 @@ function TeacherSelect({ item, teachers }: { item: ClassRow; teachers: TeacherRo
         disabled={pending}
         onChange={(event) => change(event.target.value)}
         className={cn(
-          "w-full min-w-40",
+          "w-38",
           !current &&
             "[&>select]:border-notice-border [&>select]:bg-notice [&>select]:font-medium [&>select]:text-notice-foreground",
         )}

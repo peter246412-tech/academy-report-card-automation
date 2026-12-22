@@ -36,6 +36,7 @@
   --color-notice-foreground: var(--notice-foreground);
   --color-notice-border: var(--notice-border);
   --color-border: var(--border);
+  --color-border-soft: var(--border-soft);
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-sidebar: var(--sidebar);
@@ -69,12 +70,13 @@
   --success: #eef3ec;
   --success-foreground: #4f6b52;
   /* 미완료·주의. 오류도 빨강 대신 이 색과 문구로 알린다. */
-  --notice: #f7eedc;
+  --notice: #fbf3e6;
   --notice-foreground: #7a5a20;
-  --notice-border: #b8955a;
+  --notice-border: #e8ca9f;
   --destructive: #7a5a20;
   --border: #e3ded3;
-  --input: #e3ded3;
+  --border-soft: #f1ede4;
+  --input: #d9d3c6;
   --ring: #8a6b3a;
   --sidebar: #16181c;
   --sidebar-foreground: #f6f4ef;

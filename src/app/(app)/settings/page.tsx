@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/app/page-layout";
 import { TermLink } from "@/components/app/term-link";
+import { Button } from "@/components/ui/button";
+import { signOut } from "@/lib/auth/actions";
 import { getViewer } from "@/lib/auth/viewer";
 import { getOutputSettings, listOutputImages, listStaff } from "@/lib/data/settings";
 import { cn } from "@/lib/utils";
@@ -19,7 +21,16 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
   const current = (await searchParams).tab === "accounts" ? "accounts" : "output";
   return (
     <div className="max-w-3xl">
-      <PageHeader title="설정" />
+      <PageHeader
+        title="설정"
+        actions={
+          <form action={signOut}>
+            <Button type="submit" variant="outline">
+              로그아웃
+            </Button>
+          </form>
+        }
+      />
       <nav aria-label="설정 구분" className="-mt-4 mb-8 flex gap-6 border-b">
         {TABS.map((tab) => (
           <TermLink

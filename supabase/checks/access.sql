@@ -77,6 +77,13 @@ begin
   exception
     when insufficient_privilege then null;
   end;
+  begin
+    perform public.unlock_term(term, '확인');
+    raise exception '선생님 계정이 분기 잠금을 풀 수 있습니다';
+  exception
+    when raise_exception then
+      if sqlerrm <> 'admin_only' then raise; end if;
+  end;
   perform public.register_student('가상 학생', null, '2026-01-01', null, class);
   foreach tbl in array staff_tables loop
     execute format('select count(*) from public.%I', tbl) into visible;

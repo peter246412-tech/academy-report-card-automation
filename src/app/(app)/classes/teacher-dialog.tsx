@@ -52,7 +52,9 @@ export function TeacherDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline">{teacher ? "선생님 정보 수정" : "선생님 추가"}</Button>
+        <Button variant="outline" size={teacher ? "default" : "lg"}>
+          {teacher ? "선생님 정보 수정" : "선생님 추가"}
+        </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>

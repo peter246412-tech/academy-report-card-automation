@@ -65,7 +65,7 @@ export function RosterImport({
             }}
             rows={entries.length > 0 ? 4 : 10}
             spellCheck={false}
-            className="w-full max-w-3xl rounded-lg border border-input bg-card px-2.5 py-2 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
+            className="w-full max-w-3xl rounded-lg border border-input bg-card px-3.5 py-2 text-base outline-none focus-visible:border-gold focus-visible:ring-3 focus-visible:ring-gold/30 md:text-sm"
           />
         )}
       </Field>
@@ -95,7 +95,7 @@ export function RosterImport({
               {entries.map((entry) => (
                 <tr key={entry.line}>
                   <Td>
-                    <label className="-mx-4 flex h-full min-h-11 items-center px-4">
+                    <label className="-mx-2 flex h-full min-h-11 min-w-11 items-center px-2">
                       <input
                         type="checkbox"
                         aria-label={`${entry.name || `${entry.line}번째 줄`} 등록`}

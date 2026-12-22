@@ -4,26 +4,37 @@ import { TermLink } from "./term-link";
 
 export function PageHeader({
   title,
+  description,
   back,
   meta,
   actions,
 }: {
   title: string;
+  description?: string;
   back?: { href: string; label: string };
   meta?: ReactNode;
   actions?: ReactNode;
 }) {
   return (
-    <header className="mb-8 border-b pb-5">
+    <header className="mb-7 border-b pb-7">
       {back && (
         <TermLink href={back.href} className="mb-1 inline-block text-sm">
           {back.label}
         </TermLink>
       )}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h1 className="font-heading text-[1.75rem] leading-tight font-semibold">{title}</h1>
-        {meta}
-        {actions && <div className="flex flex-wrap gap-2 sm:ml-auto">{actions}</div>}
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+        <div>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h1 className="font-heading text-[1.75rem] leading-tight font-semibold tracking-tight md:text-[2.125rem]">
+              {title}
+            </h1>
+            {meta}
+          </div>
+          {description && (
+            <p className="mt-2 text-[0.9375rem] text-secondary-foreground">{description}</p>
+          )}
+        </div>
+        {actions && <div className="flex flex-wrap gap-2.5">{actions}</div>}
       </div>
     </header>
   );

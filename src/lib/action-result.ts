@@ -20,6 +20,9 @@ const DB_MESSAGES: Record<string, string> = {
   teacher_has_classes: "담당하는 반이 남아 있습니다. 담당을 먼저 바꿔 주세요.",
   staff_allowlist_pkey: "이미 등록된 이메일입니다.",
   last_admin: "원장 계정은 하나 이상 있어야 합니다.",
+  admin_only: "원장 계정만 할 수 있습니다.",
+  term_not_newest: "이미 있거나 지난 분기입니다. 가장 최근 분기보다 뒤의 분기를 골라 주세요.",
+  unlock_reason_required: "잠금을 푸는 이유를 적어 주세요.",
   "row-level security": "이 계정으로는 바꿀 수 없습니다.",
   classes_regular_needs_level: "정규반은 레벨을 골라야 합니다.",
 };

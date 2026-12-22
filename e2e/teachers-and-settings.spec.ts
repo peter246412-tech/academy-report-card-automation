@@ -65,6 +65,19 @@ test("맡은 반이 없는 선생님은 목록에서 뺄 수 있다", async ({ p
   await expect(page.getByRole("button", { name: /^그만둔선생/ })).toHaveCount(0);
 });
 
+test("요일·시간 선택지를 바꾸면 반 추가 화면에 나온다", async ({ page }) => {
+  await visit(page, "/classes");
+  await page.getByRole("button", { name: "요일·시간 선택지" }).click();
+  const dialog = page.getByRole("dialog");
+  const days = dialog.getByLabel("요일");
+  await days.fill(`${await days.inputValue()}\n토\n\n토`);
+  await dialog.getByRole("button", { name: "저장" }).click();
+  await expect(dialog).toBeHidden();
+
+  await visit(page, "/classes/new");
+  await expect(page.getByLabel("요일").locator("option", { hasText: /^토$/ })).toHaveCount(1);
+});
+
 test("출력 설정을 저장하면 다시 열어도 남는다", async ({ page }) => {
   await visit(page, "/settings");
   const form = page.getByRole("form", { name: "출력 설정" });

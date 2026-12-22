@@ -22,8 +22,12 @@ export function TermSelect({ terms }: { terms: Term[] }) {
 
   return (
     <label className="flex items-center gap-2 text-sm">
-      <span className="sr-only">분기</span>
-      <NativeSelect value={selected.id} onChange={(event) => changeTerm(event.target.value)}>
+      <span className="text-muted-foreground">분기</span>
+      <NativeSelect
+        value={selected.id}
+        onChange={(event) => changeTerm(event.target.value)}
+        className="w-48"
+      >
         {terms.map((term) => (
           <option key={term.id} value={term.id}>
             {termLabel(term)}

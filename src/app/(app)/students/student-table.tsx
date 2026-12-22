@@ -159,13 +159,13 @@ export function StudentTable({
               return (
                 <Th
                   key={key}
-                  className="px-1.75"
+                  className="px-0"
                   aria-sort={sorted ? (filters.desc ? "descending" : "ascending") : undefined}
                 >
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="px-2 text-xs"
+                    className="-ml-px px-2 text-[0.8125rem]"
                     onClick={() => update({ sort: key, desc: sorted && !filters.desc ? "1" : "" })}
                   >
                     {label}

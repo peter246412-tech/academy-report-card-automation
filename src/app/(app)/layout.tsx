@@ -4,7 +4,7 @@ import { Sidebar } from "@/components/app/sidebar";
 import { TermBar } from "@/components/app/term-bar";
 import { getViewer } from "@/lib/auth/viewer";
 import { listTerms } from "@/lib/data/terms";
-import { formatLongDate } from "@/lib/dates";
+import { formatLongDate, todayInSeoul } from "@/lib/dates";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   await connection();
@@ -29,7 +29,12 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         className="min-w-0 flex-1 px-4 py-6 outline-none md:px-14 md:py-10"
       >
         <div className="max-w-[1180px]">
-          <TermBar terms={terms} today={formatLongDate(new Date())} />
+          <TermBar
+            terms={terms}
+            today={todayInSeoul()}
+            todayLabel={formatLongDate(new Date())}
+            canManage={viewer.role === "admin"}
+          />
           {children}
         </div>
       </main>

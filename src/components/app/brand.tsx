@@ -4,12 +4,12 @@ export function Brand() {
     <span className="flex items-center gap-3">
       <span
         aria-hidden
-        className="flex size-10 shrink-0 items-center justify-center rounded-md border border-gold font-heading text-base font-semibold text-gold"
+        className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-gold font-heading text-base font-semibold text-gold"
       >
         WP
       </span>
       <span className="flex flex-col">
-        <span className="font-heading text-base leading-tight font-semibold">월드프렙학원</span>
+        <span className="leading-tight font-bold">월드프렙학원</span>
         <span className="mt-0.5 text-xs tracking-widest opacity-70">WORLD PREP</span>
       </span>
     </span>

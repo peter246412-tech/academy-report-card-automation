@@ -21,7 +21,7 @@ export default async function StudentsPage() {
             <TermLink
               plain
               href="/students/import"
-              className={buttonVariants({ variant: "outline" })}
+              className={buttonVariants({ variant: "outline", size: "lg" })}
             >
               명단 붙여넣기
             </TermLink>
