@@ -12,7 +12,7 @@ const SUPABASE_STUB = `
   create schema auth;
   create table auth.users (id uuid primary key default gen_random_uuid(), email text);
   create function auth.uid() returns uuid language sql stable as
-    $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
+    $$ select (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')::uuid $$;
   grant usage on schema auth to authenticated, anon, supabase_auth_admin;
   grant insert on auth.users to supabase_auth_admin;
 `;
@@ -55,8 +55,14 @@ async function signUp(email: string) {
   return rows[0].id;
 }
 
+async function setClaims(uid: string) {
+  await db.query("select set_config('request.jwt.claims', $1, true)", [
+    uid ? JSON.stringify({ sub: uid }) : "",
+  ]);
+}
+
 async function countAs(role: "anon" | "authenticated", uid: string, table: string) {
-  await db.query("select set_config('test.uid', $1, true)", [uid]);
+  await setClaims(uid);
   await db.exec(`set local role ${role}`);
   const { rows } = await db.query<{ n: number }>(`select count(*)::int as n from ${table}`);
   await db.exec("reset role");
@@ -111,6 +117,7 @@ describe("직원 승인과 데이터 접근", () => {
     const id = await signUp("teacher@example.com");
     await db.query("delete from staff_allowlist");
     expect(await countAs("authenticated", id, "terms")).toBe(0);
+    expect(await countAs("authenticated", id, "profiles")).toBe(0);
 
     await approve("teacher@example.com", "admin");
     expect(await countAs("authenticated", id, "terms")).toBe(2);
@@ -128,11 +135,65 @@ describe("직원 승인과 데이터 접근", () => {
   it("직원도 승인 목록을 읽거나 분기를 직접 고칠 수 없다", async () => {
     await approve("teacher@example.com");
     const id = await signUp("teacher@example.com");
-    await db.query("select set_config('test.uid', $1, true)", [id]);
+    await setClaims(id);
     await db.exec("set local role authenticated");
-    await db.exec("savepoint denied");
-    await expect(db.query("select * from staff_allowlist")).rejects.toThrow(/permission denied/);
-    await db.exec("rollback to denied");
-    await expect(db.query("update terms set status = 'open'")).rejects.toThrow(/permission denied/);
+    await expectRejected("select * from staff_allowlist", /permission denied/);
+    await expectRejected("update terms set status = 'open'", /permission denied/);
   });
+});
+
+async function expectRejected(sql: string, message: RegExp) {
+  await db.exec("savepoint attempt");
+  await expect(db.exec(sql)).rejects.toThrow(message);
+  await db.exec("rollback to attempt");
+}
+
+describe("잠긴 분기", () => {
+  it("고치거나 지울 수 없고 잠금 해제만 된다", async () => {
+    await expectRejected("update terms set end_date = '2026-09-29' where quarter = 3", /term_locked/);
+    await expectRejected(
+      "update terms set status = 'open', end_date = '2026-09-29' where quarter = 3",
+      /term_locked/,
+    );
+    await expectRejected("delete from terms where quarter = 3", /term_locked/);
+
+    await db.exec("update terms set status = 'open' where quarter = 3");
+    await db.exec("update terms set end_date = '2026-09-29' where quarter = 3");
+  });
+
+  it("공용 트리거를 붙인 표의 추가, 수정, 삭제, 분기 이동을 막는다", async () => {
+    await db.exec(`
+      create table sample (id int primary key, term_id uuid not null references terms (id), memo text);
+      insert into sample select quarter, id, '원본' from terms;
+      create trigger sample_reject_locked_term before insert or update or delete on sample
+      for each row execute function private.reject_locked_term();
+    `);
+    const locked = "(select id from terms where quarter = 3)";
+    const open = "(select id from terms where quarter = 4)";
+
+    await expectRejected(`insert into sample values (9, ${locked})`, /term_locked/);
+    await expectRejected("update sample set memo = '수정' where id = 3", /term_locked/);
+    await expectRejected("delete from sample where id = 3", /term_locked/);
+    await expectRejected(`update sample set term_id = ${open} where id = 3`, /term_locked/);
+    await expectRejected(`update sample set term_id = ${locked} where id = 4`, /term_locked/);
+
+    await db.exec(`insert into sample values (9, ${open})`);
+    await db.exec("update sample set memo = '수정' where id = 4");
+    await db.exec("delete from sample where id = 9");
+    const { rows } = await db.query("select id, memo from sample order by id");
+    expect(rows).toEqual([
+      { id: 3, memo: "원본" },
+      { id: 4, memo: "수정" },
+    ]);
+  });
+});
+
+it("원격 확인용 SQL(checks/access.sql)이 통과하고 아무것도 남기지 않는다", async () => {
+  await db.exec("rollback");
+  await db.exec(readFileSync(new URL("../checks/access.sql", import.meta.url), "utf8"));
+  const { rows } = await db.query(
+    "select (select count(*)::int from auth.users) as users, (select count(*)::int from staff_allowlist) as staff, (select count(*)::int from terms) as terms",
+  );
+  expect(rows).toEqual([{ users: 0, staff: 0, terms: 2 }]);
+  await db.exec("begin");
 });
