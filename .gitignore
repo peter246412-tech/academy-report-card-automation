@@ -43,6 +43,8 @@ build/
 coverage/
 *.tsbuildinfo
 next-env.d.ts
+# Written by `next dev`; project instructions live in CLAUDE.md
+/AGENTS.md
 .vercel/
 npm-debug.log*
 
