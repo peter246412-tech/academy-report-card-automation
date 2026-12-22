@@ -8,6 +8,17 @@ Built with Google Sheets, Google Apps Script, HTML/CSS, Google Drive PDF export,
 
 This repository presents the project's development decisions, settings captures, and regression evidence as a portfolio case study.
 
+## WorldPrep Web App (in development)
+
+The spreadsheet system is being rebuilt as an internal web app with Next.js and Supabase. The [product specification](SPEC.md) and [glossary](GLOSSARY.md) are in Korean. The Apps Script version described below stays in [`legacy/apps-script/`](legacy/apps-script/).
+
+```sh
+npm install
+npm run dev
+```
+
+Without Supabase settings, the development server shows the screens with fictional data. To connect a project, copy `.env.example` to `.env.local` and fill in the values. Checks: `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:e2e` (needs Google Chrome), and `npm run test:legacy`.
+
 ## Actual Application Captures
 
 | Class settings | Output settings |
