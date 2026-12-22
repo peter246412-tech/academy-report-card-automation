@@ -1,0 +1,19 @@
+import { z } from "zod";
+
+/** 맥에서 복사한 한글은 자모가 분리되어 있을 수 있어 하나로 합친다. */
+export function cleanText(value: string): string {
+  return value.normalize("NFC").replace(/\s+/g, " ").trim();
+}
+
+const text = z.string().transform(cleanText);
+
+export const requiredText = (message: string) => text.pipe(z.string().min(1, message).max(100));
+export const optionalText = text.pipe(z.string().max(100)).transform((value) => value || null);
+export const id = z.uuid("잘못된 요청입니다. 새로고침해 주세요.");
+export const optionalId = z
+  .union([z.literal(""), id])
+  .transform((value) => value || null);
+export const date = z.iso.date("날짜를 확인해 주세요.");
+export const optionalGrade = z
+  .union([z.literal(""), z.enum(["1", "2", "3", "4", "5", "6"])])
+  .transform((value) => (value ? Number(value) : null));

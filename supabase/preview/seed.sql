@@ -1,0 +1,39 @@
+-- 미리보기와 브라우저 테스트용 가상 데이터. 실제 Supabase에는 실행하지 않는다.
+insert into public.staff_allowlist (email, name, role)
+values ('preview@example.com', '미리보기', 'admin');
+insert into auth.users (id, email)
+values ('00000000-0000-4000-8000-000000000000', 'preview@example.com');
+
+insert into public.classes (
+  kind, name, level_id, days, time_slot, default_vocab_book, default_wg_book, default_rl_book
+)
+select 'regular', v.name, l.id, v.days, v.time_slot, v.vocab, v.wg, v.rl
+from (values
+  ('Starter1', 'Starter', '월수', '2:00-3:30', '가상 단어 1', '가상 쓰기 1', '가상 읽기 1'),
+  ('Beginner1', 'Beginner', '월수', '3:30-5:00', '가상 단어 2', '가상 쓰기 2', '가상 읽기 2'),
+  ('Beginner2', 'Beginner', '화목', '3:30-5:00', '가상 단어 2', '가상 쓰기 2', '가상 읽기 2'),
+  ('Inter1', 'Inter', '화목', '5:30-7:30', '가상 단어 4', '가상 쓰기 4', '가상 읽기 4')
+) v (name, level, days, time_slot, vocab, wg, rl)
+join public.levels l on l.name = v.level;
+
+insert into public.classes (kind, name, days, time_slot)
+values ('grammar', 'A', '금', '3:30-5:30'), ('grammar', 'B', '금', '3:30-5:30');
+
+select public.register_student(
+  v.name, v.grade, '2026-09-01',
+  (select id from public.classes where kind = 'regular' and name = v.regular),
+  (select id from public.classes where kind = 'grammar' and name = v.grammar)
+)
+from (values
+  ('김가상', 1, 'Starter1', null),
+  ('이예시', 2, 'Starter1', null),
+  ('박샘플', 3, 'Beginner1', 'B'),
+  ('최보기', 3, 'Beginner1', 'B'),
+  ('정연습', 4, 'Beginner2', 'A'),
+  ('남궁시험', 5, 'Inter1', 'A'),
+  ('김가상', 5, 'Inter1', 'A'),
+  ('한미정', 2, null, null)
+) v (name, grade, regular, grammar);
+
+select public.set_student_status(id, 'paused', 'enrolled', '2026-11-02')
+from public.students where name = '최보기';

@@ -1,32 +1,11 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { PGlite } from "@electric-sql/pglite";
+import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, beforeEach, afterEach, describe, expect, it } from "vitest";
-
-// Docker 없이 migration을 실제 Postgres 엔진(PGlite)에서 실행한다.
-// Supabase가 미리 만들어 두는 role과 auth schema는 필요한 만큼만 흉내 낸다.
-// 실제 프로젝트처럼 새 표에 API 권한을 자동으로 주지 않으므로, migration의 GRANT만으로 동작해야 한다.
-const SUPABASE_STUB = `
-  create role anon nologin;
-  create role authenticated nologin;
-  create role supabase_auth_admin nologin;
-  create schema auth;
-  create table auth.users (id uuid primary key default gen_random_uuid(), email text);
-  create function auth.uid() returns uuid language sql stable as
-    $$ select (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')::uuid $$;
-  grant usage on schema auth to authenticated, anon, supabase_auth_admin;
-  grant insert on auth.users to supabase_auth_admin;
-`;
+import { createDatabase, expectRejected, runFile, setClaims } from "./database";
 
 let db: PGlite;
 
 beforeAll(async () => {
-  db = new PGlite();
-  await db.exec(SUPABASE_STUB);
-  const migrations = new URL("../migrations/", import.meta.url);
-  for (const file of readdirSync(migrations).sort()) {
-    await db.exec(readFileSync(new URL(file, migrations), "utf8"));
-  }
-  await db.exec(readFileSync(new URL("../seed.sql", import.meta.url), "utf8"));
+  db = await createDatabase();
 }, 30_000);
 
 afterAll(() => db.close());
@@ -55,14 +34,8 @@ async function signUp(email: string) {
   return rows[0].id;
 }
 
-async function setClaims(uid: string) {
-  await db.query("select set_config('request.jwt.claims', $1, true)", [
-    uid ? JSON.stringify({ sub: uid }) : "",
-  ]);
-}
-
 async function countAs(role: "anon" | "authenticated", uid: string, table: string) {
-  await setClaims(uid);
+  await setClaims(db,uid);
   await db.exec(`set local role ${role}`);
   const { rows } = await db.query<{ n: number }>(`select count(*)::int as n from ${table}`);
   await db.exec("reset role");
@@ -135,27 +108,22 @@ describe("직원 승인과 데이터 접근", () => {
   it("직원도 승인 목록을 읽거나 분기를 직접 고칠 수 없다", async () => {
     await approve("teacher@example.com");
     const id = await signUp("teacher@example.com");
-    await setClaims(id);
+    await setClaims(db,id);
     await db.exec("set local role authenticated");
-    await expectRejected("select * from staff_allowlist", /permission denied/);
-    await expectRejected("update terms set status = 'open'", /permission denied/);
+    await expectRejected(db, "select * from staff_allowlist", /permission denied/);
+    await expectRejected(db, "update terms set status = 'open'", /permission denied/);
   });
 });
 
-async function expectRejected(sql: string, message: RegExp) {
-  await db.exec("savepoint attempt");
-  await expect(db.exec(sql)).rejects.toThrow(message);
-  await db.exec("rollback to attempt");
-}
-
 describe("잠긴 분기", () => {
   it("고치거나 지울 수 없고 잠금 해제만 된다", async () => {
-    await expectRejected("update terms set end_date = '2026-09-29' where quarter = 3", /term_locked/);
+    await expectRejected(db, "update terms set end_date = '2026-09-29' where quarter = 3", /term_locked/);
     await expectRejected(
+      db,
       "update terms set status = 'open', end_date = '2026-09-29' where quarter = 3",
       /term_locked/,
     );
-    await expectRejected("delete from terms where quarter = 3", /term_locked/);
+    await expectRejected(db, "delete from terms where quarter = 3", /term_locked/);
 
     await db.exec("update terms set status = 'open' where quarter = 3");
     await db.exec("update terms set end_date = '2026-09-29' where quarter = 3");
@@ -171,11 +139,11 @@ describe("잠긴 분기", () => {
     const locked = "(select id from terms where quarter = 3)";
     const open = "(select id from terms where quarter = 4)";
 
-    await expectRejected(`insert into sample values (9, ${locked})`, /term_locked/);
-    await expectRejected("update sample set memo = '수정' where id = 3", /term_locked/);
-    await expectRejected("delete from sample where id = 3", /term_locked/);
-    await expectRejected(`update sample set term_id = ${open} where id = 3`, /term_locked/);
-    await expectRejected(`update sample set term_id = ${locked} where id = 4`, /term_locked/);
+    await expectRejected(db, `insert into sample values (9, ${locked})`, /term_locked/);
+    await expectRejected(db, "update sample set memo = '수정' where id = 3", /term_locked/);
+    await expectRejected(db, "delete from sample where id = 3", /term_locked/);
+    await expectRejected(db, `update sample set term_id = ${open} where id = 3`, /term_locked/);
+    await expectRejected(db, `update sample set term_id = ${locked} where id = 4`, /term_locked/);
 
     await db.exec(`insert into sample values (9, ${open})`);
     await db.exec("update sample set memo = '수정' where id = 4");
@@ -190,10 +158,14 @@ describe("잠긴 분기", () => {
 
 it("원격 확인용 SQL(checks/access.sql)이 통과하고 아무것도 남기지 않는다", async () => {
   await db.exec("rollback");
-  await db.exec(readFileSync(new URL("../checks/access.sql", import.meta.url), "utf8"));
+  await runFile(db, "checks/access.sql");
   const { rows } = await db.query(
-    "select (select count(*)::int from auth.users) as users, (select count(*)::int from staff_allowlist) as staff, (select count(*)::int from terms) as terms",
+    `select (select count(*)::int from auth.users) as users,
+      (select count(*)::int from staff_allowlist) as staff,
+      (select count(*)::int from terms) as terms,
+      (select count(*)::int from students) as students,
+      (select count(*)::int from classes) as classes`,
   );
-  expect(rows).toEqual([{ users: 0, staff: 0, terms: 2 }]);
+  expect(rows).toEqual([{ users: 0, staff: 0, terms: 2, students: 0, classes: 0 }]);
   await db.exec("begin");
 });

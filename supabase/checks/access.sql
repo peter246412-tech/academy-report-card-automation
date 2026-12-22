@@ -8,7 +8,12 @@ do $$
 declare
   approved constant uuid := '00000000-0000-4000-8000-000000000001';
   stranger constant uuid := '00000000-0000-4000-8000-000000000002';
+  staff_tables constant text[] := array[
+    'terms', 'profiles', 'levels', 'settings', 'classes', 'students', 'class_enrollments',
+    'class_list', 'student_list', 'enrollment_history'
+  ];
   term uuid;
+  class uuid;
   visible int;
   tbl text;
 begin
@@ -59,22 +64,34 @@ begin
   -- 승인 계정
   perform set_config('request.jwt.claims', json_build_object('sub', approved)::text, true);
   set local role authenticated;
-  select count(*) into visible from public.terms;
-  if visible = 0 then raise exception '승인 계정에 분기가 보이지 않습니다'; end if;
+  select public.save_class(
+    null, 'grammar', 'access-check', null, null, null, null, null, null, null, null
+  ) into class;
+  perform public.register_student('가상 학생', null, '2026-01-01', null, class);
+  foreach tbl in array staff_tables loop
+    execute format('select count(*) from public.%I', tbl) into visible;
+    if visible = 0 then raise exception '승인 계정에 % 표가 보이지 않습니다', tbl; end if;
+  end loop;
   reset role;
 
   -- 미승인 계정
   perform set_config('request.jwt.claims', json_build_object('sub', stranger)::text, true);
   set local role authenticated;
-  foreach tbl in array array['terms', 'profiles'] loop
+  foreach tbl in array staff_tables loop
     execute format('select count(*) from public.%I', tbl) into visible;
     if visible > 0 then raise exception '미승인 계정에 % 표가 보입니다', tbl; end if;
   end loop;
+  begin
+    perform public.register_student('가상 학생', null, '2026-01-01', null, null);
+    raise exception '미승인 계정이 학생을 등록할 수 있습니다';
+  exception
+    when insufficient_privilege then null;
+  end;
   reset role;
 
   -- 로그아웃 상태
   perform set_config('request.jwt.claims', '', true);
-  foreach tbl in array array['terms', 'profiles', 'staff_allowlist'] loop
+  foreach tbl in array staff_tables || array['staff_allowlist'] loop
     begin
       set local role anon;
       execute format('select count(*) from public.%I', tbl) into visible;
