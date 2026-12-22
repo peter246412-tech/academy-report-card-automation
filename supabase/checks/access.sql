@@ -10,8 +10,10 @@ declare
   stranger constant uuid := '00000000-0000-4000-8000-000000000002';
   staff_tables constant text[] := array[
     'terms', 'profiles', 'levels', 'settings', 'classes', 'students', 'class_enrollments',
-    'class_list', 'student_list', 'enrollment_history'
+    'class_list', 'student_list', 'enrollment_history', 'teachers', 'teacher_list',
+    'class_teacher_history', 'class_teacher_changes', 'staff_allowlist'
   ];
+  teacher uuid;
   term uuid;
   class uuid;
   visible int;
@@ -64,9 +66,17 @@ begin
   -- 승인 계정
   perform set_config('request.jwt.claims', json_build_object('sub', approved)::text, true);
   set local role authenticated;
+  select public.save_teacher(null, 'access-check', null, true, null) into teacher;
   select public.save_class(
-    null, 'grammar', 'access-check', null, null, null, null, null, null, null, null
+    null, 'grammar', 'access-check', null, null, null, teacher, null, null, null, null
   ) into class;
+  -- 허용 이메일은 원장만 바꿀 수 있다. approved는 선생님 계정이다.
+  begin
+    perform public.add_staff('access-check-new@example.com', '가상 직원', 'admin');
+    raise exception '선생님 계정이 허용 이메일을 추가할 수 있습니다';
+  exception
+    when insufficient_privilege then null;
+  end;
   perform public.register_student('가상 학생', null, '2026-01-01', null, class);
   foreach tbl in array staff_tables loop
     execute format('select count(*) from public.%I', tbl) into visible;
@@ -91,7 +101,7 @@ begin
 
   -- 로그아웃 상태
   perform set_config('request.jwt.claims', '', true);
-  foreach tbl in array staff_tables || array['staff_allowlist'] loop
+  foreach tbl in array staff_tables || array['output_images'] loop
     begin
       set local role anon;
       execute format('select count(*) from public.%I', tbl) into visible;

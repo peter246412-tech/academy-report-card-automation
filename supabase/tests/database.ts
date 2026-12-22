@@ -4,13 +4,13 @@ import { expect } from "vitest";
 
 const read = (file: string) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
 
-/** Docker 없이 migration을 실제 Postgres 엔진(PGlite)에서 실행한다. */
-export async function createDatabase(): Promise<PGlite> {
+/** Docker 없이 migration을 실제 Postgres 엔진(PGlite)에서 실행한다. before를 주면 그 migration 직전까지만 실행한다. */
+export async function createDatabase(before = "9"): Promise<PGlite> {
   const db = new PGlite();
   // 실제 프로젝트처럼 새 표에 API 권한을 자동으로 주지 않으므로, migration의 GRANT만으로 동작해야 한다.
   await db.exec(read("preview/stub.sql"));
   for (const file of readdirSync(new URL("../migrations/", import.meta.url)).sort()) {
-    await db.exec(read(`migrations/${file}`));
+    if (file < before) await db.exec(read(`migrations/${file}`));
   }
   await db.exec(read("seed.sql"));
   return db;

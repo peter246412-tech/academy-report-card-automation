@@ -105,12 +105,12 @@ describe("직원 승인과 데이터 접근", () => {
     },
   );
 
-  it("직원도 승인 목록을 읽거나 분기를 직접 고칠 수 없다", async () => {
+  it("직원도 승인 목록의 역할이나 분기를 직접 고칠 수 없다", async () => {
     await approve("teacher@example.com");
     const id = await signUp("teacher@example.com");
     await setClaims(db,id);
     await db.exec("set local role authenticated");
-    await expectRejected(db, "select * from staff_allowlist", /permission denied/);
+    await expectRejected(db, "update staff_allowlist set role = 'admin'", /permission denied/);
     await expectRejected(db, "update terms set status = 'open'", /permission denied/);
   });
 });

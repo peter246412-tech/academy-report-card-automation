@@ -19,6 +19,13 @@ join public.levels l on l.name = v.level;
 insert into public.classes (kind, name, days, time_slot)
 values ('grammar', 'A', '금', '3:30-5:30'), ('grammar', 'B', '금', '3:30-5:30');
 
+insert into public.teachers (name, email)
+values ('가상하나', 'preview@example.com'), ('가상두리', null);
+update public.classes set teacher_id = (select id from public.teachers where name = '가상하나')
+where name in ('Starter1', 'Beginner1');
+update public.classes set teacher_id = (select id from public.teachers where name = '가상두리')
+where name in ('Beginner2', 'A');
+
 select public.register_student(
   v.name, v.grade, '2026-09-01',
   (select id from public.classes where kind = 'regular' and name = v.regular),
