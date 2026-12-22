@@ -26,15 +26,16 @@ test("모든 메뉴로 이동할 수 있다", async ({ page }) => {
 
 test("고른 분기가 메뉴를 옮겨도 유지되고 잠긴 분기를 안내한다", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByLabel("분기")).toHaveValue("preview-2026-4");
+  await expect(page.getByLabel("분기").locator("option:checked")).toHaveText("2026년 4분기");
   await expect(page.getByText(LOCKED)).toBeHidden();
 
   await page.getByLabel("분기").selectOption({ label: "2026년 3분기 (잠김)" });
-  await expect(page).toHaveURL(/\?term=preview-2026-3$/);
+  await expect(page).toHaveURL(/\?term=[0-9a-f-]{36}$/);
   await expect(page.getByText(LOCKED)).toBeVisible();
+  const { search } = new URL(page.url());
 
   await page.getByRole("link", { name: "성적표 작성" }).click();
-  await expect(page).toHaveURL("/report-cards?term=preview-2026-3");
+  await expect(page).toHaveURL(`/report-cards${search}`);
   await expect(page.getByText(LOCKED)).toBeVisible();
 
   // 학생관리는 분기와 관계없이 항상 현재 상태를 보여준다.

@@ -1,0 +1,152 @@
+"use client";
+
+import { useRouter, useSearchParams } from "next/navigation";
+import type { SubmitEvent } from "react";
+import { Field, formValues, SaveMessage, useSave } from "@/components/app/form";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
+import type { ClassRow } from "@/lib/classes";
+import type { ClassKind } from "@/lib/config/school";
+import type { ClassFormOptions } from "@/lib/data/school";
+import { withTerm } from "@/lib/terms";
+import { saveClass } from "./actions";
+
+export function ClassForm({
+  kind,
+  item,
+  options,
+}: {
+  kind: ClassKind;
+  item?: ClassRow;
+  options: ClassFormOptions;
+}) {
+  const router = useRouter();
+  const term = useSearchParams().get("term");
+  const { pending, error, notice, save } = useSave();
+
+  function onSubmit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const value = formValues(event.currentTarget);
+    save(
+      () =>
+        saveClass({
+          id: item?.id ?? null,
+          kind,
+          name: value("name"),
+          levelId: value("level"),
+          days: value("days"),
+          timeSlot: value("timeSlot"),
+          teacherId: value("teacher"),
+          vocabBook: value("vocabBook"),
+          wgBook: value("wgBook"),
+          rlBook: value("rlBook"),
+          updatedAt: item?.updated_at ?? null,
+        }),
+      (id) => {
+        if (item) return "저장했습니다.";
+        router.push(withTerm(`/classes/${id}`, term));
+      },
+    );
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-3">
+      {/* 저장된 값이 바뀌면 입력칸만 새로 만든다. 저장 안내는 남긴다. */}
+      <div key={item?.updated_at} className="contents">
+        <Field label="반 이름">
+          {(id) => (
+            <Input id={id} name="name" defaultValue={item?.name} autoComplete="off" required />
+          )}
+        </Field>
+        <Field label={kind === "regular" ? "레벨" : "레벨 (선택)"}>
+          {(id) => (
+            <NativeSelect
+              id={id}
+              name="level"
+              defaultValue={item?.level_id ?? ""}
+              required={kind === "regular"}
+              className="w-full"
+            >
+              <option value="">선택</option>
+              {options.levels.map((level) => (
+                <option key={level.id} value={level.id}>
+                  {level.name}
+                </option>
+              ))}
+            </NativeSelect>
+          )}
+        </Field>
+        <Field label="담당 선생님">
+          {(id) => (
+            <NativeSelect
+              id={id}
+              name="teacher"
+              defaultValue={item?.teacher_id ?? ""}
+              className="w-full"
+            >
+              <option value="">선택 안 함</option>
+              {options.teachers.map((teacher) => (
+                <option key={teacher.id} value={teacher.id}>
+                  {teacher.name}
+                </option>
+              ))}
+            </NativeSelect>
+          )}
+        </Field>
+        <Field label="요일">
+          {(id) => <ChoiceSelect id={id} name="days" value={item?.days} choices={options.days} />}
+        </Field>
+        <Field label="시간">
+          {(id) => (
+            <ChoiceSelect
+              id={id}
+              name="timeSlot"
+              value={item?.time_slot}
+              choices={options.timeSlots}
+            />
+          )}
+        </Field>
+        <div className="max-sm:hidden" />
+        <Field label="Vocabulary 교재">
+          {(id) => <Input id={id} name="vocabBook" defaultValue={item?.default_vocab_book ?? ""} />}
+        </Field>
+        <Field label="Writing·Grammar 교재">
+          {(id) => <Input id={id} name="wgBook" defaultValue={item?.default_wg_book ?? ""} />}
+        </Field>
+        <Field label="Reading·Listening 교재">
+          {(id) => <Input id={id} name="rlBook" defaultValue={item?.default_rl_book ?? ""} />}
+        </Field>
+      </div>
+      <div className="flex flex-wrap items-center gap-3 sm:col-span-3">
+        <Button type="submit" disabled={pending}>
+          {pending ? "저장하는 중" : item ? "저장" : "만들기"}
+        </Button>
+        <SaveMessage error={error} notice={notice} />
+      </div>
+    </form>
+  );
+}
+
+/** 설정에서 빠진 예전 값도 그대로 보여주고 저장한다. */
+function ChoiceSelect({
+  id,
+  name,
+  value,
+  choices,
+}: {
+  id: string;
+  name: string;
+  value?: string | null;
+  choices: string[];
+}) {
+  const all = value && !choices.includes(value) ? [value, ...choices] : choices;
+  return (
+    <NativeSelect id={id} name={name} defaultValue={value ?? ""} className="w-full">
+      <option value="">선택 안 함</option>
+      {all.map((choice) => (
+        <option key={choice}>{choice}</option>
+      ))}
+    </NativeSelect>
+  );
+}

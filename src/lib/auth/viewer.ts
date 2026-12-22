@@ -1,6 +1,5 @@
 import "server-only";
 import { cache } from "react";
-import { PREVIEW_VIEWER } from "@/lib/preview";
 import { isPreview } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 
@@ -13,7 +12,7 @@ export type Viewer =
 
 /** 현재 요청을 보낸 사람이 승인된 직원인지 확인한다. */
 export const getViewer = cache(async (): Promise<Viewer> => {
-  if (isPreview) return PREVIEW_VIEWER;
+  if (isPreview) return { kind: "staff", name: "미리보기", role: "admin" };
 
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getClaims();

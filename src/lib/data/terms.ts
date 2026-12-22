@@ -1,17 +1,26 @@
 import "server-only";
-import { PREVIEW_TERMS } from "@/lib/preview";
-import { isPreview } from "@/lib/supabase/env";
-import { createClient } from "@/lib/supabase/server";
+import { getDb } from "@/lib/db";
 import { sortTerms, type Term } from "@/lib/terms";
 
-export async function listTerms(): Promise<Term[]> {
-  if (isPreview) return PREVIEW_TERMS;
+type TermRow = {
+  id: string;
+  year: number;
+  quarter: number;
+  start_date: string;
+  end_date: string;
+  status: Term["status"];
+};
 
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("terms")
-    .select("id, year, quarter, startDate:start_date, endDate:end_date, status")
-    .overrideTypes<Term[], { merge: false }>();
-  if (error) throw new Error(`분기 목록을 불러오지 못했습니다: ${error.message}`);
-  return sortTerms(data);
+export async function listTerms(): Promise<Term[]> {
+  const rows = await (await getDb()).list<TermRow>("terms");
+  return sortTerms(
+    rows.map((row) => ({
+      id: row.id,
+      year: row.year,
+      quarter: row.quarter,
+      startDate: row.start_date,
+      endDate: row.end_date,
+      status: row.status,
+    })),
+  );
 }

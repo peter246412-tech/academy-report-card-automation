@@ -9,7 +9,7 @@ export default defineConfig({
   fullyParallel: true,
   use: { ...devices["Desktop Chrome"], channel: "chrome" },
   projects: [
-    { name: "preview", testMatch: "app-shell.spec.ts", use: { baseURL: PREVIEW_URL } },
+    { name: "preview", testIgnore: "auth.spec.ts", use: { baseURL: PREVIEW_URL } },
     { name: "auth", testMatch: "auth.spec.ts", use: { baseURL: AUTH_URL } },
   ],
   webServer: [
