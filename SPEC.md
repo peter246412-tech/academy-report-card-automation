@@ -73,8 +73,9 @@ WorldPrep은 대규모 상용 ERP가 아니라 소규모 영어학원 내부에�
   - 분기 데이터(성적표, 학습계획표, 시상 결과, 시험지): 모두 `term_id`에 묶여 계속 쌓인다.
 - 분기 '리셋'은 삭제가 아니다. 새 분기(term)를 열면 지난 분기는 잠기고(`status = locked`), 상단 분기 드롭다운에서 언제든 다시 열어볼 수 있다. 잠긴 분기는 읽기 전용이며, UI와 DB(트리거) 양쪽에서 막는다.
 - 학생과 반은 하드 삭제하지 않는다. 학생은 status(재원/휴원/퇴원)와 날짜로, 반은 `is_active`와 `closed_at`으로 관리한다.
-- 반 배정은 이력 테이블(`class_enrollments`: start_date, end_date)로 관리한다. 반 이동은 기존 배정을 끝내고 새 배정을 시작하는 것이다.
-- 성적표 레코드에는 작성 당시의 반 이름, 학년, 교재명을 스냅샷으로 저장한다. 학생이 나중에 반을 옮겨도 지난 성적표는 그대로 나와야 한다.
+- 반은 정규반과 Grammar반 두 종류다. 학생은 동시에 정규반 1개와 Grammar반 1개까지 배정될 수 있다. Grammar반은 문법 수준에 따라 따로 편성하며, 매주 금요일 Grammar 수업 때 정규반이 다른 학생들이 같은 Grammar반에 모인다.
+- 반 배정은 이력 테이블(`class_enrollments`: start_date, end_date)로 관리한다. 정규반과 Grammar반 모두 이력을 남긴다. 반 이동은 같은 종류의 기존 배정을 끝내고 새 배정을 시작하는 것이며, 다른 종류의 배정에는 영향을 주지 않는다.
+- 성적표 레코드에는 작성 당시의 정규반 이름, Grammar반 이름, 학년, 교재명을 스냅샷으로 저장한다. 학생이 나중에 반을 옮겨도 지난 성적표는 그대로 나와야 한다.
 - 학생은 이름이 아니라 id(uuid)로 구분한다. 동명이인이 있다.
 - 모든 테이블에 RLS를 켠다. 로그인한 학원 직원만 접근할 수 있다. Storage 버킷은 비공개로 만든다.
 - 학생, 반 배정, 성적의 주요 변경은 기록한다. **[간소화]** 원본은 `audit_logs`에 남기도록 했으나, 각 테이블의 수정 시각과 수정자로 대신한다.
@@ -107,18 +108,19 @@ WorldPrep은 대규모 상용 ERP가 아니라 소규모 영어학원 내부에�
 - 이번 분기 할 일
   - 성적 미입력 학생 수 (누르면 성적표 작성 화면에서 '미입력만 보기'로 이동)
   - 학습계획표 미작성 반 수
-  - 반에 배정되지 않은 재원생 수
+  - 정규반에 배정되지 않은 재원생 수
 - 시험지 관련 내용은 홈에 넣지 않는다.
 
 ### 학생관리
 
 - 목록: 이름 검색, 필터(반, 학년, 재원상태), 정렬
 - 학생 상세: 기본 정보, 반 배정 이력, 분기별 성적 흐름(과목별 점수 추이 그래프)
-- 동작: 신입 등록, 반 배정·이동, 휴원, 퇴원, 복귀
+- 동작: 신입 등록, 정규반·Grammar반 배정과 이동, 휴원, 퇴원, 복귀
 - 명단 붙여넣기 일괄 등록: 엑셀에서 복사한 "요일 / 시간 / 반 이름 / 학생 이름" 4열을 붙여넣으면 미리보기 → 확인 후 등록. 동명이인이나 없는 반은 경고한다.
 
 ### 반관리
 
+- 반 종류: 정규반 / Grammar반. 목록과 인원은 종류별로 나눠 보여준다.
 - 반 목록: 반 이름, 레벨, 요일(월수 / 화목 / 금 등), 시간(예: 3:30-5:00), 담당 선생님, 기본 교재 3개(Vocabulary / Writing·Grammar / Reading·Listening), 현재 인원
 - 반 만들기, 수정, 폐강(`is_active = false`)
 - 반 상세: 현재 학생 목록, 학생 배정·이동, 지난 배정 이력
@@ -135,14 +137,18 @@ WorldPrep은 대규모 상용 ERP가 아니라 소규모 영어학원 내부에�
 ### 성적표 작성
 
 - 시험 회차(중간/기말)와 반을 고르면 엑셀형 입력 표가 나온다.
-- 열: 학생 이름, 과목 점수(Writing(Alpha), Grammar, Reading, Listening·Speaking), 평가(Vocabulary, Homework, Participation: Need Improvement / Good / Perfect), 교재명 3개(반 기본값을 자동으로 채우고 수정 가능), Grammar 평균그룹(A / B / C), 학년(1학년~6학년), 과목별 코멘트
+- 열: 학생 이름, 과목 점수(Writing(Alpha), Grammar, Reading, Listening·Speaking), 평가(Vocabulary, Homework, Participation: Need Improvement / Good / Perfect), 교재명 3개(반 기본값을 자동으로 채우고 수정 가능), Grammar반(배정된 반을 자동으로 표시. 기존 시트의 Grammar 평균그룹 A / B / C에 해당), 학년(1학년~6학년), 과목별 코멘트
+- Grammar 점수와 코멘트는 정규반 화면뿐 아니라 Grammar반 단위로도 입력할 수 있다. 두 화면은 같은 값을 고친다.
 - 붙여넣기, 키보드 칸 이동, 자동 저장
 - 점수는 0~100 숫자 또는 X(미응시). 그 밖의 값은 빨갛게 표시하고 저장하지 않는다.
 - 미입력 학생을 강조하고 '미입력만 보기' 필터를 둔다.
-- 평균: Writing, Reading, Listening·Speaking은 같은 반 평균, Grammar는 같은 Grammar 평균그룹의 평균. 유효 점수만 쓰고 소수 첫째 자리까지.
+- 평균: Writing, Reading, Listening·Speaking은 같은 정규반 평균, Grammar는 시험 당시 같은 Grammar반의 평균. 유효 점수만 쓰고 소수 첫째 자리까지.
 - 출력 점검: 출력 전에 빠진 항목 목록을 보여준다(`Code.gs`의 `collectReportInputIssues_` 참고). PDF를 아예 못 만드는 경우만 막고, 나머지는 경고만 한다.
 - 성적표 출력: `ReportTemplate.html` 양식(로고, 제목, 학생 정보, Attitude 표, Achievement Rate 막대 차트(학생 점수 vs 평균), TEXTBOOK 표, 2페이지 과목별 코멘트)을 그대로 옮긴다. 1차는 인쇄용 페이지 + 브라우저 PDF 저장으로 하고, 반별로 한꺼번에 인쇄할 수 있게 한다. 파일명 규칙: `{월}_{반 이름}_{학생 이름}_영어성적표`
 - [시상] 버튼: 기준(총점 / 평균 / 과목별)과 반별 상위 N명을 고르면 순위표를 보여준다. 동점은 같은 순위. "확정"하면 `award_results`에 저장해서 분기 기록으로 남긴다. 엑셀 내보내기와 인쇄를 지원한다.
+  - 순위는 기준과 관계없이 항상 정규반 안에서만 매긴다. 과목별 시상도 정규반 단위이며, 총점과 평균에는 Grammar 점수를 포함한다.
+  - 해당 시험의 평가 과목을 모두 응시한 학생만 대상이다. 미입력이 남아 있으면 확정할 수 없다.
+  - N위 이내의 공동순위자는 모두 포함한다. 예를 들어 3명 시상에서 3위가 2명이면 4명이 받는다.
 - AI 코멘트 다듬기(Phase 3): 선택한 행 또는 전체. 원문은 `comment_original`에 따로 저장한다. 처리 중에 선생님이 코멘트를 고쳤으면 덮어쓰지 않는다. 프롬프트는 `Code.gs`의 `buildPolishCommentPayload_`를 옮기고, 결과 앞에 "우리 OO이는/는"을 붙이는 규칙(`addStudentOpeningToComment_`)도 그대로 쓴다. AI에 보내는 데이터에는 학생 이름을 넣지 않는다(호칭은 코드에서 붙인다).
 
 ### 학습계획표
@@ -178,12 +184,12 @@ WorldPrep은 대규모 상용 ERP가 아니라 소규모 영어학원 내부에�
 
 - `profiles`(id = auth.users.id, name, role[admin | teacher], is_active)
 - `levels`(id, name, sort_order)
-- `classes`(id, name, level_id, sort_no, days, time_slot, teacher_id, default_vocab_book, default_wg_book, default_rl_book, is_active, created_at, closed_at)
+- `classes`(id, kind[regular | grammar], name, level_id(Grammar반은 비울 수 있음), sort_no, days, time_slot, teacher_id, default_vocab_book, default_wg_book, default_rl_book, is_active, created_at, closed_at)
 - `students`(id, name, school_grade, status[enrolled | paused | withdrawn], enrolled_at, withdrawn_at, created_at)
-- `class_enrollments`(id, student_id, class_id, start_date, end_date; null이면 현재 배정)
+- `class_enrollments`(id, student_id, class_id, start_date, end_date; null이면 현재 배정). 한 학생의 현재 배정은 반 종류마다 최대 1개이며 DB 제약으로 막는다.
 - `terms`(id, year, quarter, start_date, end_date, status[open | locked])
 - `exams`(id, term_id, name, report_title, comment_section_title, output_month)
-- `report_cards`(id, exam_id, student_id, class_id, class_name_snapshot, school_grade_snapshot, vocab_book, wg_book, rl_book, grammar_group, rating_vocabulary, rating_homework, rating_participation, updated_by, updated_at), unique(exam_id, student_id)
+- `report_cards`(id, exam_id, student_id, class_id, class_name_snapshot, school_grade_snapshot, vocab_book, wg_book, rl_book, grammar_class_id, grammar_class_name_snapshot, rating_vocabulary, rating_homework, rating_participation, updated_by, updated_at), unique(exam_id, student_id)
 - `report_card_subjects`(id, report_card_id, subject[writing | grammar | reading | listening], score, absent, comment, comment_original), unique(report_card_id, subject)
 - `award_results`(id, exam_id, criteria, top_n, result jsonb, confirmed_by, confirmed_at)
 - `plan_templates`(id, name, level_id, columns jsonb)
@@ -209,6 +215,7 @@ WorldPrep은 대규모 상용 ERP가 아니라 소규모 영어학원 내부에�
 - 구글 시트 '성적입력' 탭을 CSV로 내보내서 가져온다. 열: 요일, 시간, 반 이름, 학생 이름, Writing(Alpha) 점수, Grammar 점수, Reading 점수, Listening,Speaking 점수, Vocabulary, Homework, Participation, Vocabulary 교재명, Writing/Grammar 교재명, Reading/Listening 교재명, Grammar 평균그룹, Grade, Writing Comment, Grammar Comment, Reading Comment, Listening Comment, 학생ID(WP-...)
 - 주의: 현재 시트의 첫 열 머리글이 '요일' 대신 'dnfl'로 잘못 들어가 있을 수 있다. 첫 열은 요일로 처리한다.
 - 반 사이의 빈 줄은 건너뛴다.
+- 'Grammar 평균그룹' 값은 Grammar반으로 매핑한다. 빈 값과 `default`는 Grammar반 미배정으로 처리한다.
 - 가져오기 화면: 대상 분기·시험 선택 → 미리보기(새 학생 / 기존 학생 / 없는 반) → 확정
 - 실제 학생 데이터는 개발 중 사용하지 않는다.
 
@@ -240,13 +247,13 @@ WorldPrep은 대규모 상용 ERP가 아니라 소규모 영어학원 내부에�
 
 ### 명세를 구체화하는 규칙
 
-- **Grammar 평균 범위:** 같은 시험의 전체 학생 중 평균그룹이 같은 학생으로 계산한다. 반과 레벨은 구분하지 않는다. 그룹이 비어 있거나 `default`면 평균을 표시하지 않는다.
+- **Grammar 평균 범위:** 같은 시험의 전체 학생 중 평균그룹이 같은 학생으로 계산한다. 반과 레벨은 구분하지 않는다. 그룹이 비어 있거나 `default`면 평균을 표시하지 않는다. 새 앱에서는 평균그룹 대신 시험 당시의 Grammar반을 쓴다.
 - **평균 공식:** 유효 점수의 합 ÷ 유효 점수 개수를 소수 첫째 자리로 반올림한다. 0점은 포함하고 빈칸과 X는 제외한다.
 - **순위 공식:** 총점 내림차순의 경쟁 순위(1, 2, 2, 4)다. 유효 점수가 없는 학생은 뺀다. 동점자는 이름순으로 표시한다.
 - **2과목/4과목 양식:** 반 설정이 아니라 학생별 유효 점수 개수로 정한다. 2개 이하면 차트 막대를 넓게(30px), 3개 이상이면 기본 폭(20px)으로 그린다. 코멘트 칸 높이는 코멘트가 있는 과목 수로 따로 정한다.
 - **빈 항목:** 점수 없는 과목, 비어 있는 평가·교재·코멘트는 인쇄하지 않는다. 코멘트가 하나도 없으면 2페이지를 만들지 않는다.
 - **출력을 막는 오류:** 이름 없음, 0~100을 벗어나거나 숫자가 아닌 점수, 유효 점수가 하나도 없음.
-- **경고만 하는 항목:** 반 이름, 학년, 응시 과목의 코멘트, 태도 평가, Grammar 점수가 있을 때 평균그룹 누락.
+- **경고만 하는 항목:** 반 이름, 학년, 응시 과목의 코멘트, 태도 평가, Grammar 점수가 있을 때 평균그룹(새 앱에서는 Grammar반) 누락.
 - **시험 주기:** 4월 1학기 중간, 6월 1학기 기말, 10월 2학기 중간, 12월 2학기 기말, 이듬해 4월 순이다. 제목은 `English Achievement Report – 1st Semester Midterm 2026` 형식이다. 새 시험을 만들 때 기본값으로 제안한다.
 - **신입 등록:** 반 기본 교재 3개를 자동으로 채운다. 반 기본 교재를 바꿔도 이미 입력된 교재는 바꾸지 않는다.
 - **명단 붙여넣기:** 탭 또는 `|` 구분을 지원하고 머리글 행은 건너뛴다. 명단 안의 중복 이름이나 동명이인은 자동으로 연결하지 않는다. 명단에 없는 기존 학생은 그대로 둔다.
@@ -270,9 +277,8 @@ WorldPrep은 대규모 상용 ERP가 아니라 소규모 영어학원 내부에�
 
 ### 새 앱을 위해 정한 기본값
 
-원본 명세에 없어 보완한 것이며, 업무와 맞지 않으면 바꾼다.
+원본 명세에 없어 보완한 것이다. 시험별 반 평가 과목 지정, 시험 후 퇴원생의 평균 포함, 분기 잠금 시 평균 고정, 반별 일괄 인쇄 PDF 하나는 사용자가 확정했다. 나머지는 업무와 맞지 않으면 바꾼다.
 
-- **반 배정:** 학생은 한 번에 한 반에만 속한다. `report_cards`가 시험마다 학생당 하나이고 반도 하나인 구조를 따른 것이다.
 - **분기와 시험:** 분기 기간은 직접 입력하고, 한 분기에 시험을 0개 이상 둔다. 시험 주기로 보면 2분기와 4분기에 중간·기말이 모두 들어간다.
 - **미입력 판정:** 시험마다 반별 평가 과목을 지정하고(직전 시험에서 복사), 평가 과목이 비어 있으면 미입력으로 본다.
 - **응시 대상:** 성적표를 처음 만들 때의 재원생과 반을 기록한다. 휴원생은 기본 대상에서 빼고, 대상은 직접 추가하거나 뺄 수 있다. 시험 후 퇴원한 학생은 평균에 계속 포함한다.
@@ -292,7 +298,10 @@ WorldPrep은 대규모 상용 ERP가 아니라 소규모 영어학원 내부에�
 
 ## 9. 미결정 업무 규칙
 
-모두 Phase 2의 시상 기능에 해당한다.
+Phase 2를 시작하기 전에 확인한다.
 
-1. 미응시 과목이 있는 학생의 시상 자격, 응시 과목 수가 다른 학생 간의 비교 방식
-2. 공동순위가 상위 N명을 초과할 때의 처리
+1. Grammar 점수와 코멘트의 입력 담당: 정규반 선생님과 Grammar반 선생님 중 누가 입력하는지, 두 화면에서 모두 수정할 수 있어도 되는지
+
+Phase 4를 시작하기 전에 확인한다.
+
+2. Grammar반도 학습계획표를 따로 만드는지, 정규반 계획표에 포함하는지
