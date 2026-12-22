@@ -14,5 +14,6 @@ export function getSupabaseEnv(): { url: string; publishableKey: string } {
       "NEXT_PUBLIC_SUPABASE_URL과 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY를 .env.local에 설정해야 합니다.",
     );
   }
-  return { url, publishableKey };
+  // 대시보드의 Data API 화면은 주소 뒤에 /rest/v1/을 붙여 보여준다.
+  return { url: new URL(url).origin, publishableKey };
 }

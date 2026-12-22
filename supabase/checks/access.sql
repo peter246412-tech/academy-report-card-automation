@@ -27,6 +27,25 @@ begin
     raise exception 'anon에 권한이 있는 표가 있습니다';
   end if;
 
+  if exists (
+    select 1 from pg_class
+    where relnamespace = 'public'::regnamespace
+      and case when relkind = 'S'
+        then has_sequence_privilege('anon', oid, 'usage, select, update')
+        else false
+      end
+  ) then
+    raise exception 'anon에 권한이 있는 시퀀스가 있습니다';
+  end if;
+
+  if exists (
+    select 1 from pg_proc
+    where pronamespace in ('public'::regnamespace, 'private'::regnamespace)
+      and has_function_privilege('anon', oid, 'execute')
+  ) then
+    raise exception 'anon이 실행할 수 있는 함수가 있습니다';
+  end if;
+
   insert into public.staff_allowlist (email, name)
   values ('access-check-approved@example.com', '가상 직원');
   insert into auth.users (id, email)
