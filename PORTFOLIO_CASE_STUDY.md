@@ -18,7 +18,7 @@ This account follows the project from its first delivery to the November 2026 re
 | July 21 | English portfolio presentation | `b84513a` |
 | October 14 | Score entry becomes the single source of truth | `5e69aff` |
 | October 19 | Direct student/class management and its development narrative | `2906bc1`, `787f857`, `1d58e3c` |
-| October-November | Durable setup, student form, recoverable AI jobs, verified quarter-end reset, and regression coverage | Current release and `tests/` |
+| October-November | Durable setup, student form, recoverable AI jobs, verified quarter-end reset, and regression coverage | Current release and `legacy/apps-script/tests/` |
 
 These are recorded milestones, not a reconstructed day-by-day timesheet. The existing commits are preserved, including the intermediate designs that informed the final workflow.
 
@@ -245,7 +245,7 @@ The local release suite contains 78 passing tests using synthetic students and i
 | Reports and ranking | Selected ranges, deduplication, HTML preparation, per-student failure logging, averages and ranks |
 | Quarter closure | Copy/open/verification failures, cancellation, locks, permissions, partial rollback, formulas, folder ambiguity, next-year rollover |
 
-The tests require no external packages or real credentials. They do not prove live OAuth behavior, paid API output quality, browser dialog behavior, or actual Google PDF pagination. Those checks still belong on a disposable copy of the workbook. See [tests/README.md](tests/README.md).
+The tests require no external packages or real credentials. They do not prove live OAuth behavior, paid API output quality, browser dialog behavior, or actual Google PDF pagination. Those checks still belong on a disposable copy of the workbook. See [legacy/apps-script/tests/README.md](legacy/apps-script/tests/README.md).
 
 ## Final Operational Flow
 

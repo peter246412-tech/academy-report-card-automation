@@ -1,8 +1,9 @@
 # Regression Tests
 
-The release suite runs with Node.js 22 or newer, without package installation or credentials:
+The release suite runs with Node.js 22 or newer, without package installation or credentials. From the repository root:
 
 ```sh
+cd legacy/apps-script
 node --test tests/new-student.test.cjs tests/quarter-reset.test.cjs tests/workflows.test.cjs
 ```
 

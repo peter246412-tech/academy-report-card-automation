@@ -190,21 +190,27 @@ The stronger outcome was adoption. Staff continued using the system, provided fe
 Run the local suite with Node.js 22 or newer:
 
 ```sh
+cd legacy/apps-script
 node --test tests/new-student.test.cjs tests/quarter-reset.test.cjs tests/workflows.test.cjs
 ```
 
-No dependency installation is required. [Test documentation](tests/README.md) distinguishes simulated services from live behavior and lists the release checks still required in Google Sheets.
+No dependency installation is required. [Test documentation](legacy/apps-script/tests/README.md) distinguishes simulated services from live behavior and lists the release checks still required in Google Sheets.
 
 Document locks coordinate cooperating script operations, not a teacher's direct typing. Pause all editing and API/PDF jobs during quarter-end reset. Student deletion is permanent, and reset intentionally clears formulas and notes inside the designated assessment columns after backup verification. Administrative role enforcement and sheet-protection rules are deployment responsibilities, not features automatically installed by this release.
 
 ## Repository Guide
 
-- [`Code.gs`](Code.gs): student and class management, safeguards, averages, PDF generation, AI comment polishing, and ranking logic
-- [`ReportTemplate.html`](ReportTemplate.html): two-page report-card template
-- [`StudentForm.html`](StudentForm.html): new-student dialog with live class choices
+The Apps Script application lives in [`legacy/apps-script/`](legacy/apps-script/):
+
+- [`Code.gs`](legacy/apps-script/Code.gs): student and class management, safeguards, averages, PDF generation, AI comment polishing, and ranking logic
+- [`ReportTemplate.html`](legacy/apps-script/ReportTemplate.html): two-page report-card template
+- [`StudentForm.html`](legacy/apps-script/StudentForm.html): new-student dialog with live class choices
+- [`appsscript.json`](legacy/apps-script/appsscript.json): runtime, timezone, and OAuth configuration
+- [`tests/`](legacy/apps-script/tests/): synthetic-data regression suite and service harness
+
+Project documentation stays at the repository root:
+
 - [`PORTFOLIO_CASE_STUDY.md`](PORTFOLIO_CASE_STUDY.md): detailed engineering iterations and decisions
-- [`appsscript.json`](appsscript.json): runtime, timezone, and OAuth configuration
-- [`tests/`](tests/): synthetic-data regression suite and service harness
 
 ## Privacy and Responsible Use
 
