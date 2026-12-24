@@ -14,13 +14,18 @@ describe("resolveTerm", () => {
     expect(resolveTerm([q1, q2], "q1")).toBe(q1);
   });
 
-  it("지정이 없거나 없는 분기면 열려 있는 최신 분기를 고른다", () => {
-    expect(resolveTerm([q1, q2, nextQ1], null)).toBe(q2);
-    expect(resolveTerm([q1, q2, nextQ1], "unknown")).toBe(q2);
+  it("지정이 없거나 없는 분기면 오늘이 속한 분기를 고른다", () => {
+    expect(resolveTerm([q1, q2, nextQ1], null, "2026-06-30")).toBe(q1);
+    expect(resolveTerm([q1, q2, nextQ1], "unknown", "2026-07-01")).toBe(q2);
+    expect(resolveTerm([q1, q2, nextQ1], null, "2027-01-01")).toBe(nextQ1);
   });
 
-  it("모두 잠겨 있으면 가장 최근 분기를 고른다", () => {
-    expect(resolveTerm([q1, nextQ1], null)).toBe(nextQ1);
+  it("오늘이 속한 분기를 아직 열지 않았으면 열려 있는 최신 분기를 고른다", () => {
+    expect(resolveTerm([q1, q2], null, "2027-01-05")).toBe(q2);
+  });
+
+  it("그것도 없으면 가장 최근 분기를 고른다", () => {
+    expect(resolveTerm([q1, nextQ1], null, "2027-07-01")).toBe(nextQ1);
   });
 
   it("분기가 없으면 null이다", () => {
@@ -36,13 +41,13 @@ it("다음 분기의 기간을 제안하고 해를 넘긴다", () => {
   expect(nextTerm([q1, q2], "2026-12-22")).toEqual({
     year: 2027,
     quarter: 1,
-    startDate: "2027-04-01",
+    startDate: "2027-01-01",
     endDate: "2027-06-30",
   });
   expect(nextTerm([q1], "2026-12-22")).toEqual({
     year: 2026,
     quarter: 2,
-    startDate: "2026-10-01",
+    startDate: "2026-07-01",
     endDate: "2026-12-31",
   });
   expect(nextTerm([], "2026-05-01")).toMatchObject({ year: 2026, quarter: 1 });

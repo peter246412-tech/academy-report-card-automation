@@ -90,6 +90,29 @@ describe("1년을 4개 분기로 나누던 자료", () => {
   }, 30_000);
 });
 
+it("분기 기간을 반년으로 늘리고, 잠긴 분기와 출력월은 그대로 둔다", async () => {
+  const MIGRATION = "20261229000000_half_year_terms.sql";
+  const old = await createDatabase(MIGRATION);
+  await old.exec(`
+    alter table terms disable trigger terms_protect_locked;
+    update terms set start_date = case when quarter = 1 then date '2026-04-01' else '2026-10-01' end;
+    alter table terms enable trigger terms_protect_locked;
+    insert into exams (term_id, kind, report_title, output_month)
+    select id, 'final', '가상 제목', '2026-12-01' from terms where quarter = 2;
+  `);
+  await runFile(old, `migrations/${MIGRATION}`);
+  const { rows } = await old.query(`
+    select quarter, start_date::text as start, end_date::text as end, status,
+      (select e.output_month::text from exams e where e.term_id = t.id) as month
+    from terms t order by quarter`);
+  expect(rows).toEqual([
+    { quarter: 1, start: "2026-01-01", end: "2026-06-30", status: "locked", month: null },
+    { quarter: 2, start: "2026-07-01", end: "2026-12-31", status: "open", month: "2026-12-01" },
+  ]);
+  await expect(old.query("delete from terms where quarter = 1")).rejects.toThrow(/term_locked/);
+  await old.close();
+}, 30_000);
+
 describe("분기 열기와 잠금", () => {
   it("분기는 1분기와 2분기만 열 수 있다", async () => {
     await expectRejected(
