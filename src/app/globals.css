@@ -47,6 +47,14 @@
   --radius-xl: calc(var(--radius) * 1.4);
 }
 
+/* 본문 16px, 표·입력칸·버튼 15px. 가장 작은 글씨(text-xs)도 13px이다. */
+@theme {
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.25rem;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.5rem;
+}
+
 /* 아이보리 바탕, 먹색 글자, 골드 포인트. 원색 빨강·파랑, 그라데이션, 진한 그림자는 쓰지 않는다. */
 :root {
   --background: #f6f4ef;
@@ -60,7 +68,7 @@
   --secondary: #f6f4ef;
   --secondary-foreground: #4a4842;
   --muted: #f6f4ef;
-  --muted-foreground: #6b6860;
+  --muted-foreground: #57544c;
   --accent: #f6f4ef;
   --accent-foreground: #1c1d20;
   --gold: #b8955a;
@@ -76,7 +84,7 @@
   --destructive: #7a5a20;
   --border: #e3ded3;
   --border-soft: #f1ede4;
-  --input: #d9d3c6;
+  --input: #bfb7a6;
   --ring: #8a6b3a;
   --sidebar: #16181c;
   --sidebar-foreground: #f6f4ef;

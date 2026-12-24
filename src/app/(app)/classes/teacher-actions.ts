@@ -15,7 +15,7 @@ const teacherSchema = z.object({
 });
 
 export async function saveTeacher(input: z.input<typeof teacherSchema>): Promise<ActionResult> {
-  return toResult(async () => {
+  return toResult("classes", async () => {
     const teacher = teacherSchema.parse(input);
     await (await getDb()).call("save_teacher", {
       p_id: teacher.id,
@@ -50,7 +50,7 @@ const optionsSchema = z.object({
 export async function saveClassOptions(
   input: z.input<typeof optionsSchema>,
 ): Promise<ActionResult> {
-  return toResult(async () => {
+  return toResult("classes", async () => {
     const options = optionsSchema.parse(input);
     await (await getDb()).call("save_class_options", {
       p_days: options.days,
@@ -69,7 +69,7 @@ const assignSchema = z.object({
 });
 
 export async function setClassTeacher(input: z.input<typeof assignSchema>): Promise<ActionResult> {
-  return toResult(async () => {
+  return toResult("classes", async () => {
     const change = assignSchema.parse(input);
     await (await getDb()).call("set_class_teacher", {
       p_class_id: change.classId,

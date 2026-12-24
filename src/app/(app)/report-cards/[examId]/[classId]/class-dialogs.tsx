@@ -58,7 +58,7 @@ export function SubjectsDialog({
           <SaveMessage error={error} />
           <div className="flex justify-end">
             <Button type="submit" disabled={pending || value.length === 0}>
-              {pending ? "저장하는 중" : "저장"}
+              {pending ? "저장 중" : "저장하기"}
             </Button>
           </div>
         </form>
@@ -67,7 +67,12 @@ export function SubjectsDialog({
   );
 }
 
-export type AddableStudent = { id: string; name: string; className: string | null; inClass: boolean };
+export type AddableStudent = {
+  id: string;
+  name: string;
+  className: string | null;
+  inClass: boolean;
+};
 
 export function StudentsDialog({
   examId,
@@ -95,7 +100,7 @@ export function StudentsDialog({
           응시 학생
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-md">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>응시 학생</DialogTitle>
           <DialogDescription>
@@ -124,7 +129,7 @@ export function StudentsDialog({
               </Person>
             ))}
             {found.length === 0 && (
-              <li className="py-3 text-muted-foreground">
+              <li className="py-3">
                 {search ? "찾는 학생이 없습니다." : "이 반 재원생은 모두 들어 있습니다."}
               </li>
             )}
@@ -136,7 +141,7 @@ export function StudentsDialog({
             {cards.map((card) => (
               <Person key={card.id} name={card.student_name}>
                 <Button
-                  variant="ghost"
+                  variant="outline"
                   aria-label={`${card.student_name} 빼기`}
                   disabled={pending}
                   onClick={() => save(() => removeReportCard(card.id))}
@@ -165,7 +170,7 @@ function Person({
     <li className="flex items-center justify-between gap-3 border-b border-border-soft py-1.5 last:border-0">
       <span>
         {name}
-        {detail && <span className="ml-2 text-muted-foreground">{detail}</span>}
+        {detail && <span className="ml-2">{detail}</span>}
       </span>
       {children}
     </li>

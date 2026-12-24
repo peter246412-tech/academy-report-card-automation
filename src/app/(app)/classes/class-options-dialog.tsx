@@ -35,7 +35,9 @@ export function ClassOptionsDialog({ days, timeSlots }: { days: string[]; timeSl
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline">요일·시간 선택지</Button>
+        <Button variant="outline" size="lg">
+          요일·시간 선택지
+        </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
@@ -70,7 +72,7 @@ export function ClassOptionsDialog({ days, timeSlots }: { days: string[]; timeSl
           <SaveMessage error={error} />
           <div className="flex justify-end">
             <Button type="submit" disabled={pending}>
-              {pending ? "저장하는 중" : "저장"}
+              {pending ? "저장 중" : "저장하기"}
             </Button>
           </div>
         </form>

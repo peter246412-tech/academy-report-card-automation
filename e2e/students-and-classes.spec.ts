@@ -15,7 +15,7 @@ async function registerStudent(page: Page, name: string, regular?: string) {
     const option = dialog.getByLabel("정규반").locator("option", { hasText: regular });
     await dialog.getByLabel("정규반").selectOption((await option.getAttribute("value"))!);
   }
-  await dialog.getByRole("button", { name: "등록", exact: true }).click();
+  await dialog.getByRole("button", { name: "등록하기" }).click();
   await expect(dialog).toBeHidden();
 }
 
@@ -32,7 +32,7 @@ test("신입을 등록하고 반을 옮기면 이력이 남는다", async ({ pag
   const regular = page.getByRole("form", { name: "정규반" });
   await regular.getByLabel("정규반").selectOption({ label: "Beginner2 · 화목 · 3:30-5:00" });
   await regular.getByLabel("옮긴 날").fill("2026-10-05");
-  await regular.getByRole("button", { name: "반 이동" }).click();
+  await regular.getByRole("button", { name: "반 옮기기" }).click();
 
   const history = page.getByRole("region", { name: "반 배정 이력" });
   await expect(
@@ -46,11 +46,11 @@ test("기본 정보를 이어서 두 번 고쳐도 저장된다", async ({ page 
   await openStudent(page, "수정학생");
   const info = page.getByRole("region", { name: "기본 정보" });
   await info.getByLabel("학년").selectOption("4");
-  await info.getByRole("button", { name: "저장" }).click();
-  await expect(info.getByText("저장했습니다.")).toBeVisible();
+  await info.getByRole("button", { name: "저장하기" }).click();
+  await expect(info.getByText("모두 저장됨")).toBeVisible();
 
   await info.getByLabel("이름").fill("수정한학생");
-  await info.getByRole("button", { name: "저장" }).click();
+  await info.getByRole("button", { name: "저장하기" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "수정한학생" })).toBeVisible();
   await expect(info.getByLabel("학년")).toHaveValue("4");
 });
@@ -61,7 +61,7 @@ test("저장에 실패하면 이유를 알리고 입력한 내용을 남긴다",
   const regular = page.getByRole("form", { name: "정규반" });
   await regular.getByLabel("정규반").selectOption({ label: "Beginner2 · 화목 · 3:30-5:00" });
   await regular.getByLabel("옮긴 날").fill("2026-08-01");
-  await regular.getByRole("button", { name: "반 이동" }).click();
+  await regular.getByRole("button", { name: "반 옮기기" }).click();
   await expect(regular.getByRole("alert")).toContainText("앞선 날짜");
   await expect(regular.getByLabel("옮긴 날")).toHaveValue("2026-08-01");
 });
@@ -69,12 +69,12 @@ test("저장에 실패하면 이유를 알리고 입력한 내용을 남긴다",
 test("퇴원하면 반 배정이 끝나고 기본 목록에서 빠진다", async ({ page }) => {
   await registerStudent(page, "퇴원학생", "Starter1");
   await openStudent(page, "퇴원학생");
-  await page.getByRole("button", { name: "퇴원" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "퇴원 처리" }).click();
-  await expect(page.getByText("복귀 처리하면 반을 배정할 수 있습니다")).toBeVisible();
+  await page.getByRole("button", { name: "퇴원 처리" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "퇴원 처리하기" }).click();
+  await expect(page.getByText("하면 반을 배정할 수 있습니다")).toBeVisible();
 
   await visit(page, "/students?q=퇴원학생");
-  await expect(page.getByText("조건에 맞는 학생이 없습니다.")).toBeVisible();
+  await expect(page.getByText("조건에 맞는 학생이 없습니다")).toBeVisible();
   await page.getByLabel("재원상태").selectOption("withdrawn");
   await expect(page.getByRole("link", { name: "퇴원학생" })).toBeVisible();
 });
@@ -105,7 +105,7 @@ test("명단을 붙여넣으면 문제 있는 줄을 빼고 등록한다", async
     );
   await expect(page.getByLabel("박샘플 등록")).not.toBeChecked();
   await expect(page.getByLabel("명단셋 등록")).toBeDisabled();
-  await page.getByRole("button", { name: "2명 등록" }).click();
+  await page.getByRole("button", { name: "2명 등록하기" }).click();
   await expect(page.getByText("2명을 등록했습니다.")).toBeVisible();
 
   await visit(page, "/students?q=명단");
@@ -117,15 +117,15 @@ test("반을 만들고 학생을 추가한 뒤에는 폐강할 수 없다", asyn
   await visit(page, "/classes/new");
   await page.getByLabel("반 이름").fill("Advanced7");
   await page.getByLabel("레벨").selectOption({ label: "Advanced" });
-  await page.getByRole("button", { name: "만들기" }).click();
+  await page.getByRole("button", { name: "반 만들기" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Advanced7" })).toBeVisible();
 
   const add = page.getByRole("form", { name: "학생 추가" });
   await add.getByLabel("학생 추가").selectOption({ label: "추가학생" });
-  await add.getByRole("button", { name: "추가" }).click();
+  await add.getByRole("button", { name: "추가하기" }).click();
   await expect(page.getByRole("link", { name: "추가학생" })).toBeVisible();
 
-  await page.getByRole("button", { name: "폐강" }).click();
+  await page.getByRole("button", { name: "폐강하기" }).click();
   await expect(page.getByRole("dialog")).toContainText("학생 1명이 남아 있어");
 });
 
@@ -133,7 +133,7 @@ test("같은 이름의 반은 만들 수 없다", async ({ page }) => {
   await visit(page, "/classes/new");
   await page.getByLabel("구분").selectOption({ label: "문법반" });
   await page.getByLabel("반 이름").fill("a");
-  await page.getByRole("button", { name: "만들기" }).click();
+  await page.getByRole("button", { name: "반 만들기" }).click();
   await expect(page.getByRole("alert").first()).toContainText("같은 이름의 반");
   await expect(page.getByLabel("반 이름")).toHaveValue("a");
 });
@@ -148,4 +148,33 @@ test("휴대폰 너비에서 새 화면이 가로로 넘치지 않는다", async
     );
     expect(overflow, path).toBe(0);
   }
+});
+
+test("연락처를 저장하면 번호 형식을 맞추고, 잘못된 번호는 막는다", async ({ page }) => {
+  await registerStudent(page, "연락학생");
+  await openStudent(page, "연락학생");
+  const contact = page.getByRole("region", { name: "연락처" });
+  const saveButton = contact.getByRole("button", { name: /저장/ });
+  await contact.getByLabel("보호자 1 번호").fill("01012345678");
+  await expect(contact.getByText("아직 저장하지 않았습니다")).toBeVisible();
+  await contact.getByRole("button", { name: "보호자 번호 추가" }).click();
+  await contact.getByLabel("보호자 2 관계").selectOption({ label: "아빠" });
+  await contact.getByLabel("보호자 2 번호").fill("12");
+  await contact.getByLabel("학교 돌봄교실에서 픽업").check();
+  await contact.getByLabel("학교 이름").fill("가상초등학교");
+  await contact.getByLabel("돌봄교실 전화번호").fill("021234567");
+  await contact.getByLabel("내선 (반 번호)").fill("302");
+  await saveButton.click();
+  await expect(contact.getByRole("alert")).toContainText("보호자 전화번호를 확인해 주세요");
+  await expect(contact.getByLabel("학교 이름")).toHaveValue("가상초등학교");
+
+  await contact.getByLabel("보호자 2 번호").fill("010 9876 5432");
+  await saveButton.click();
+  await expect(contact.getByText("모두 저장됨")).toBeVisible();
+  await page.reload({ waitUntil: "networkidle" });
+  await expect(contact.getByLabel("보호자 1 번호")).toHaveValue("010-1234-5678");
+  await expect(contact.getByLabel("보호자 2 관계")).toHaveValue("father");
+  await expect(contact.getByLabel("보호자 2 번호")).toHaveValue("010-9876-5432");
+  await expect(contact.getByLabel("돌봄교실 전화번호")).toHaveValue("02-123-4567");
+  await expect(contact.getByLabel("내선 (반 번호)")).toHaveValue("302");
 });

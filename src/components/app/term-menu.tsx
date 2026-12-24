@@ -1,6 +1,5 @@
 "use client";
 
-import { Ellipsis } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { DropdownMenu } from "radix-ui";
 import { useState, type SubmitEvent } from "react";
@@ -18,9 +17,10 @@ import { lockTerm, openTerm, unlockTerm } from "@/lib/term-actions";
 import { nextTerm, quarterDates, termLabel, type Term } from "@/lib/terms";
 import { Field, formValues, SaveMessage, useSave } from "./form";
 
-const LOCK_WARNING = "잠그면 이 분기 성적·계획표를 고칠 수 없습니다.";
+const LOCK_WARNING =
+  "잠그면 이 분기 성적·계획표를 고칠 수 없습니다. 평균도 지금 값으로 고정됩니다. 원장님이 잠금을 풀면 다시 고칠 수 있습니다.";
 const ITEM =
-  "flex h-11 cursor-pointer items-center rounded-md px-3 text-sm outline-none data-highlighted:bg-muted md:h-9";
+  "flex h-11 cursor-pointer items-center rounded-md px-3 text-sm outline-none data-highlighted:bg-muted md:h-10";
 
 type Task = "open" | "lock" | "unlock";
 
@@ -41,9 +41,7 @@ export function TermMenu({
     <>
       <DropdownMenu.Root>
         <DropdownMenu.Trigger asChild>
-          <Button variant="ghost" aria-label="분기 관리" className="w-10 px-0 max-md:w-11">
-            <Ellipsis aria-hidden />
-          </Button>
+          <Button variant="outline">분기 관리</Button>
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>
           <DropdownMenu.Content
@@ -79,15 +77,7 @@ export function TermMenu({
   );
 }
 
-function OpenTerm({
-  terms,
-  today,
-  onDone,
-}: {
-  terms: Term[];
-  today: string;
-  onDone: () => void;
-}) {
+function OpenTerm({ terms, today, onDone }: { terms: Term[]; today: string; onDone: () => void }) {
   const [value, setValue] = useState(() => {
     const { year, quarter, startDate, endDate } = nextTerm(terms, today);
     return { year: String(year), quarter: String(quarter), startDate, endDate };
@@ -178,7 +168,7 @@ function OpenTerm({
         </Field>
       </div>
       <SaveMessage error={error} />
-      <Buttons pending={pending} label="분기 열기" onCancel={onDone} />
+      <Buttons pending={pending} label="새 분기 열기" onCancel={onDone} />
     </form>
   );
 }
@@ -196,7 +186,7 @@ function LockTerm({ term, onDone }: { term: Term; onDone: () => void }) {
         <DialogDescription>{LOCK_WARNING}</DialogDescription>
       </DialogHeader>
       <SaveMessage error={error} />
-      <Buttons pending={pending} label="잠그기" onCancel={onDone} />
+      <Buttons pending={pending} label="분기 잠그기" onCancel={onDone} />
     </form>
   );
 }
@@ -240,7 +230,7 @@ function Buttons({
         취소
       </Button>
       <Button type="submit" disabled={pending}>
-        {pending ? "저장하는 중" : label}
+        {pending ? "저장 중" : label}
       </Button>
     </div>
   );

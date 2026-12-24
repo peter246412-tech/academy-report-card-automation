@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const LOCKED = "지난 분기 기록 · 읽기 전용";
+const LOCKED = "지난 분기 기록입니다. 보기만 할 수 있습니다.";
 
 test("사이드바 메뉴와 홈 바로가기로 모든 화면에 간다", async ({ page }) => {
   test.slow();
@@ -56,7 +56,7 @@ test("고른 분기가 화면을 옮겨도 유지되고 잠긴 분기를 안내�
   await page.getByRole("button", { name: "분기 관리" }).click();
   await page.getByRole("menuitem", { name: "2026년 3분기 잠그기" }).click();
   await expect(dialog).toContainText("잠그면 이 분기 성적·계획표를 고칠 수 없습니다");
-  await dialog.getByRole("button", { name: "잠그기" }).click();
+  await dialog.getByRole("button", { name: "분기 잠그기" }).click();
   await expect(page.getByText(LOCKED)).toBeVisible();
 });
 

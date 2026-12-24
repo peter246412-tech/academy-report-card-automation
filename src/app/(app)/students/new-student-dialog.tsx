@@ -58,10 +58,12 @@ export function NewStudentDialog({
       <DialogTrigger asChild>
         <Button size="lg">신입 등록</Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md">
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>신입 등록</DialogTitle>
-          <DialogDescription>반은 나중에 배정해도 됩니다.</DialogDescription>
+          <DialogDescription>
+            반은 나중에 배정해도 됩니다. 연락처는 등록한 뒤 학생 화면에서 적습니다.
+          </DialogDescription>
         </DialogHeader>
         <form onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
@@ -107,7 +109,7 @@ export function NewStudentDialog({
           <div className="flex flex-wrap items-center justify-end gap-3 sm:col-span-2">
             <SaveMessage error={error} />
             <Button type="submit" disabled={pending}>
-              {pending ? "등록하는 중" : "등록"}
+              {pending ? "저장 중" : "등록하기"}
             </Button>
           </div>
         </form>

@@ -47,7 +47,8 @@ export function ClassWorkspace({
   subjects,
   averages,
   grammarClasses,
-  readOnly,
+  canScore,
+  canGrade,
   aiReady,
   awardsHref,
 }: {
@@ -57,7 +58,9 @@ export function ClassWorkspace({
   subjects: Subject[];
   averages: AverageRow[];
   grammarClasses: { id: string; name: string }[];
-  readOnly: boolean;
+  canScore: boolean;
+  /** 평가, 코멘트, 학년, 교재. */
+  canGrade: boolean;
   aiReady: boolean;
   awardsHref: string | null;
 }) {
@@ -69,7 +72,8 @@ export function ClassWorkspace({
 
   const missing = cards.filter((card) => missingSubjects(card, subjects).length > 0);
   const visible = onlyMissing ? cards.filter((card) => onlyMissing.includes(card.id)) : cards;
-  const tabs: Tab[] = kind === "regular" ? ["scores", "comments", "details"] : ["scores", "comments"];
+  const tabs: Tab[] =
+    kind === "regular" ? ["scores", "comments", "details"] : ["scores", "comments"];
 
   function average(subject: Subject) {
     const shown = averages.filter(
@@ -85,7 +89,7 @@ export function ClassWorkspace({
     return shown.map((row) => (
       <span key={row.class_id} className="block">
         {subject === "grammar" && kind === "regular" && (
-          <span className="font-normal text-muted-foreground">{row.class_name} </span>
+          <span className="font-normal">{row.class_name} </span>
         )}
         {row.average.toFixed(1)}
       </span>
@@ -96,9 +100,10 @@ export function ClassWorkspace({
     ...subjects.map((subject): GridColumn => ({
       field: `score.${subject}`,
       label: SUBJECT_LABELS[subject],
-      className: "w-24",
+      className: "w-20",
       footer: average(subject),
       required: true,
+      readOnly: !canScore,
       notApplicable: (card) => isNotApplicable(card, subject),
     })),
     ...(kind === "regular"
@@ -106,18 +111,26 @@ export function ClassWorkspace({
           (field): GridColumn => ({
             field,
             label: fieldLabel(field),
-            className: "w-34",
+            className: "w-44",
             options: RATING_OPTIONS,
+            readOnly: !canGrade,
           }),
         )
       : []),
   ];
   const detailColumns: GridColumn[] = [
-    { field: "school_grade", label: "학년", className: "w-22", options: GRADE_OPTIONS },
+    {
+      field: "school_grade",
+      label: "학년",
+      className: "w-22",
+      options: GRADE_OPTIONS,
+      readOnly: !canGrade,
+    },
     {
       field: "grammar_class",
       label: "문법반",
       className: "w-28",
+      readOnly: !canGrade,
       options: [
         { value: "", label: "–" },
         ...grammarClasses.map((item) => ({ value: item.id, label: item.name })),
@@ -127,12 +140,13 @@ export function ClassWorkspace({
       field,
       label: fieldLabel(field),
       className: "w-44",
+      readOnly: !canGrade,
     })),
   ];
 
   return (
     <>
-      <div className="mb-5 flex flex-wrap items-center gap-x-5 gap-y-3">
+      <div className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-3 bg-background py-2 md:sticky md:top-0 md:z-20">
         <div role="group" aria-label="입력 화면" className="flex flex-wrap gap-2">
           {tabs.map((item) => (
             <button
@@ -141,7 +155,7 @@ export function ClassWorkspace({
               aria-pressed={item === tab}
               onClick={() => setTab(item)}
               className={cn(
-                "h-11 rounded-full border px-4 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:h-9",
+                "h-11 rounded-full border px-4 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:h-10",
                 item === tab
                   ? "border-primary bg-primary text-primary-foreground"
                   : "bg-card text-secondary-foreground hover:border-gold",
@@ -154,47 +168,55 @@ export function ClassWorkspace({
             <button
               type="button"
               onClick={() => cells.saveThen(() => router.push(awardsHref))}
-              className="h-11 rounded-full border bg-card px-4 text-sm text-secondary-foreground transition-colors hover:border-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:h-9"
+              className="h-11 rounded-full border bg-card px-4 text-sm text-secondary-foreground transition-colors hover:border-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:h-10"
             >
               시상
             </button>
           )}
         </div>
-        <label className="flex h-11 cursor-pointer items-center gap-2 text-sm md:h-9">
+        <label className="flex h-11 cursor-pointer items-center gap-2 text-sm md:h-10">
           <input
             type="checkbox"
             checked={onlyMissing !== null}
             onChange={(event) =>
               setOnlyMissing(event.target.checked ? missing.map((card) => card.id) : null)
             }
-            className="size-4 accent-primary"
+            className="size-5 shrink-0 accent-primary"
           />
           미입력만 보기
-          <span className="text-muted-foreground tabular-nums">{missing.length}명</span>
+          <span className="font-medium tabular-nums">{missing.length}명</span>
         </label>
-        {!readOnly && (
-          <p role="status" className="ml-auto text-sm text-muted-foreground">
-            {cells.failure
-              ? "저장하지 못했습니다"
-              : cells.busy
-                ? "저장하는 중"
-                : cells.issues.length > 0
-                  ? `저장하지 않은 칸 ${cells.issues.length}개`
-                  : "모두 저장됨"}
-          </p>
+        {(canScore || canGrade) && (
+          <div className="ml-auto flex items-center gap-2">
+            <p
+              role="status"
+              className={cn(
+                "rounded-md px-2.5 py-1.5 text-sm font-medium",
+                cells.failure || cells.issues.length > 0
+                  ? "bg-notice text-notice-foreground"
+                  : "bg-success text-success-foreground",
+              )}
+            >
+              {cells.failure
+                ? "저장 실패"
+                : cells.busy
+                  ? "저장 중"
+                  : cells.issues.length > 0
+                    ? `저장하지 않은 칸 ${cells.issues.length}개`
+                    : "모두 저장됨"}
+            </p>
+            {cells.failure && <Button onClick={cells.retry}>다시 저장</Button>}
+          </div>
         )}
       </div>
 
       {cells.failure && (
-        <div
+        <p
           role="alert"
-          className="mb-4 flex flex-wrap items-center gap-3 rounded-lg bg-notice px-3 py-2 text-sm text-notice-foreground"
+          className="mb-4 rounded-lg bg-notice px-3 py-2 text-sm text-notice-foreground"
         >
           {cells.failure}
-          <Button variant="outline" onClick={cells.retry}>
-            다시 저장
-          </Button>
-        </div>
+        </p>
       )}
       <Issues issues={cells.issues} cards={cards} cells={cells} />
 
@@ -203,7 +225,7 @@ export function ClassWorkspace({
           cards={visible}
           subjects={subjects}
           cells={cells}
-          readOnly={readOnly}
+          readOnly={!canGrade}
           aiReady={aiReady}
           showClass={kind === "grammar"}
         />
@@ -213,7 +235,6 @@ export function ClassWorkspace({
           cards={visible}
           columns={tab === "scores" ? scoreColumns : detailColumns}
           cells={cells}
-          readOnly={readOnly}
           extra={
             kind === "grammar"
               ? { label: "정규반", render: (card) => card.class_name_snapshot }
@@ -222,10 +243,11 @@ export function ClassWorkspace({
         />
       )}
       {tab === "scores" && (
-        <p className="mt-4 text-[0.8125rem] text-muted-foreground">
-          {!readOnly && "점수는 0~100, 결시는 X로 적어 주세요. 엑셀에서 복사한 칸도 붙여넣을 수 있어요. "}
+        <p className="mt-4 text-sm">
+          {canScore &&
+            "점수는 0~100, 결시는 X로 적어 주세요. 엑셀에서 복사한 칸도 붙여넣을 수 있어요. "}
           평균에 0점은 넣고 결시와 빈칸은 뺍니다. Grammar는 문법반 평균이며, 문법반이 없는 학생은
-          ‘해당 없음’입니다.{kind === "regular" && " 문법반은 ‘학년 · 교재’에서 고칩니다."}
+          ‘해당 없음’입니다.{kind === "regular" && " 문법반은 [학년 · 교재]에서 고칩니다."}
         </p>
       )}
     </>

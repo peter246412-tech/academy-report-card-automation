@@ -3,6 +3,8 @@
 import { useMemo, useState } from "react";
 import { DataTable, Td, Th } from "@/components/app/data-table";
 import { Field, SaveMessage, useSave } from "@/components/app/form";
+import { Section } from "@/components/app/page-layout";
+import { Steps } from "@/components/app/steps";
 import { TermLink } from "@/components/app/term-link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,10 +17,12 @@ export function RosterImport({
   students,
   classes,
   today,
+  canAddClass,
 }: {
   students: StudentRow[];
   classes: ClassRow[];
   today: string;
+  canAddClass: boolean;
 }) {
   const [text, setText] = useState("");
   const [enrolledAt, setEnrolledAt] = useState(today);
@@ -54,6 +58,11 @@ export function RosterImport({
 
   return (
     <div className="flex flex-col gap-4">
+      <Steps
+        steps={["명단 붙여넣기", "확인하고 등록하기", "등록 완료"]}
+        current={entries.length > 0 ? 2 : notice ? 3 : 1}
+      />
+      <SaveMessage error={error} notice={notice} />
       <Field label="엑셀에서 요일, 시간, 반 이름, 학생 이름 4열을 복사해 붙여넣으세요">
         {(id) => (
           <textarea
@@ -73,13 +82,44 @@ export function RosterImport({
       {missingClasses.length > 0 && (
         <p className="text-sm text-notice-foreground">
           없는 반: {missingClasses.join(", ")}.{" "}
-          <TermLink href="/classes/new">반 추가</TermLink>에서 먼저 만든 뒤 다시
-          붙여넣어 주세요.
+          {canAddClass ? (
+            <>
+              <TermLink href="/classes/new">반 추가</TermLink>에서 먼저 만든 뒤 다시 붙여넣어
+              주세요.
+            </>
+          ) : (
+            "원장님께 반을 먼저 만들어 달라고 부탁한 뒤 다시 붙여넣어 주세요."
+          )}
         </p>
       )}
 
       {entries.length > 0 && (
-        <>
+        <Section
+          title="등록할 학생 확인"
+          aside={`${entries.length}줄`}
+          action={
+            <Button onClick={register} disabled={pending || selected.length === 0}>
+              {pending ? "저장 중" : `${selected.length}명 등록하기`}
+            </Button>
+          }
+        >
+          <div className="mb-4 flex flex-wrap items-end gap-x-6 gap-y-3">
+            <Field label="등록일">
+              {(id) => (
+                <Input
+                  id={id}
+                  type="date"
+                  value={enrolledAt}
+                  onChange={(event) => setEnrolledAt(event.target.value)}
+                  className="w-44"
+                />
+              )}
+            </Field>
+            <p className="max-w-xl text-sm">
+              같은 이름이 있는 줄은 자동으로 고르지 않습니다. 다른 학생이 맞을 때만 체크하세요. 이미
+              등록된 학생은 바뀌지 않습니다.
+            </p>
+          </div>
           <DataTable>
             <thead>
               <tr>
@@ -104,7 +144,7 @@ export function RosterImport({
                         onChange={(event) =>
                           setChanged({ ...changed, [entry.line]: event.target.checked })
                         }
-                        className="size-4 accent-primary"
+                        className="size-5 shrink-0 accent-primary"
                       />
                     </label>
                   </Td>
@@ -113,7 +153,9 @@ export function RosterImport({
                   <Td>{entry.days}</Td>
                   <Td className="tabular-nums">{entry.timeSlot}</Td>
                   <Td>
-                    {entry.error && <span className="font-medium text-notice-foreground">{entry.error}</span>}
+                    {entry.error && (
+                      <span className="font-medium text-notice-foreground">{entry.error}</span>
+                    )}
                     {entry.error && entry.warnings.length > 0 && " · "}
                     <span className="text-notice-foreground">{entry.warnings.join(" · ")}</span>
                   </Td>
@@ -121,29 +163,8 @@ export function RosterImport({
               ))}
             </tbody>
           </DataTable>
-          <p className="text-sm text-muted-foreground">
-            같은 이름이 있는 줄은 자동으로 고르지 않습니다. 다른 학생이 맞을 때만 체크하세요. 이미
-            등록된 학생은 바뀌지 않습니다.
-          </p>
-          <div className="flex flex-wrap items-end gap-3">
-            <Field label="등록일">
-              {(id) => (
-                <Input
-                  id={id}
-                  type="date"
-                  value={enrolledAt}
-                  onChange={(event) => setEnrolledAt(event.target.value)}
-                  className="w-40"
-                />
-              )}
-            </Field>
-            <Button onClick={register} disabled={pending || selected.length === 0}>
-              {pending ? "등록하는 중" : `${selected.length}명 등록`}
-            </Button>
-          </div>
-        </>
+        </Section>
       )}
-      <SaveMessage error={error} notice={notice} />
     </div>
   );
 }

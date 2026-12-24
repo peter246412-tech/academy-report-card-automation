@@ -4,10 +4,14 @@ import { DataTable, EmptyRow, Td, Th } from "@/components/app/data-table";
 import { Card, PageHeader, Section } from "@/components/app/page-layout";
 import { StudentStatusLabel } from "@/components/app/student-status";
 import { TermLink } from "@/components/app/term-link";
+import { ViewOnly } from "@/components/app/view-only";
+import { getRole } from "@/lib/auth/viewer";
 import { CLASS_KIND_LABELS, CLASS_KINDS } from "@/lib/config/school";
-import { getStudent, listClasses, listEnrollments } from "@/lib/data/school";
+import { getStudent, getStudentContact, listClasses, listEnrollments } from "@/lib/data/school";
+import { can } from "@/lib/config/staff";
 import { formatDate, todayInSeoul } from "@/lib/dates";
 import { ClassAssignment } from "./class-assignment";
+import { ContactForm } from "./contact-form";
 import { StatusActions } from "./status-actions";
 import { StudentForm } from "./student-form";
 
@@ -17,10 +21,13 @@ export default async function StudentPage({ params }: PageProps<"/students/[id]"
   const { id } = await params;
   const student = await getStudent(id);
   if (!student) notFound();
-  const [classes, history] = await Promise.all([
+  const [classes, history, contact, role] = await Promise.all([
     listClasses(),
     listEnrollments({ student_id: id }),
+    getStudentContact(id),
+    getRole(),
   ]);
+  const canEdit = can(role, "students");
   const today = todayInSeoul();
   const statusDate = student.paused_at ?? student.withdrawn_at;
 
@@ -33,27 +40,23 @@ export default async function StudentPage({ params }: PageProps<"/students/[id]"
           meta={
             <>
               <StudentStatusLabel status={student.status} />
-              {statusDate && (
-                <span className="text-sm text-muted-foreground">{formatDate(statusDate)}부터</span>
-              )}
+              {statusDate && <span className="text-sm">{formatDate(statusDate)}부터</span>}
             </>
           }
-          actions={<StatusActions key={student.status} student={student} today={today} />}
+          actions={
+            canEdit && <StatusActions key={student.status} student={student} today={today} />
+          }
         />
+        {!canEdit && <ViewOnly permission="students" what="학생 정보와 연락처, 반 배정은" />}
       </div>
 
-      <Section title="기본 정보">
-        <Card>
-          <StudentForm student={student} />
-        </Card>
-      </Section>
+      <StudentForm student={student} canEdit={canEdit} />
+      <ContactForm studentId={student.id} contact={contact} canEdit={canEdit} />
 
       <Section title="현재 반">
         <Card>
           {student.status === "withdrawn" ? (
-            <p className="text-sm text-muted-foreground">
-              퇴원한 학생입니다. 복귀 처리하면 반을 배정할 수 있습니다.
-            </p>
+            <p>퇴원한 학생입니다. 오른쪽 위 [복귀 처리]를 하면 반을 배정할 수 있습니다.</p>
           ) : (
             <div className="flex flex-col gap-3">
               {CLASS_KINDS.map((kind) => {
@@ -67,6 +70,7 @@ export default async function StudentPage({ params }: PageProps<"/students/[id]"
                     currentId={currentId}
                     classes={classes}
                     today={today}
+                    canEdit={canEdit}
                   />
                 );
               })}
@@ -96,7 +100,11 @@ export default async function StudentPage({ params }: PageProps<"/students/[id]"
                 <Td className="tabular-nums">{row.end_date ? formatDate(row.end_date) : "현재"}</Td>
               </tr>
             ))}
-            {history.length === 0 && <EmptyRow colSpan={4}>아직 배정한 반이 없습니다.</EmptyRow>}
+            {history.length === 0 && (
+              <EmptyRow colSpan={4}>
+                아직 배정한 반이 없습니다. 위 [현재 반]에서 반을 고르면 여기에 기록이 남습니다.
+              </EmptyRow>
+            )}
           </tbody>
         </DataTable>
       </Section>

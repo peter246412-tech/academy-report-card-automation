@@ -2,12 +2,11 @@ import "server-only";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import type { PGlite } from "@electric-sql/pglite";
+import { getPreviewUser } from "@/lib/preview-user";
 import { DbError, type Db } from "./types";
 
 // Supabase 연결 전 개발 서버에서 쓰는 메모리 DB. 실제 migration과 RLS를 그대로 실행한다.
 // 개발 서버를 끄면 내용이 사라진다.
-
-const PREVIEW_CLAIMS = JSON.stringify({ sub: "00000000-0000-4000-8000-000000000000" });
 
 const store = globalThis as { previewPg?: Promise<PGlite> };
 
@@ -29,9 +28,10 @@ async function start(): Promise<PGlite> {
 
 async function runAsStaff<T>(sql: string, params: unknown[]): Promise<T[]> {
   const pg = await (store.previewPg ??= start());
+  const claims = JSON.stringify({ sub: (await getPreviewUser()).id });
   try {
     return await pg.transaction(async (tx) => {
-      await tx.query("select set_config('request.jwt.claims', $1, true)", [PREVIEW_CLAIMS]);
+      await tx.query("select set_config('request.jwt.claims', $1, true)", [claims]);
       await tx.exec("set local role authenticated");
       return (await tx.query<T>(sql, params)).rows;
     });

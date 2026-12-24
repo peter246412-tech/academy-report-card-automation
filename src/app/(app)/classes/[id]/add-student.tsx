@@ -53,7 +53,7 @@ export function AddStudent({
     <form
       onSubmit={onSubmit}
       aria-label="학생 추가"
-      className="mb-4 grid items-end gap-3 sm:grid-cols-[1fr_10rem_auto]"
+      className="mb-4 grid items-end gap-3 sm:grid-cols-[1fr_11rem_auto]"
     >
       <Field label="학생 추가">
         {(id) => (
@@ -88,7 +88,7 @@ export function AddStudent({
         )}
       </Field>
       <Button type="submit" variant="outline" disabled={pending}>
-        {pending ? "저장하는 중" : moving ? "이 반으로 이동" : "추가"}
+        {pending ? "저장 중" : moving ? "이 반으로 옮기기" : "추가하기"}
       </Button>
       <div className="empty:hidden sm:col-span-3">
         <SaveMessage error={error} />

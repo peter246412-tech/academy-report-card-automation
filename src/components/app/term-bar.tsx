@@ -30,7 +30,7 @@ export function TermBar({
           <TermSelect terms={terms} />
           {canManage && pathname === "/" && <TermMenu terms={terms} term={term} today={today} />}
         </div>
-        <p className="text-sm text-muted-foreground">{todayLabel}</p>
+        <p className="text-sm text-secondary-foreground">{todayLabel}</p>
       </div>
       {term?.status === "locked" && (
         <p
@@ -38,7 +38,7 @@ export function TermBar({
           className="flex items-center gap-2 rounded-lg bg-notice px-3 py-2 text-sm font-medium text-notice-foreground"
         >
           <Lock aria-hidden className="size-4 shrink-0" />
-          지난 분기 기록 · 읽기 전용
+          지난 분기 기록입니다. 보기만 할 수 있습니다.
         </p>
       )}
     </div>

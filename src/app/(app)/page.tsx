@@ -20,7 +20,7 @@ export default async function HomePage() {
         <h1 className="font-heading text-[1.75rem] leading-tight font-semibold tracking-tight md:text-4xl">
           안녕하세요, 선생님
         </h1>
-        <p className="mt-4 text-[0.9375rem] text-secondary-foreground tabular-nums">
+        <p className="mt-4 text-base text-secondary-foreground tabular-nums">
           재원생 {enrolled}명 · {monthLabel} 신입 {joined}명 · {monthLabel} 퇴원 {left}명
         </p>
       </header>
@@ -36,10 +36,10 @@ export default async function HomePage() {
               href={item.href}
               className="flex h-full flex-col bg-card px-6 py-7 transition-colors hover:bg-notice focus-visible:-outline-offset-4 md:min-h-31"
             >
-              <span className="font-heading text-[1.1875rem] leading-tight font-semibold tracking-tight whitespace-nowrap">{item.label}</span>
-              <span className="mt-2 text-[0.8125rem] text-muted-foreground">
-                {item.description}
+              <span className="font-heading text-[1.1875rem] leading-tight font-semibold tracking-tight whitespace-nowrap">
+                {item.label}
               </span>
+              <span className="mt-2 text-sm text-secondary-foreground">{item.description}</span>
             </TermLink>
           </li>
         ))}

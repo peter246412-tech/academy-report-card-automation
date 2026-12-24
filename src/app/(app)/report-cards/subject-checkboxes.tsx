@@ -11,7 +11,10 @@ export function SubjectCheckboxes({
     <fieldset>
       <legend className="mb-1 text-sm font-medium">평가 과목</legend>
       {SUBJECTS.map((subject) => (
-        <label key={subject} className="flex h-11 cursor-pointer items-center gap-2.5 text-sm md:h-9">
+        <label
+          key={subject}
+          className="flex h-11 cursor-pointer items-center gap-2.5 text-sm md:h-10"
+        >
           <input
             type="checkbox"
             checked={value.includes(subject)}
@@ -22,7 +25,7 @@ export function SubjectCheckboxes({
                 ),
               )
             }
-            className="size-4 accent-primary"
+            className="size-5 shrink-0 accent-primary"
           />
           {SUBJECT_LABELS[subject]}
         </label>

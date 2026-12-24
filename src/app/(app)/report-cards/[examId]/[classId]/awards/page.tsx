@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/app/page-layout";
+import { ViewOnly } from "@/components/app/view-only";
+import { getRole } from "@/lib/auth/viewer";
 import { AWARD_CRITERIA, EXAM_KIND_LABELS, SUBJECTS } from "@/lib/config/report";
+import { can } from "@/lib/config/staff";
 import { getAwardPreview, listAwards, listExamClasses } from "@/lib/data/reports";
 import { termLabel } from "@/lib/terms";
 import { loadExamClass } from "../load";
@@ -26,6 +29,7 @@ export default async function AwardsPage({
   );
   if (!row) notFound();
 
+  const canEdit = can(await getRole(), "grades");
   const subjects = SUBJECTS.filter((subject) => row.subjects.includes(subject));
   const available = AWARD_CRITERIA.filter(
     (value) => value === "total" || value === "average" || row.subjects.includes(value),
@@ -43,6 +47,7 @@ export default async function AwardsPage({
         description={`${termLabel(term)} ${EXAM_KIND_LABELS[exam.kind]} · 정규반 안에서 순위를 매기고 Grammar도 총점에 넣어요.`}
         back={{ href: path, label: "성적 입력" }}
       />
+      {!canEdit && !locked && <ViewOnly permission="grades" what="시상 확정은" />}
       <AwardBoard
         key={criteria}
         examId={exam.id}
@@ -52,7 +57,7 @@ export default async function AwardsPage({
         subjects={subjects}
         preview={preview}
         awards={awards}
-        readOnly={locked}
+        readOnly={locked || !canEdit}
       />
     </>
   );

@@ -1,10 +1,17 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/app/page-layout";
 import { TermLink } from "@/components/app/term-link";
+import { ViewOnly } from "@/components/app/view-only";
 import { Button } from "@/components/ui/button";
 import { signOut } from "@/lib/auth/actions";
-import { getViewer } from "@/lib/auth/viewer";
-import { getOutputSettings, listOutputImages, listStaff } from "@/lib/data/settings";
+import { getRole } from "@/lib/auth/viewer";
+import { can } from "@/lib/config/staff";
+import {
+  getOutputSettings,
+  listOutputImages,
+  listStaff,
+  listStaffRequests,
+} from "@/lib/data/settings";
 import { cn } from "@/lib/utils";
 import { OutputForm } from "./output-form";
 import { OutputImages } from "./output-images";
@@ -39,10 +46,10 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
             href={tab.href}
             aria-current={tab.key === current ? "page" : undefined}
             className={cn(
-              "-mb-px flex h-11 items-center border-b-2 text-sm",
+              "-mb-px flex h-11 items-center border-b-2 text-base",
               tab.key === current
                 ? "border-gold font-semibold"
-                : "border-transparent text-muted-foreground hover:text-foreground",
+                : "border-transparent text-secondary-foreground hover:text-foreground",
             )}
           >
             {tab.label}
@@ -55,18 +62,27 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
 }
 
 async function OutputTab() {
-  const [settings, images] = await Promise.all([getOutputSettings(), listOutputImages()]);
+  const [settings, images, role] = await Promise.all([
+    getOutputSettings(),
+    listOutputImages(),
+    getRole(),
+  ]);
+  const canEdit = can(role, "settings");
   return (
     <div className="flex flex-col gap-8">
-      <OutputImages images={images} />
-      <OutputForm settings={settings} />
+      {!canEdit && (
+        <div className="-mb-5">
+          <ViewOnly permission="settings" what="출력 설정은" />
+        </div>
+      )}
+      <OutputForm settings={settings} canEdit={canEdit} />
+      <OutputImages images={images} canEdit={canEdit} />
     </div>
   );
 }
 
 async function AccountsTab() {
-  const [staff, viewer] = await Promise.all([listStaff(), getViewer()]);
-  return (
-    <StaffAccounts staff={staff} canEdit={viewer.kind === "staff" && viewer.role === "admin"} />
-  );
+  const canEdit = can(await getRole(), "staff");
+  const [staff, requests] = await Promise.all([listStaff(), canEdit ? listStaffRequests() : []]);
+  return <StaffAccounts staff={staff} requests={requests} canEdit={canEdit} />;
 }

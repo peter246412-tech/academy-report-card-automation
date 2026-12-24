@@ -15,12 +15,14 @@ export function ClassAssignment({
   currentId,
   classes,
   today,
+  canEdit,
 }: {
   studentId: string;
   kind: ClassKind;
   currentId: string | null;
   classes: ClassRow[];
   today: string;
+  canEdit: boolean;
 }) {
   const [classId, setClassId] = useState(currentId ?? "");
   const { pending, error, save } = useSave();
@@ -44,7 +46,7 @@ export function ClassAssignment({
     <form
       onSubmit={onSubmit}
       aria-label={CLASS_KIND_LABELS[kind]}
-      className="grid items-end gap-3 sm:grid-cols-[1fr_10rem_auto]"
+      className="grid items-end gap-3 sm:grid-cols-[1fr_11rem_auto]"
     >
       <Field label={CLASS_KIND_LABELS[kind]}>
         {(id) => (
@@ -53,6 +55,7 @@ export function ClassAssignment({
             classes={classes}
             kind={kind}
             value={classId}
+            disabled={!canEdit}
             onChange={(event) => setClassId(event.target.value)}
           />
         )}
@@ -65,7 +68,13 @@ export function ClassAssignment({
             )}
           </Field>
           <Button type="submit" disabled={pending}>
-            {pending ? "저장하는 중" : !currentId ? "배정" : classId ? "반 이동" : "배정 끝내기"}
+            {pending
+              ? "저장 중"
+              : !currentId
+                ? "반 배정하기"
+                : classId
+                  ? "반 옮기기"
+                  : "배정 끝내기"}
           </Button>
         </>
       )}

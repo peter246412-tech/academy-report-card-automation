@@ -17,3 +17,7 @@ export const CLASS_KIND_LABELS = {
 } as const;
 export type ClassKind = keyof typeof CLASS_KIND_LABELS;
 export const CLASS_KINDS = ["regular", "grammar"] as const satisfies readonly ClassKind[];
+
+export const GUARDIAN_RELATIONS = { mother: "엄마", father: "아빠", other: "기타" } as const;
+export type GuardianRelation = keyof typeof GUARDIAN_RELATIONS;
+export const MAX_GUARDIANS = 10;

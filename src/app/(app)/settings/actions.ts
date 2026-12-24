@@ -4,8 +4,9 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { toResult, type ActionResult } from "@/lib/action-result";
 import { MAX_IMAGE_BYTES, PAPER_SIZES, REPORT_ITEM_KEYS } from "@/lib/config/output";
+import { STAFF_ROLES, type StaffRole } from "@/lib/config/staff";
 import { getDb } from "@/lib/db";
-import { cleanText, email, requiredText } from "@/lib/validation";
+import { cleanText, email, id, requiredText } from "@/lib/validation";
 
 const outputSchema = z.object({
   schoolName: requiredText("학원 이름을 입력해 주세요."),
@@ -25,7 +26,7 @@ export async function saveOutputSettings(
   value: z.input<typeof outputSchema>,
   expectedUpdatedAt: string,
 ): Promise<ActionResult> {
-  return toResult(async () => {
+  return toResult("settings", async () => {
     await (await getDb()).call("save_output_settings", {
       p_value: outputSchema.parse(value),
       p_expected_updated_at: z.string().parse(expectedUpdatedAt),
@@ -45,7 +46,7 @@ const imageSchema = z.object({
 
 /** dataUrl이 null이면 지운다. */
 export async function saveOutputImage(input: z.input<typeof imageSchema>): Promise<ActionResult> {
-  return toResult(async () => {
+  return toResult("settings", async () => {
     const image = imageSchema.parse(input);
     await (await getDb()).call("save_output_image", {
       p_id: image.id,
@@ -55,14 +56,15 @@ export async function saveOutputImage(input: z.input<typeof imageSchema>): Promi
   });
 }
 
+const role = z.enum(STAFF_ROLES, "역할을 골라 주세요.");
 const staffSchema = z.object({
   email,
   name: requiredText("이름을 입력해 주세요."),
-  role: z.enum(["admin", "teacher"]),
+  role,
 });
 
 export async function addStaff(input: z.input<typeof staffSchema>): Promise<ActionResult> {
-  return toResult(async () => {
+  return toResult("staff", async () => {
     const staff = staffSchema.parse(input);
     await (await getDb()).call("add_staff", {
       p_email: staff.email,
@@ -74,8 +76,45 @@ export async function addStaff(input: z.input<typeof staffSchema>): Promise<Acti
 }
 
 export async function removeStaff(address: string): Promise<ActionResult> {
-  return toResult(async () => {
+  return toResult("staff", async () => {
     await (await getDb()).call("remove_staff", { p_email: z.string().parse(address) });
+    revalidatePath("/", "layout");
+  });
+}
+
+export async function setStaffRole(
+  address: string,
+  next: StaffRole,
+  expected: StaffRole,
+): Promise<ActionResult> {
+  return toResult("staff", async () => {
+    await (await getDb()).call("set_staff_role", {
+      p_email: z.string().parse(address),
+      p_role: role.parse(next),
+      p_expected_role: role.parse(expected),
+    });
+    revalidatePath("/", "layout");
+  });
+}
+
+export async function approveStaff(input: {
+  id: string;
+  name: string;
+  role: StaffRole;
+}): Promise<ActionResult> {
+  return toResult("staff", async () => {
+    await (await getDb()).call("approve_staff", {
+      p_id: id.parse(input.id),
+      p_name: requiredText("이름을 입력해 주세요.").parse(input.name),
+      p_role: role.parse(input.role),
+    });
+    revalidatePath("/", "layout");
+  });
+}
+
+export async function declineStaff(requestId: string): Promise<ActionResult> {
+  return toResult("staff", async () => {
+    await (await getDb()).call("decline_staff", { p_id: id.parse(requestId) });
     revalidatePath("/", "layout");
   });
 }

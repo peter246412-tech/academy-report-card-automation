@@ -65,7 +65,7 @@ export function SettingsLink() {
       href="/settings"
       aria-current={active ? "page" : undefined}
       className={cn(
-        "inline-flex h-11 items-center px-1 text-sm text-sidebar-muted underline-offset-4 hover:text-sidebar-foreground hover:underline md:h-8",
+        "inline-flex h-11 items-center px-1 text-sm text-sidebar-muted underline-offset-4 hover:text-sidebar-foreground hover:underline md:h-10",
         active && "font-semibold text-sidebar-foreground",
         FOCUS,
       )}

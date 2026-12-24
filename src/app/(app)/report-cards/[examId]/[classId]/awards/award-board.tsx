@@ -7,7 +7,12 @@ import { Section } from "@/components/app/page-layout";
 import { TermLink } from "@/components/app/term-link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { AWARD_LABELS, SUBJECT_LABELS, type AwardCriteria, type Subject } from "@/lib/config/report";
+import {
+  AWARD_LABELS,
+  SUBJECT_LABELS,
+  type AwardCriteria,
+  type Subject,
+} from "@/lib/config/report";
 import type { AwardResultRow } from "@/lib/data/reports";
 import { formatDateTime } from "@/lib/dates";
 import type { AwardPreview, AwardRank, AwardScore, AwardUnranked } from "@/lib/report-cards";
@@ -59,7 +64,31 @@ export function AwardBoard({
 
   return (
     <div className="flex flex-col gap-9">
-      <Section title="순위표" aside={count > 0 ? `시상 대상 ${winners.length}명` : undefined}>
+      <Section
+        title="순위표"
+        aside={count > 0 ? `시상 대상 ${winners.length}명` : undefined}
+        action={
+          !readOnly && (
+            <ConfirmDialog
+              trigger={
+                <Button size="lg" disabled={blocked}>
+                  {confirmed ? "시상 다시 확정하기" : "시상 확정하기"}
+                </Button>
+              }
+              title={`${AWARD_LABELS[criteria]} 시상을 확정할까요?`}
+              confirmLabel="확정하기"
+              onConfirm={() =>
+                confirmAward({ examId, classId, criteria, topN: count, ranking: preview.ranking })
+              }
+            >
+              시상 대상은 {winners.length}명입니다: {winnerNames}.{" "}
+              {confirmed
+                ? "전에 확정한 명단은 이 명단으로 바뀝니다."
+                : "확정한 명단은 점수가 바뀌어도 그대로 남으며, 다시 확정하거나 취소할 수 있습니다."}
+            </ConfirmDialog>
+          )
+        }
+      >
         <div className="mb-5 flex flex-wrap items-center gap-x-5 gap-y-3">
           <nav aria-label="시상 기준" className="flex flex-wrap gap-2">
             {available.map((value) => (
@@ -71,7 +100,7 @@ export function AwardBoard({
                 href={`/report-cards/${examId}/${classId}/awards?criteria=${value}`}
                 aria-current={value === criteria ? "page" : undefined}
                 className={cn(
-                  "flex h-11 items-center rounded-full border px-4 text-sm transition-colors md:h-9",
+                  "flex h-11 items-center rounded-full border px-4 text-sm transition-colors md:h-10",
                   value === criteria
                     ? "border-primary bg-primary text-primary-foreground"
                     : "bg-card text-secondary-foreground hover:border-gold",
@@ -168,7 +197,7 @@ export function AwardBoard({
             )}
           </tbody>
         </DataTable>
-        <p className="mt-4 text-[0.8125rem] text-muted-foreground">
+        <p className="mt-4 text-sm">
           결시한 과목이 있거나 퇴원한 학생은 순위에서 뺍니다.{" "}
           {criteria === "total" && subjects.includes("grammar")
             ? "Grammar가 ‘해당 없음’인 학생은 총점 시상에서만 빠집니다. "
@@ -177,28 +206,6 @@ export function AwardBoard({
               : ""}
           같은 점수는 같은 순위이며 모두 시상합니다.
         </p>
-
-        {!readOnly && (
-          <div className="mt-5">
-            <ConfirmDialog
-              trigger={
-                <Button size="lg" disabled={blocked}>
-                  {confirmed ? "시상 다시 확정하기" : "시상 확정하기"}
-                </Button>
-              }
-              title={`${AWARD_LABELS[criteria]} 시상을 확정할까요?`}
-              confirmLabel="확정하기"
-              onConfirm={() =>
-                confirmAward({ examId, classId, criteria, topN: count, ranking: preview.ranking })
-              }
-            >
-              시상 대상은 {winners.length}명입니다: {winnerNames}.{" "}
-              {confirmed
-                ? "전에 확정한 명단은 이 명단으로 바뀝니다."
-                : "확정한 명단은 점수가 바뀌어도 그대로 남으며, 다시 확정하거나 취소할 수 있습니다."}
-            </ConfirmDialog>
-          </div>
-        )}
       </Section>
 
       {awards.length > 0 && (
@@ -222,12 +229,13 @@ export function AwardBoard({
                         .map((item) => `${item.rank}위 ${item.name}`)
                         .join(" · ")}
                     </p>
-                    <p className="mt-1 text-xs text-muted-foreground tabular-nums">
+                    <p className="mt-1 text-sm text-secondary-foreground tabular-nums">
                       {award.confirmed_by_name} {formatDateTime(award.confirmed_at)} 확정
                     </p>
                     {award === confirmed && outdated && !readOnly && (
                       <p className="mt-2 w-fit rounded-sm bg-notice px-1.5 py-0.5 text-sm text-notice-foreground">
-                        확정한 뒤 점수나 대상 학생이 바뀌었습니다. 위 순위표를 보고 다시 확정해 주세요.
+                        확정한 뒤 점수나 대상 학생이 바뀌었습니다. 위 순위표를 보고 다시 확정해
+                        주세요.
                       </p>
                     )}
                   </div>
@@ -245,7 +253,8 @@ export function AwardBoard({
                       confirmLabel="확정 취소하기"
                       onConfirm={() => cancelAward(award.id)}
                     >
-                      확정한 명단이 지워집니다. 점수는 그대로 남아 있어 언제든 다시 확정할 수 있습니다.
+                      확정한 명단이 지워집니다. 점수는 그대로 남아 있어 언제든 다시 확정할 수
+                      있습니다.
                     </ConfirmDialog>
                   )}
                 </li>

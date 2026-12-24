@@ -17,7 +17,10 @@ export function TermLink({
   return (
     <Link
       href={term ? `${href}${separator}term=${encodeURIComponent(term)}` : href}
-      className={cn(!plain && "font-medium text-link underline-offset-4 hover:text-link-hover hover:underline", className)}
+      className={cn(
+        !plain && "font-medium text-link underline-offset-4 hover:text-link-hover hover:underline",
+        className,
+      )}
       {...props}
     />
   );

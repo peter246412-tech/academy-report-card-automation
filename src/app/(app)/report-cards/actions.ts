@@ -28,7 +28,7 @@ const examSchema = z.object({
 });
 
 export async function saveExam(input: z.input<typeof examSchema>): Promise<ActionResult<string>> {
-  return toResult(async () => {
+  return toResult("grades", async () => {
     const exam = examSchema.parse(input);
     const saved = await (await getDb()).call<string>("save_exam", {
       p_id: exam.id,
@@ -49,7 +49,7 @@ export async function startExamClass(
   classId: string,
   chosen: Subject[],
 ): Promise<ActionResult<number>> {
-  return toResult(async () => {
+  return toResult("grades", async () => {
     const count = await (await getDb()).call<number>("start_exam_class", {
       p_exam_id: id.parse(examId),
       p_class_id: id.parse(classId),
@@ -66,7 +66,7 @@ export async function saveExamSubjects(
   chosen: Subject[],
   expected: Subject[],
 ): Promise<ActionResult> {
-  return toResult(async () => {
+  return toResult("grades", async () => {
     await (await getDb()).call("save_exam_subjects", {
       p_exam_id: id.parse(examId),
       p_class_id: id.parse(classId),
@@ -82,7 +82,7 @@ export async function addReportCard(
   classId: string,
   studentId: string,
 ): Promise<ActionResult> {
-  return toResult(async () => {
+  return toResult("grades", async () => {
     await (await getDb()).call("add_report_card", {
       p_exam_id: id.parse(examId),
       p_class_id: id.parse(classId),
@@ -93,7 +93,7 @@ export async function addReportCard(
 }
 
 export async function removeReportCard(cardId: string): Promise<ActionResult> {
-  return toResult(async () => {
+  return toResult("grades", async () => {
     await (await getDb()).call("remove_report_card", { p_id: id.parse(cardId) });
     revalidatePath("/report-cards", "layout");
   });
@@ -143,7 +143,7 @@ export type CellChange = { cardId: string; field: CellField; value: string; expe
 
 /** 다른 사람이 먼저 바꾼 칸은 저장하지 않는다. 화면은 새로 받은 값과 비교해 어긋난 칸을 알린다. */
 export async function saveCells(changes: CellChange[]): Promise<ActionResult> {
-  return toResult(async () => {
+  return toResult("scores", async () => {
     const cells = z.array(cellSchema).min(1).max(2000).parse(changes);
     await (await getDb()).call("save_report_cells", {
       p_changes: cells.map((cell) => ({
@@ -163,13 +163,13 @@ export async function polishCard(
   chosen: Subject[],
 ): Promise<ActionResult<number>> {
   try {
-    return await toResult(async () => {
+    return await toResult("grades", async () => {
       const db = await getDb();
       const [card] = await db.list<{ exam_id: string }>("report_card_list", {
         id: id.parse(cardId),
       });
       const provider = getPolishProvider();
-      if (!provider) throw new PolishError("AI 키가 없습니다. OPENAI_API_KEY를 설정해 주세요.");
+      if (!provider) throw new PolishError("AI 다듬기가 아직 연결되지 않았습니다. 원장님께 연결을 요청해 주세요.");
       const [exam, terms, cards, students] = await Promise.all([
         card && getExam(card.exam_id),
         listTerms(),
@@ -211,7 +211,7 @@ export async function restoreComment(
   chosen: Subject,
   expected: string,
 ): Promise<ActionResult> {
-  return toResult(async () => {
+  return toResult("grades", async () => {
     await (await getDb()).call("restore_comment", {
       p_card_id: id.parse(cardId),
       p_subject: subject.parse(chosen),
@@ -231,7 +231,7 @@ const awardSchema = z.object({
 export async function confirmAward(
   input: z.input<typeof awardSchema> & { ranking: AwardRank[] },
 ): Promise<ActionResult> {
-  return toResult(async () => {
+  return toResult("grades", async () => {
     const award = awardSchema.parse(input);
     await (await getDb()).call("confirm_award", {
       p_exam_id: award.examId,
@@ -245,7 +245,7 @@ export async function confirmAward(
 }
 
 export async function cancelAward(awardId: string): Promise<ActionResult> {
-  return toResult(async () => {
+  return toResult("grades", async () => {
     await (await getDb()).call("cancel_award", { p_id: id.parse(awardId) });
     revalidatePath("/report-cards", "layout");
   });
@@ -305,7 +305,7 @@ export type ImportInput = z.input<typeof importSchema>;
 export async function importScores(
   input: ImportInput,
 ): Promise<ActionResult<{ cards: number; new_students: number }>> {
-  return toResult(async () => {
+  return toResult("grades", async () => {
     const data = importSchema.parse(input);
     const result = await (await getDb()).call<{ cards: number; new_students: number }>(
       "import_report_cards",

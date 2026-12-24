@@ -1,12 +1,11 @@
 "use client";
 
-import { ArrowDown, ArrowUp } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { DataTable, EmptyRow, Td, Th } from "@/components/app/data-table";
 import { StudentStatusLabel } from "@/components/app/student-status";
 import { TermLink } from "@/components/app/term-link";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import type { ClassRow } from "@/lib/classes";
@@ -37,9 +36,11 @@ const STATUS_ORDER = Object.keys(STUDENT_STATUS_LABELS);
 export function StudentTable({
   students,
   classes,
+  canEdit,
 }: {
   students: StudentRow[];
   classes: ClassRow[];
+  canEdit: boolean;
 }) {
   const searchParams = useSearchParams();
   const [filters, setFilters] = useState<Filters>(() => {
@@ -145,7 +146,7 @@ export function StudentTable({
           ))}
           <option value="all">전체 상태</option>
         </NativeSelect>
-        <p role="status" className="ml-auto text-sm text-muted-foreground tabular-nums">
+        <p role="status" className="ml-auto text-base font-medium tabular-nums">
           {visible.length}명
         </p>
       </div>
@@ -155,22 +156,22 @@ export function StudentTable({
           <tr>
             {COLUMNS.map(({ key, label }) => {
               const sorted = key === sortKey;
-              const Icon = filters.desc ? ArrowDown : ArrowUp;
+              const Icon = !sorted ? ArrowUpDown : filters.desc ? ArrowDown : ArrowUp;
               return (
                 <Th
                   key={key}
                   className="px-0"
                   aria-sort={sorted ? (filters.desc ? "descending" : "ascending") : undefined}
                 >
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="-ml-px px-2 text-[0.8125rem]"
+                  <button
+                    type="button"
+                    title={`${label} 순서로 보기`}
+                    className="flex h-11 items-center gap-1.5 rounded-md px-2 text-sm font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
                     onClick={() => update({ sort: key, desc: sorted && !filters.desc ? "1" : "" })}
                   >
                     {label}
-                    {sorted && <Icon aria-hidden className="size-3" />}
-                  </Button>
+                    <Icon aria-hidden className="size-3.5" />
+                  </button>
                 </Th>
               );
             })}
@@ -194,8 +195,10 @@ export function StudentTable({
           {visible.length === 0 && (
             <EmptyRow colSpan={COLUMNS.length}>
               {students.length === 0
-                ? "등록된 학생이 없습니다. 신입 등록이나 명단 붙여넣기로 시작하세요."
-                : "조건에 맞는 학생이 없습니다."}
+                ? canEdit
+                  ? "아직 학생이 없습니다. 오른쪽 위 [신입 등록]이나 [명단 붙여넣기]를 눌러 시작하세요."
+                  : "아직 학생이 없습니다."
+                : "조건에 맞는 학생이 없습니다. 위에서 이름이나 반, 상태를 바꿔 보세요."}
             </EmptyRow>
           )}
         </tbody>

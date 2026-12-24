@@ -23,7 +23,7 @@ const classSchema = z.object({
 export async function saveClass(
   input: z.input<typeof classSchema>,
 ): Promise<ActionResult<string>> {
-  return toResult(async () => {
+  return toResult("classes", async () => {
     const item = classSchema.parse(input);
     const savedId = await (await getDb()).call<string>("save_class", {
       p_id: item.id,
@@ -44,7 +44,7 @@ export async function saveClass(
 }
 
 export async function setClassActive(classId: string, active: boolean): Promise<ActionResult> {
-  return toResult(async () => {
+  return toResult("classes", async () => {
     await (await getDb()).call("set_class_active", {
       p_id: id.parse(classId),
       p_active: z.boolean().parse(active),

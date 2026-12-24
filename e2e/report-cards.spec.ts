@@ -4,15 +4,42 @@ import { expect, test, type Page } from "@playwright/test";
 const visit = (page: Page, path: string) => page.goto(path, { waitUntil: "networkidle" });
 
 const HEADER =
-  "dnfl ,시간,반 이름,학생 이름,Writing(Alpha) 점수,Grammar 점수,Reading 점수,\"Listening,Speaking 점수\",Vocabulary,Homework,Participation,Vocabulary 교재명,Writing/Grammar 교재명,Reading/Listening 교재명,Grammar 평균그룹,Grade,Writing Comment,Grammar Comment,Reading Comment,Listening Comment,학생ID";
-type Row = { name: string; writing?: string; grammar?: string; reading?: string; group?: string; comment?: string; id?: string };
+  'dnfl ,시간,반 이름,학생 이름,Writing(Alpha) 점수,Grammar 점수,Reading 점수,"Listening,Speaking 점수",Vocabulary,Homework,Participation,Vocabulary 교재명,Writing/Grammar 교재명,Reading/Listening 교재명,Grammar 평균그룹,Grade,Writing Comment,Grammar Comment,Reading Comment,Listening Comment,학생ID';
+type Row = {
+  name: string;
+  writing?: string;
+  grammar?: string;
+  reading?: string;
+  group?: string;
+  comment?: string;
+  id?: string;
+};
 const csv = (className: string, rows: Row[]) =>
   [
     HEADER,
     ...rows.map((row) =>
       [
-        "월수", "3:30-5:00", className, row.name, row.writing, row.grammar, row.reading, "",
-        "Good", "", "", "가상 교재", "", "", row.group, "3", row.comment, "", "", "", row.id,
+        "월수",
+        "3:30-5:00",
+        className,
+        row.name,
+        row.writing,
+        row.grammar,
+        row.reading,
+        "",
+        "Good",
+        "",
+        "",
+        "가상 교재",
+        "",
+        "",
+        row.group,
+        "3",
+        row.comment,
+        "",
+        "",
+        "",
+        row.id,
       ].join(","),
     ),
   ].join("\n");
@@ -25,11 +52,14 @@ async function openMidterm(page: Page, path = "") {
 }
 
 async function chooseCsv(page: Page, content: string) {
-  await openMidterm(page, "기존 성적 가져오기");
+  await openMidterm(page);
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "더 보기" }).click();
+  await page.getByRole("link", { name: "기존 성적 가져오기" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "기존 성적 가져오기" })).toBeVisible();
   await page.waitForLoadState("networkidle");
   await page
-    .getByLabel("성적 CSV 파일")
+    .getByLabel("성적 파일")
     .setInputFiles({ name: "scores.csv", mimeType: "text/csv", buffer: Buffer.from(content) });
 }
 
@@ -53,8 +83,8 @@ test("시험을 만들고 반을 시작하면 재원생으로 입력 표가 생�
   await expect(dialog.getByLabel("성적표 제목")).toHaveValue(
     "English Achievement Report – 2nd Semester Finalterm 2026",
   );
-  await expect(dialog.getByLabel("출력월")).toHaveValue("2026-12");
-  await dialog.getByRole("button", { name: "만들기" }).click();
+  await expect(dialog.getByLabel("성적표에 적을 달")).toHaveValue("2026-12");
+  await dialog.getByRole("button", { name: "시험 만들기" }).click();
   await expect(page.getByRole("link", { name: /^기말/ })).toHaveAttribute("aria-current", "page");
 
   await page.getByRole("button", { name: "Starter1 입력 시작" }).click();
@@ -113,7 +143,9 @@ test("엑셀에서 복사한 여러 칸을 붙여넣는다", async ({ page }) =>
   await page.getByLabel("붙임가 Writing(Alpha)").evaluate((element) => {
     const data = new DataTransfer();
     data.setData("text/plain", "91\t92\tperfect\r\n81.5\tX\t모름\r\n");
-    element.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+    element.dispatchEvent(
+      new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }),
+    );
   });
   await expect(page.getByText("고를 수 없는 값 1개")).toBeVisible();
   await saved(page);
@@ -146,15 +178,17 @@ test("두 사람이 같은 칸을 고치면 덮어쓰지 않고 고르게 한다
 });
 
 test("코멘트를 저장하고, AI 키가 없으면 이유를 알려준다", async ({ page }) => {
-  await importClass(page, "Starter74", [{ name: "코멘트생", writing: "50", comment: "가져온 코멘트" }]);
+  await importClass(page, "Starter74", [
+    { name: "코멘트생", writing: "50", comment: "가져온 코멘트" },
+  ]);
   await openClass(page, "Starter74");
   await page.getByRole("button", { name: "코멘트", exact: true }).click();
   const comment = page.getByLabel("코멘트생 Writing(Alpha) 코멘트");
   await expect(comment).toHaveValue("가져온 코멘트");
   await comment.fill("첫 줄\n둘째 줄");
   await saved(page);
-  await expect(page.getByRole("button", { name: "전체 AI 다듬기" })).toBeDisabled();
-  await expect(page.getByText("AI 키(OPENAI_API_KEY)를 넣으면")).toBeVisible();
+  await expect(page.getByRole("button", { name: "코멘트 전체 AI로 다듬기" })).toBeDisabled();
+  await expect(page.getByText("AI 다듬기가 아직 연결되지 않았습니다")).toBeVisible();
 
   await page.reload({ waitUntil: "networkidle" });
   await page.getByRole("button", { name: "코멘트", exact: true }).click();
@@ -253,7 +287,7 @@ test("학생을 대상에서 뺐다가 다시 넣어도 점수가 남는다", as
   await expect(page.getByRole("row", { name: /^평균/ })).toContainText("50.0");
 });
 
-test("CSV의 잘못된 점수를 막고, 다시 올려도 학생이 늘지 않는다", async ({ page }) => {
+test("파일의 잘못된 점수를 막고, 다시 올려도 학생이 늘지 않는다", async ({ page }) => {
   const rows = [
     { name: "이관가", writing: "90", id: "WP-E2E-1" },
     { name: "이관나", writing: "80", id: "WP-E2E-2" },
@@ -262,7 +296,7 @@ test("CSV의 잘못된 점수를 막고, 다시 올려도 학생이 늘지 않�
   await expect(page.getByText(/점수를 확인해 주세요 \(120\)/)).toBeVisible();
   await expect(page.getByRole("button", { name: "1명 저장" })).toBeDisabled();
 
-  await page.getByLabel("성적 CSV 파일").setInputFiles({
+  await page.getByLabel("성적 파일").setInputFiles({
     name: "fixed.csv",
     mimeType: "text/csv",
     buffer: Buffer.from(csv("Inter78", rows)),

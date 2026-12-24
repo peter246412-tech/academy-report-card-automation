@@ -24,13 +24,15 @@ const ACTIONS: Record<
     to: "paused",
     label: "휴원",
     dateLabel: "휴원일",
-    description: "지금 반 배정은 그대로 두고, 재원생 수에서는 뺍니다.",
+    description:
+      "지금 반 배정은 그대로 두고, 재원생 수에서는 뺍니다. 나중에 [복귀 처리]로 되돌릴 수 있습니다.",
   },
   withdraw: {
     to: "withdrawn",
     label: "퇴원",
     dateLabel: "퇴원일",
-    description: "현재 반 배정을 끝냅니다. 학생 정보와 지난 기록은 그대로 남습니다.",
+    description:
+      "지금 다니는 반에서 빠지고 재원생 목록에서도 사라집니다. 학생 정보와 지난 기록은 남으며, 나중에 [복귀 처리]로 되돌릴 수 있습니다. 반은 다시 배정해야 합니다.",
   },
   return: {
     to: "enrolled",
@@ -86,12 +88,12 @@ function StatusDialog({
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="outline">{action.label}</Button>
+        <Button variant="outline">{action.label} 처리</Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>
-            {student.name} 학생 {action.label}
+            {student.name} 학생을 {action.label} 처리할까요?
           </DialogTitle>
           <DialogDescription>{action.description}</DialogDescription>
         </DialogHeader>
@@ -105,7 +107,7 @@ function StatusDialog({
           )}
           <SaveMessage error={error} />
           <Button type="submit" className="self-end" disabled={pending}>
-            {pending ? "저장하는 중" : `${action.label} 처리`}
+            {pending ? "저장 중" : `${action.label} 처리하기`}
           </Button>
         </form>
       </DialogContent>

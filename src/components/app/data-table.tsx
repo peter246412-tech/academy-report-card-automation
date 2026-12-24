@@ -21,7 +21,7 @@ export function Th({ className, ...props }: ComponentProps<"th">) {
     <th
       scope="col"
       className={cn(
-        "h-11.5 px-2 text-left text-[0.8125rem] font-medium text-muted-foreground",
+        "h-11.5 px-2 text-left text-sm font-medium text-secondary-foreground",
         className,
       )}
       {...props}
@@ -34,7 +34,7 @@ export function Td({ className, ...props }: ComponentProps<"td">) {
   return (
     <td
       className={cn(
-        "h-13 border-t border-border-soft px-2 [&>a]:inline-flex [&>a]:h-11 [&>a]:min-w-11 [&>a]:items-center [&>a]:text-[0.9375rem] [&>a]:font-semibold [&>a]:text-foreground [&>a]:hover:text-link",
+        "h-13 border-t border-border-soft px-2 [&>a]:inline-flex [&>a]:h-11 [&>a]:min-w-11 [&>a]:items-center [&>a]:text-base [&>a]:font-semibold [&>a]:text-foreground [&>a]:hover:text-link",
         className,
       )}
       {...props}
@@ -45,7 +45,7 @@ export function Td({ className, ...props }: ComponentProps<"td">) {
 export function EmptyRow({ colSpan, children }: { colSpan: number; children: React.ReactNode }) {
   return (
     <tr>
-      <Td colSpan={colSpan} className="h-20 whitespace-normal text-muted-foreground">
+      <Td colSpan={colSpan} className="h-20 whitespace-normal text-base">
         {children}
       </Td>
     </tr>

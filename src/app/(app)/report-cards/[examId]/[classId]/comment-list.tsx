@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { SaveMessage, useSave } from "@/components/app/form";
+import { ConfirmDialog } from "@/components/app/confirm-dialog";
+import { SaveMessage } from "@/components/app/form";
 import { Button } from "@/components/ui/button";
 import { SUBJECT_LABELS, type Subject } from "@/lib/config/report";
 import { isNotApplicable, type ReportCardRow } from "@/lib/report-cards";
@@ -33,8 +34,7 @@ export function CommentList({
   });
   const stopped = useRef(false);
 
-  const written = (card: ReportCardRow) =>
-    subjects.filter((subject) => card.comments[subject]);
+  const written = (card: ReportCardRow) => subjects.filter((subject) => card.comments[subject]);
   // 전체 다듬기는 이미 다듬은 코멘트를 다시 보내지 않는다.
   const unpolished = cards
     .map((card) => ({
@@ -91,7 +91,7 @@ export function CommentList({
             disabled={!aiReady || cells.busy || progress !== null || unpolished.length === 0}
             onClick={() => polish(unpolished)}
           >
-            전체 AI 다듬기
+            코멘트 전체 AI로 다듬기
           </Button>
           {progress ? (
             <>
@@ -99,7 +99,7 @@ export function CommentList({
                 {progress.total}명 중 {progress.done + 1}번째 학생을 다듬는 중
               </p>
               <Button
-                variant="ghost"
+                variant="outline"
                 onClick={() => {
                   stopped.current = true;
                 }}
@@ -108,10 +108,10 @@ export function CommentList({
               </Button>
             </>
           ) : (
-            <p className="text-[0.8125rem] text-muted-foreground">
+            <p className="text-sm">
               {aiReady
                 ? "학생 이름은 가리고 보내며, 원문은 따로 남습니다."
-                : "AI 키(OPENAI_API_KEY)를 넣으면 쓸 수 있습니다."}
+                : "AI 다듬기가 아직 연결되지 않았습니다. 원장님께 연결을 요청해 주세요."}
             </p>
           )}
         </div>
@@ -124,19 +124,17 @@ export function CommentList({
               <h3 className="text-[0.9375rem] font-semibold">
                 {card.student_name}
                 {showClass && (
-                  <span className="ml-2 text-sm font-normal text-muted-foreground">
-                    {card.class_name_snapshot}
-                  </span>
+                  <span className="ml-2 text-sm font-normal">{card.class_name_snapshot}</span>
                 )}
               </h3>
               {!readOnly && aiReady && (
                 <Button
-                  variant="ghost"
+                  variant="outline"
                   aria-label={`${card.student_name} AI 다듬기`}
                   disabled={cells.busy || progress !== null || written(card).length === 0}
                   onClick={() => polish([{ card, subjects: written(card) }])}
                 >
-                  AI 다듬기
+                  AI로 다듬기
                 </Button>
               )}
             </div>
@@ -144,15 +142,15 @@ export function CommentList({
               {subjects
                 .filter((subject) => !isNotApplicable(card, subject) || card.comments[subject])
                 .map((subject) => (
-                <CommentField
-                  key={subject}
-                  card={card}
-                  subject={subject}
-                  cells={cells}
-                  readOnly={readOnly}
-                  busy={cells.busy || progress !== null}
-                />
-              ))}
+                  <CommentField
+                    key={subject}
+                    card={card}
+                    subject={subject}
+                    cells={cells}
+                    readOnly={readOnly}
+                    busy={cells.busy || progress !== null}
+                  />
+                ))}
             </div>
           </li>
         ))}
@@ -174,7 +172,6 @@ function CommentField({
   readOnly: boolean;
   busy: boolean;
 }) {
-  const { pending, error, save } = useSave();
   const field = `comment.${subject}` as const;
   const original = card.originals[subject];
   const saved = card.comments[subject] ?? "";
@@ -184,8 +181,14 @@ function CommentField({
       <label className="flex flex-col gap-1.5 text-sm">
         <span className="font-medium">
           {SUBJECT_LABELS[subject]}
-          <span className="ml-2 font-normal text-muted-foreground tabular-nums">
-            {isNotApplicable(card, subject) ? "해당 없음" : score === "X" ? "결시" : score ? `${score}점` : "점수 미입력"}
+          <span className="ml-2 font-normal tabular-nums">
+            {isNotApplicable(card, subject)
+              ? "해당 없음"
+              : score === "X"
+                ? "결시"
+                : score
+                  ? `${score}점`
+                  : "점수 미입력"}
           </span>
         </span>
         <textarea
@@ -202,22 +205,27 @@ function CommentField({
         />
       </label>
       {original && (
-        <details className="text-[0.8125rem] text-muted-foreground">
-          <summary className="w-fit cursor-pointer">AI로 다듬기 전 원문</summary>
+        <details className="text-sm">
+          <summary className="flex min-h-10 w-fit cursor-pointer items-center underline underline-offset-4 [&::-webkit-details-marker]:hidden">
+            AI로 다듬기 전 원문 보기
+          </summary>
           <p className="mt-2 whitespace-pre-wrap">{original}</p>
           {!readOnly && (
-            <Button
-              variant="outline"
-              className="mt-2"
-              disabled={busy || pending}
-              onClick={() => save(() => restoreComment(card.id, subject, saved))}
+            <ConfirmDialog
+              trigger={
+                <Button variant="outline" className="mt-2" disabled={busy}>
+                  원문으로 되돌리기
+                </Button>
+              }
+              title="다듬기 전 원문으로 되돌릴까요?"
+              confirmLabel="되돌리기"
+              onConfirm={() => restoreComment(card.id, subject, saved)}
             >
-              원문으로 되돌리기
-            </Button>
+              지금 코멘트가 지워지고 다듬기 전 원문으로 바뀝니다.
+            </ConfirmDialog>
           )}
         </details>
       )}
-      <SaveMessage error={error} />
     </div>
   );
 }

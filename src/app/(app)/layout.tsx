@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { Sidebar } from "@/components/app/sidebar";
 import { TermBar } from "@/components/app/term-bar";
 import { getViewer } from "@/lib/auth/viewer";
+import { can } from "@/lib/config/staff";
 import { listTerms } from "@/lib/data/terms";
 import { formatLongDate, todayInSeoul } from "@/lib/dates";
 
@@ -26,14 +27,14 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       <main
         id="main"
         tabIndex={-1}
-        className="min-w-0 flex-1 px-4 py-6 outline-none md:px-14 md:py-10"
+        className="min-w-0 flex-1 px-4 py-6 outline-none md:px-8 md:py-10 xl:px-14"
       >
         <div className="max-w-[1180px]">
           <TermBar
             terms={terms}
             today={todayInSeoul()}
             todayLabel={formatLongDate(new Date())}
-            canManage={viewer.role === "admin"}
+            canManage={can(viewer.role, "terms")}
           />
           {children}
         </div>

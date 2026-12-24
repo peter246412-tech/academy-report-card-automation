@@ -22,7 +22,7 @@ export type NewTerm = { year: string; quarter: string; startDate: string; endDat
 
 /** 열려 있던 분기는 DB에서 함께 잠근다. */
 export async function openTerm(input: NewTerm): Promise<ActionResult> {
-  return toResult(async () => {
+  return toResult("terms", async () => {
     const term = termSchema.parse(input);
     await (await getDb()).call("open_term", {
       p_year: term.year,
@@ -35,14 +35,14 @@ export async function openTerm(input: NewTerm): Promise<ActionResult> {
 }
 
 export async function lockTerm(termId: string): Promise<ActionResult> {
-  return toResult(async () => {
+  return toResult("terms", async () => {
     await (await getDb()).call("lock_term", { p_id: id.parse(termId) });
     revalidatePath("/", "layout");
   });
 }
 
 export async function unlockTerm(termId: string, reason: string): Promise<ActionResult> {
-  return toResult(async () => {
+  return toResult("terms", async () => {
     await (await getDb()).call("unlock_term", {
       p_id: id.parse(termId),
       p_reason: requiredText("잠금을 푸는 이유를 적어 주세요.").parse(reason),

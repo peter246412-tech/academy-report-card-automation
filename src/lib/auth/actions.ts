@@ -30,3 +30,13 @@ export async function signOut() {
   }
   redirect("/login");
 }
+
+/** 거절되었거나 삭제된 계정이 원장에게 다시 승인을 요청한다. */
+export async function requestApproval() {
+  if (!isPreview) {
+    const supabase = await createClient();
+    const { error } = await supabase.rpc("request_approval");
+    if (error) throw new Error(error.message);
+  }
+  redirect("/not-approved");
+}

@@ -63,15 +63,11 @@ export function StartClassDialog({
         </DialogHeader>
         <form onSubmit={onSubmit} className="flex flex-col gap-4">
           <SubjectCheckboxes value={value} onChange={setValue} />
-          {copied && (
-            <p className="text-[0.8125rem] text-muted-foreground">
-              직전 시험의 평가 과목을 불러왔습니다.
-            </p>
-          )}
+          {copied && <p className="text-sm">직전 시험의 평가 과목을 불러왔습니다.</p>}
           <SaveMessage error={error} />
           <div className="flex justify-end">
             <Button type="submit" disabled={pending || value.length === 0}>
-              {pending ? "만드는 중" : "입력 표 만들기"}
+              {pending ? "저장 중" : "입력 표 만들기"}
             </Button>
           </div>
         </form>

@@ -11,7 +11,7 @@ export function TermSelect({ terms }: { terms: Term[] }) {
   const selected = resolveTerm(terms, searchParams.get("term"));
 
   if (!selected) {
-    return <p className="text-sm text-muted-foreground">등록된 분기가 없습니다</p>;
+    return <p className="text-sm">아직 분기가 없습니다. 원장님이 홈에서 새 분기를 열어 주세요.</p>;
   }
 
   function changeTerm(termId: string) {
@@ -21,7 +21,7 @@ export function TermSelect({ terms }: { terms: Term[] }) {
 
   return (
     <label className="flex items-center gap-2 text-sm">
-      <span className="text-muted-foreground">분기</span>
+      <span className="font-medium">분기</span>
       <NativeSelect
         value={selected.id}
         onChange={(event) => changeTerm(event.target.value)}

@@ -32,11 +32,13 @@ export function openAiPolisher(
         await new Promise((resolve) => setTimeout(resolve, delays[attempt]));
         continue;
       }
+      // 화면에는 쉬운 말로 알리고, 원인을 찾을 단서는 서버 기록에 남긴다.
+      console.error(`OpenAI 응답 오류: ${status ?? "연결 실패"}`);
       if (status === 401 || status === 403) {
-        throw new PolishError("AI 키가 맞지 않습니다. OPENAI_API_KEY를 확인해 주세요.");
+        throw new PolishError("AI 연결 정보가 맞지 않습니다. 원장님께 확인을 요청해 주세요.");
       }
       if (status === 400 || status === 404) {
-        throw new PolishError("AI 모델 설정이 맞지 않습니다. OPENAI_MODEL을 확인해 주세요.");
+        throw new PolishError("AI 설정이 맞지 않습니다. 원장님께 확인을 요청해 주세요.");
       }
       if (status === 429) {
         throw new PolishError("AI 사용 한도를 넘었습니다. 잠시 뒤 다시 하거나 요금 설정을 확인해 주세요.");

@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DataTable, EmptyRow, Td, Th } from "@/components/app/data-table";
-import { Card, PageHeader, Section } from "@/components/app/page-layout";
+import { PageHeader, Section } from "@/components/app/page-layout";
 import { StudentStatusLabel } from "@/components/app/student-status";
 import { TermLink } from "@/components/app/term-link";
+import { ViewOnly } from "@/components/app/view-only";
+import { getRole } from "@/lib/auth/viewer";
 import { CLASS_KIND_LABELS, gradeLabel } from "@/lib/config/school";
+import { can } from "@/lib/config/staff";
 import {
   getClass,
   getClassFormOptions,
@@ -23,12 +26,14 @@ export default async function ClassPage({ params }: PageProps<"/classes/[id]">) 
   const { id } = await params;
   const item = await getClass(id);
   if (!item) notFound();
-  const [options, enrollments, students, teacherChanges] = await Promise.all([
+  const [options, enrollments, students, teacherChanges, role] = await Promise.all([
     getClassFormOptions(),
     listEnrollments({ class_id: id }),
     listStudents(),
     listTeacherChanges(id),
+    getRole(),
   ]);
+  const canEdit = can(role, "classes");
   const current = enrollments
     .filter((row) => !row.end_date)
     .sort((a, b) => a.student_name.localeCompare(b.student_name, "ko"));
@@ -41,25 +46,28 @@ export default async function ClassPage({ params }: PageProps<"/classes/[id]">) 
           title={item.name}
           back={{ href: "/classes", label: "반 · 선생님 관리" }}
           meta={
-            <span className="text-sm text-muted-foreground">
+            <span className="text-base">
               {CLASS_KIND_LABELS[item.kind]} · {item.teacher_name ?? "담당 미정"}
               {!item.is_active && ` · ${formatDate(item.closed_at)} 폐강`}
             </span>
           }
           actions={
-            <ActiveToggle
-              key={String(item.is_active)}
-              classId={item.id}
-              name={item.name}
-              active={item.is_active}
-              studentCount={current.length}
-            />
+            canEdit && (
+              <ActiveToggle
+                key={String(item.is_active)}
+                classId={item.id}
+                name={item.name}
+                active={item.is_active}
+                studentCount={current.length}
+              />
+            )
           }
         />
+        {!canEdit && <ViewOnly permission="classes" what="반 정보는" />}
       </div>
 
       <Section title="현재 학생" aside={`${current.length}명`}>
-        {item.is_active && (
+        {item.is_active && can(role, "students") && (
           <AddStudent
             key={current.length}
             item={item}
@@ -94,16 +102,18 @@ export default async function ClassPage({ params }: PageProps<"/classes/[id]">) 
                 <Td className="tabular-nums">{formatDate(row.start_date)}</Td>
               </tr>
             ))}
-            {current.length === 0 && <EmptyRow colSpan={4}>배정된 학생이 없습니다.</EmptyRow>}
+            {current.length === 0 && (
+              <EmptyRow colSpan={4}>
+                {item.is_active && can(role, "students")
+                  ? "아직 학생이 없습니다. 위에서 학생을 고르고 [추가하기]를 눌러 주세요."
+                  : "배정된 학생이 없습니다."}
+              </EmptyRow>
+            )}
           </tbody>
         </DataTable>
       </Section>
 
-      <Section title="반 정보">
-        <Card>
-          <ClassForm item={item} options={options} />
-        </Card>
-      </Section>
+      <ClassForm item={item} options={options} canEdit={canEdit} />
 
       {past.length > 0 && (
         <Section title="지난 배정 이력">

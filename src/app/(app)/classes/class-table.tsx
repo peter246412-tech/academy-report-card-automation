@@ -19,9 +19,11 @@ const NONE = "none";
 export function ClassTable({
   classes,
   teachers,
+  canEdit,
 }: {
   classes: ClassRow[];
   teachers: TeacherRow[];
+  canEdit: boolean;
 }) {
   const requested = useSearchParams().get("teacher") ?? ALL;
   const [filter, setFilter] = useState(requested);
@@ -61,7 +63,7 @@ export function ClassTable({
                 aria-pressed={pressed}
                 onClick={() => select(chip.value)}
                 className={cn(
-                  "h-11 rounded-full border px-4 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:h-9",
+                  "h-11 rounded-full border px-4 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:h-10",
                   pressed
                     ? "border-primary bg-primary text-primary-foreground"
                     : chip.value === NONE && count > 0
@@ -74,7 +76,7 @@ export function ClassTable({
             );
           })}
         </div>
-        {selectedTeacher && (
+        {canEdit && selectedTeacher && (
           <div className="ml-auto">
             <TeacherDialog
               key={selectedTeacher.updated_at}
@@ -101,26 +103,30 @@ export function ClassTable({
               <Td>
                 <TermLink href={`/classes/${item.id}`}>{item.name}</TermLink>
               </Td>
-              <Td className="text-muted-foreground">{CLASS_KIND_LABELS[item.kind]}</Td>
-              <Td className="text-muted-foreground tabular-nums">
+              <Td>{CLASS_KIND_LABELS[item.kind]}</Td>
+              <Td className="tabular-nums">
                 {[item.days, item.time_slot].filter(Boolean).join(" ")}
               </Td>
               <Td className="text-right tabular-nums">
-                {item.paused_count > 0 && (
-                  <span className="text-xs text-muted-foreground">휴원 {item.paused_count} · </span>
-                )}
-                {item.enrolled_count}
+                {item.enrolled_count}명
+                {item.paused_count > 0 && ` (휴원 ${item.paused_count}명)`}
               </Td>
               <Td className="py-2.5 pl-6">
-                <TeacherSelect item={item} teachers={teachers} />
+                {canEdit ? (
+                  <TeacherSelect item={item} teachers={teachers} />
+                ) : (
+                  (item.teacher_name ?? "담당 미정")
+                )}
               </Td>
             </tr>
           ))}
           {visible.length === 0 && (
             <EmptyRow colSpan={5}>
               {classes.length === 0
-                ? "운영 중인 반이 없습니다. 반 추가로 시작하세요."
-                : "해당하는 반이 없습니다."}
+                ? canEdit
+                  ? "아직 반이 없습니다. 오른쪽 위 [반 추가]를 눌러 시작하세요."
+                  : "아직 반이 없습니다. 원장님이 반을 만들면 여기에 나옵니다."
+                : "해당하는 반이 없습니다. 위에서 [전체]를 눌러 보세요."}
             </EmptyRow>
           )}
         </tbody>

@@ -1,6 +1,6 @@
 import "server-only";
 import { compareClasses, type ClassRow } from "@/lib/classes";
-import type { ClassKind, StudentStatus } from "@/lib/config/school";
+import type { ClassKind, GuardianRelation, StudentStatus } from "@/lib/config/school";
 import { getDb } from "@/lib/db";
 
 export type StudentRow = {
@@ -58,6 +58,23 @@ export async function listStudents(): Promise<StudentRow[]> {
 export async function getStudent(id: string): Promise<StudentRow | undefined> {
   if (!isUuid(id)) return undefined;
   return (await (await getDb()).list<StudentRow>("student_list", { id }))[0];
+}
+
+export type StudentContactRow = {
+  id: string;
+  phone: string | null;
+  guardians: { relation: GuardianRelation; phone: string }[];
+  care_pickup: boolean;
+  care_school: string | null;
+  care_phone: string | null;
+  care_extension: string | null;
+  updated_at: string;
+  updated_by_name: string | null;
+};
+
+/** 아직 적은 연락처가 없으면 undefined. */
+export async function getStudentContact(id: string): Promise<StudentContactRow | undefined> {
+  return (await (await getDb()).list<StudentContactRow>("student_contact_list", { id }))[0];
 }
 
 /** 최근 배정부터. */

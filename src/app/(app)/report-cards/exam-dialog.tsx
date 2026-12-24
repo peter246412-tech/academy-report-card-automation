@@ -20,18 +20,26 @@ import { termLabel, type Term } from "@/lib/terms";
 import { saveExam } from "./actions";
 
 /** 시험을 만들거나 정보를 고친다. kinds는 이 분기에서 고를 수 있는 시험이다. */
-export function ExamDialog({ term, exam, kinds }: { term: Term; exam?: ExamRow; kinds: ExamKind[] }) {
+export function ExamDialog({
+  term,
+  exam,
+  kinds,
+}: {
+  term: Term;
+  exam?: ExamRow;
+  kinds: ExamKind[];
+}) {
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button variant={exam ? "outline" : "default"} size="lg">
-          {exam ? "시험 정보" : "시험 만들기"}
+          {exam ? "시험 정보 고치기" : "시험 만들기"}
         </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{exam ? "시험 정보" : "시험 만들기"}</DialogTitle>
+          <DialogTitle>{exam ? "시험 정보 고치기" : "시험 만들기"}</DialogTitle>
           <DialogDescription>
             {termLabel(term)} 시험입니다. 제목은 성적표 첫 쪽에 인쇄됩니다.
           </DialogDescription>
@@ -63,7 +71,11 @@ function ExamForm({
           commentSectionTitle: exam.comment_section_title,
           outputMonth: exam.output_month.slice(0, 7),
         }
-      : { kind: kinds[0], commentSectionTitle: "Report cards for", ...examDefaults(term, kinds[0]) },
+      : {
+          kind: kinds[0],
+          commentSectionTitle: "Report cards for",
+          ...examDefaults(term, kinds[0]),
+        },
   );
 
   function onSubmit(event: SubmitEvent<HTMLFormElement>) {
@@ -105,7 +117,7 @@ function ExamForm({
             </NativeSelect>
           )}
         </Field>
-        <Field label="출력월">
+        <Field label="성적표에 적을 달">
           {(id) => (
             <Input
               id={id}
@@ -142,7 +154,7 @@ function ExamForm({
       <SaveMessage error={error} />
       <div className="flex justify-end">
         <Button type="submit" disabled={pending}>
-          {pending ? "저장하는 중" : exam ? "저장" : "만들기"}
+          {pending ? "저장 중" : exam ? "저장하기" : "시험 만들기"}
         </Button>
       </div>
     </form>

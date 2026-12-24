@@ -17,25 +17,25 @@ export type GridColumn = {
   footer?: ReactNode;
   /** 비어 있으면 미입력으로 표시한다. */
   required?: boolean;
+  /** 고칠 권한이 없거나 잠긴 칸. */
+  readOnly?: boolean;
   /** 이 학생에게는 해당하지 않는 칸. 입력하지 않는다. */
   notApplicable?: (card: ReportCardRow) => boolean;
 };
 
 const CONTROL =
-  "h-9 w-full rounded-md border border-input bg-card px-2 text-base outline-none focus-visible:border-gold focus-visible:ring-3 focus-visible:ring-gold/30 disabled:text-foreground disabled:opacity-100 max-md:h-11 md:text-sm";
+  "h-10 w-full rounded-md border border-input bg-card px-2 text-base outline-none focus-visible:border-gold focus-visible:ring-3 focus-visible:ring-gold/30 disabled:text-foreground disabled:opacity-100 max-md:h-11 md:text-sm";
 
 /** 엑셀처럼 움직이는 입력 표. 방향키·Enter로 이동하고 엑셀에서 복사한 여러 칸을 붙여넣는다. */
 export function CellGrid({
   cards,
   columns,
   cells,
-  readOnly,
   extra,
 }: {
   cards: ReportCardRow[];
   columns: GridColumn[];
   cells: Cells;
-  readOnly: boolean;
   /** 이름 옆에 보여줄 정보. */
   extra?: { label: string; render: (card: ReportCardRow) => ReactNode };
 }) {
@@ -55,7 +55,8 @@ export function CellGrid({
 
   function onKeyDown(event: KeyboardEvent<HTMLElement>) {
     const at = position(event.target);
-    if (!at || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (!at || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey)
+      return;
     const input = event.target instanceof HTMLInputElement ? event.target : null;
     // 글자 사이에 커서가 있을 때 좌우 방향키는 글자 안에서 움직인다.
     const all = input && input.selectionStart === 0 && input.selectionEnd === input.value.length;
@@ -87,7 +88,8 @@ export function CellGrid({
     const at = position(event.target);
     const text = event.clipboardData.getData("text/plain").replace(/\r\n?/g, "\n");
     const isSelect = event.target instanceof HTMLSelectElement;
-    if (!at || readOnly || (!isSelect && !/[\t\n]/.test(text.replace(/\n$/, "")))) return;
+    if (!at || columns[at.col].readOnly || (!isSelect && !/[\t\n]/.test(text.replace(/\n$/, ""))))
+      return;
     event.preventDefault();
     const skipped: string[] = [];
     const changes = text
@@ -98,7 +100,7 @@ export function CellGrid({
           const card = cards[at.row + i];
           const column = columns[at.col + j];
           if (!card || !column) return [];
-          if (column.notApplicable?.(card)) return [];
+          if (column.readOnly || column.notApplicable?.(card)) return [];
           if (!column.options) return [{ card, field: column.field, text: value.trim() }];
           const option = column.options.find(
             (item) =>
@@ -147,7 +149,7 @@ export function CellGrid({
                   </span>
                 )}
               </Td>
-              {extra && <Td className="text-muted-foreground">{extra.render(card)}</Td>}
+              {extra && <Td>{extra.render(card)}</Td>}
               {columns.map((column, col) => {
                 if (column.notApplicable?.(card)) {
                   return (
@@ -167,9 +169,10 @@ export function CellGrid({
                   value: text,
                   className: cn(
                     CONTROL,
-                    readOnly && "bg-muted",
+                    column.readOnly && "bg-muted",
                     missing && "border-notice-border bg-notice",
-                    issue && "border-notice-foreground bg-notice font-medium text-notice-foreground",
+                    issue &&
+                      "border-notice-foreground bg-notice font-medium text-notice-foreground",
                   ),
                 };
                 const change = (value: string) =>
@@ -180,7 +183,7 @@ export function CellGrid({
                       {column.options ? (
                         <select
                           {...props}
-                          disabled={readOnly}
+                          disabled={column.readOnly}
                           onChange={(event) => change(event.target.value)}
                         >
                           {column.options.map((option) => (
@@ -192,7 +195,7 @@ export function CellGrid({
                       ) : (
                         <input
                           {...props}
-                          readOnly={readOnly}
+                          readOnly={column.readOnly}
                           autoComplete="off"
                           spellCheck={false}
                           maxLength={100}
@@ -208,7 +211,7 @@ export function CellGrid({
                   </Td>
                 );
               })}
-              <Td className="pl-4 text-xs text-muted-foreground tabular-nums">
+              <Td className="pl-4 text-secondary-foreground tabular-nums">
                 {card.updated_by_name}
                 <br />
                 {formatDateTime(card.updated_at)}
@@ -216,7 +219,9 @@ export function CellGrid({
             </tr>
           ))}
           {cards.length === 0 && (
-            <EmptyRow colSpan={columns.length + (extra ? 3 : 2)}>표시할 학생이 없습니다.</EmptyRow>
+            <EmptyRow colSpan={columns.length + (extra ? 3 : 2)}>
+              보여줄 학생이 없습니다. [미입력만 보기]가 켜져 있으면 꺼 보세요.
+            </EmptyRow>
           )}
         </tbody>
         {columns.some((column) => column.footer) && (
@@ -227,7 +232,10 @@ export function CellGrid({
               </Th>
               {extra && <Td className="border-border" />}
               {columns.map((column) => (
-                <Td key={column.field} className="border-border px-1 text-center font-medium tabular-nums">
+                <Td
+                  key={column.field}
+                  className="border-border px-1 text-center font-medium tabular-nums"
+                >
                   {column.footer}
                 </Td>
               ))}

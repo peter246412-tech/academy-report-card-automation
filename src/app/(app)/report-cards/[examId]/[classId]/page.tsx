@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/app/page-layout";
+import { ViewOnly } from "@/components/app/view-only";
 import { getPolishProvider } from "@/lib/ai";
+import { getRole } from "@/lib/auth/viewer";
 import { EXAM_KIND_LABELS, SUBJECTS } from "@/lib/config/report";
+import { can } from "@/lib/config/staff";
 import { listAverages, listExamClasses, listReportCards } from "@/lib/data/reports";
 import { listClasses, listStudents } from "@/lib/data/school";
 import { termLabel } from "@/lib/terms";
@@ -25,6 +28,9 @@ export default async function ClassScoresPage({
     (await searchParams).term,
     path,
   );
+  const role = await getRole();
+  const canScore = can(role, "scores");
+  const canGrade = can(role, "grades");
   const [examClasses, examCards, averages, students, classes] = await Promise.all([
     listExamClasses(),
     listReportCards({ exam_id: exam.id }),
@@ -47,13 +53,14 @@ export default async function ClassScoresPage({
         : card.grammar_class_id === item.id &&
           started.get(card.class_id)?.subjects.includes("grammar")),
   );
-  const targets = new Set(examCards.filter((card) => card.is_target).map((card) => card.student_id));
+  const targets = new Set(
+    examCards.filter((card) => card.is_target).map((card) => card.student_id),
+  );
   // 대상에서 뺀 학생은 원래 기록된 반에서만 다시 넣을 수 있다.
   const recorded = new Map(examCards.map((card) => [card.student_id, card.class_id]));
   const addable = students
     .filter(
-      (student) =>
-        !targets.has(student.id) && (recorded.get(student.id) ?? item.id) === item.id,
+      (student) => !targets.has(student.id) && (recorded.get(student.id) ?? item.id) === item.id,
     )
     .map((student) => ({
       id: student.id,
@@ -79,14 +86,10 @@ export default async function ClassScoresPage({
         back={{ href: `/report-cards?exam=${exam.id}`, label: "성적표 작성" }}
         actions={
           row &&
+          canGrade &&
           !locked && (
             <>
-              <StudentsDialog
-                examId={exam.id}
-                classId={item.id}
-                cards={cards}
-                addable={addable}
-              />
+              <StudentsDialog examId={exam.id} classId={item.id} cards={cards} addable={addable} />
               <SubjectsDialog
                 key={row.subjects.join()}
                 examId={exam.id}
@@ -97,10 +100,17 @@ export default async function ClassScoresPage({
           )
         }
       />
-      {!locked && waiting.length > 0 && (
+      {!locked && !canGrade && (
+        <ViewOnly
+          permission="grades"
+          what="평가와 코멘트, 시상은"
+          lead={canScore ? "점수만 입력할 수 있습니다." : undefined}
+        />
+      )}
+      {!locked && canGrade && waiting.length > 0 && (
         <p className="mb-5 rounded-lg bg-notice px-3 py-2 text-sm text-notice-foreground">
           {isRegular
-            ? `지금 이 반 재원생 중 ${waiting.map((student) => student.name).join(", ")} 학생은 표에 없습니다. ‘응시 학생’에서 넣을 수 있습니다.`
+            ? `지금 이 반 재원생 중 ${waiting.map((student) => student.name).join(", ")} 학생은 표에 없습니다. 오른쪽 위 [응시 학생]에서 넣을 수 있습니다.`
             : `${waiting.map((student) => student.name).join(", ")} 학생은 정규반에서 입력을 시작하면 여기에 나옵니다.`}
         </p>
       )}
@@ -108,9 +118,7 @@ export default async function ClassScoresPage({
         kind={item.kind}
         classId={item.id}
         cards={cards}
-        subjects={
-          row ? SUBJECTS.filter((subject) => row.subjects.includes(subject)) : ["grammar"]
-        }
+        subjects={row ? SUBJECTS.filter((subject) => row.subjects.includes(subject)) : ["grammar"]}
         averages={averages}
         grammarClasses={classes
           .filter(
@@ -119,7 +127,8 @@ export default async function ClassScoresPage({
               (option.is_active || cards.some((card) => card.grammar_class_id === option.id)),
           )
           .map(({ id, name }) => ({ id, name }))}
-        readOnly={locked}
+        canScore={canScore && !locked}
+        canGrade={canGrade && !locked}
         aiReady={getPolishProvider() !== null}
         awardsHref={isRegular ? `${path}/awards?term=${term.id}` : null}
       />

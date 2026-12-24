@@ -1,5 +1,4 @@
-import type { StaffRole } from "@/lib/auth/viewer";
-import { STAFF_ROLE_LABELS } from "@/lib/config/staff";
+import { STAFF_ROLE_LABELS, type StaffRole } from "@/lib/config/staff";
 import { HomeLink, NavList, SettingsLink } from "./nav-list";
 
 /** 휴대폰에서는 화면 위에 쌓인다. */

@@ -97,7 +97,7 @@ describe("OpenAI 호출", () => {
     await busy.result;
     expect(busy.fetch).toHaveBeenCalledTimes(2);
     const denied = run(new Response("", { status: 401 }));
-    await expect(denied.result).rejects.toThrow("AI 키");
+    await expect(denied.result).rejects.toThrow("AI 연결 정보");
     expect(denied.fetch).toHaveBeenCalledTimes(1);
   });
 

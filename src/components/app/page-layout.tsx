@@ -18,8 +18,8 @@ export function PageHeader({
   return (
     <header className="mb-7 border-b pb-7">
       {back && (
-        <TermLink href={back.href} className="mb-1 inline-block text-sm">
-          {back.label}
+        <TermLink href={back.href} className="mb-1 inline-flex min-h-10 items-center text-sm">
+          ← {back.label}
         </TermLink>
       )}
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
@@ -30,9 +30,7 @@ export function PageHeader({
             </h1>
             {meta}
           </div>
-          {description && (
-            <p className="mt-2 text-[0.9375rem] text-secondary-foreground">{description}</p>
-          )}
+          {description && <p className="mt-2 text-base text-secondary-foreground">{description}</p>}
         </div>
         {actions && <div className="flex flex-wrap gap-2.5">{actions}</div>}
       </div>
@@ -47,20 +45,26 @@ export function Card({ className, children }: { className?: string; children: Re
 export function Section({
   title,
   aside,
+  action,
   children,
 }: {
   title: string;
   aside?: ReactNode;
+  /** 제목 줄 오른쪽 끝에 놓는 저장·인쇄 버튼. */
+  action?: ReactNode;
   children: ReactNode;
 }) {
   const id = useId();
   return (
     <section aria-labelledby={id}>
-      <div className="mb-3 flex items-baseline gap-2">
-        <h2 id={id} className="font-heading text-lg font-semibold">
-          {title}
-        </h2>
-        {aside && <span className="text-sm text-muted-foreground tabular-nums">{aside}</span>}
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        <div className="flex items-baseline gap-2.5">
+          <h2 id={id} className="font-heading text-xl font-semibold">
+            {title}
+          </h2>
+          {aside && <span className="text-sm text-secondary-foreground tabular-nums">{aside}</span>}
+        </div>
+        {action}
       </div>
       {children}
     </section>

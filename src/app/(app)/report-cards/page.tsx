@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import { DataTable, EmptyRow, Td, Th } from "@/components/app/data-table";
+import { MoreActions } from "@/components/app/more-actions";
 import { PageHeader, Section } from "@/components/app/page-layout";
 import { TermLink } from "@/components/app/term-link";
+import { ViewOnly } from "@/components/app/view-only";
 import { buttonVariants } from "@/components/ui/button";
+import { getRole } from "@/lib/auth/viewer";
 import {
   EXAM_KIND_LABELS,
   EXAM_KINDS,
@@ -10,6 +13,7 @@ import {
   SUBJECTS,
   type Subject,
 } from "@/lib/config/report";
+import { can } from "@/lib/config/staff";
 import { listExamClasses, listExams, listReportCards } from "@/lib/data/reports";
 import { listClasses } from "@/lib/data/school";
 import { listTerms } from "@/lib/data/terms";
@@ -24,7 +28,7 @@ export const metadata: Metadata = { title: "성적표 작성" };
 const text = (value: string | string[] | undefined) => (typeof value === "string" ? value : null);
 
 function InputStatus({ missing, students }: { missing: number; students: number }) {
-  if (students === 0) return <span className="text-muted-foreground">학생 없음</span>;
+  if (students === 0) return <span>학생 없음</span>;
   return missing > 0 ? (
     <span className="rounded-sm bg-notice px-1.5 py-0.5 text-notice-foreground tabular-nums">
       미입력 {missing}명
@@ -35,10 +39,17 @@ function InputStatus({ missing, students }: { missing: number; students: number 
 }
 
 export default async function ReportCardsPage({ searchParams }: PageProps<"/report-cards">) {
-  const [params, terms] = await Promise.all([searchParams, listTerms()]);
+  const [params, terms, role] = await Promise.all([searchParams, listTerms(), getRole()]);
+  const canEdit = can(role, "grades");
   const term = resolveTerm(terms, text(params.term));
-  const description = "시험과 반을 고르면 점수와 코멘트를 입력할 수 있어요.";
-  if (!term) return <PageHeader title="성적표 작성" description="먼저 홈에서 분기를 열어 주세요." />;
+  const description = "시험을 고르고 반 이름을 누르면 점수와 코멘트를 볼 수 있어요.";
+  if (!term)
+    return (
+      <PageHeader
+        title="성적표 작성"
+        description="아직 분기가 없습니다. 원장님이 홈에서 [분기 관리]를 눌러 새 분기를 열어 주세요."
+      />
+    );
 
   const [exams, classes, examClasses] = await Promise.all([
     listExams(term.id),
@@ -72,10 +83,11 @@ export default async function ReportCardsPage({ searchParams }: PageProps<"/repo
         title="성적표 작성"
         description={description}
         actions={
+          canEdit &&
           !locked && (
             <>
               {exam && (
-                <>
+                <MoreActions>
                   <TermLink
                     plain
                     href={`/report-cards/import?exam=${exam.id}`}
@@ -91,7 +103,7 @@ export default async function ReportCardsPage({ searchParams }: PageProps<"/repo
                       (kind) => kind === exam.kind || unusedKinds.includes(kind),
                     )}
                   />
-                </>
+                </MoreActions>
               )}
               {unusedKinds.length > 0 && (
                 <ExamDialog key={unusedKinds.join()} term={term} kinds={unusedKinds} />
@@ -100,6 +112,13 @@ export default async function ReportCardsPage({ searchParams }: PageProps<"/repo
           )
         }
       />
+      {!canEdit && !locked && (
+        <ViewOnly
+          permission="grades"
+          what="시험과 평가 과목은"
+          lead={can(role, "scores") ? "반을 누르면 점수를 입력할 수 있습니다." : undefined}
+        />
+      )}
 
       {exams.length > 0 && (
         <nav aria-label="시험" className="mb-7 flex flex-wrap gap-2">
@@ -110,7 +129,7 @@ export default async function ReportCardsPage({ searchParams }: PageProps<"/repo
               href={`/report-cards?exam=${item.id}`}
               aria-current={item.id === exam?.id ? "page" : undefined}
               className={cn(
-                "flex h-11 items-center rounded-full border px-4 text-sm transition-colors md:h-9",
+                "flex h-11 items-center rounded-full border px-4 text-sm transition-colors md:h-10",
                 item.id === exam?.id
                   ? "border-primary bg-primary text-primary-foreground"
                   : "bg-card text-secondary-foreground hover:border-gold",
@@ -123,10 +142,12 @@ export default async function ReportCardsPage({ searchParams }: PageProps<"/repo
       )}
 
       {!exam ? (
-        <p className="rounded-xl border bg-card px-6 py-10 text-center text-muted-foreground">
+        <p className="rounded-xl border bg-card px-6 py-10 text-center">
           {locked
             ? "이 분기에는 시험 기록이 없습니다."
-            : "아직 만든 시험이 없습니다. 시험 만들기로 시작하세요."}
+            : canEdit
+              ? "아직 시험이 없습니다. 오른쪽 위 [시험 만들기]를 눌러 시작하세요."
+              : "아직 시험이 없습니다. 선생님이 시험을 만들면 여기에 나옵니다."}
         </p>
       ) : (
         <div className="flex flex-col gap-9">
@@ -148,21 +169,21 @@ export default async function ReportCardsPage({ searchParams }: PageProps<"/repo
                     const copied = previousSubjects(examClasses, item.id, exam);
                     return (
                       <tr key={item.id}>
-                        <Td className="text-[0.9375rem] font-semibold">{item.name}</Td>
-                        <Td className="text-muted-foreground">시작 전</Td>
-                        <Td className="text-right text-muted-foreground tabular-nums">
-                          {item.enrolled_count}
-                        </Td>
+                        <Td className="text-base font-semibold">{item.name}</Td>
+                        <Td>시작 전</Td>
+                        <Td className="text-right tabular-nums">{item.enrolled_count}</Td>
                         <Td colSpan={2} className="pl-6">
-                          <StartClassDialog
-                            examId={exam.id}
-                            termId={term.id}
-                            classId={item.id}
-                            className={item.name}
-                            studentCount={item.enrolled_count}
-                            subjects={copied ?? [...SUBJECTS]}
-                            copied={copied !== null}
-                          />
+                          {canEdit && (
+                            <StartClassDialog
+                              examId={exam.id}
+                              termId={term.id}
+                              classId={item.id}
+                              className={item.name}
+                              studentCount={item.enrolled_count}
+                              subjects={copied ?? [...SUBJECTS]}
+                              copied={copied !== null}
+                            />
+                          )}
                         </Td>
                       </tr>
                     );
@@ -174,7 +195,7 @@ export default async function ReportCardsPage({ searchParams }: PageProps<"/repo
                           {row.class_name_snapshot}
                         </TermLink>
                       </Td>
-                      <Td className="text-muted-foreground">
+                      <Td className="whitespace-normal">
                         {SUBJECTS.filter((subject: Subject) => row.subjects.includes(subject))
                           .map((subject) => SUBJECT_LABELS[subject])
                           .join(", ")}
@@ -193,7 +214,9 @@ export default async function ReportCardsPage({ searchParams }: PageProps<"/repo
                 })}
                 {regular.length === 0 && (
                   <EmptyRow colSpan={5}>
-                    {locked ? "입력한 반이 없습니다." : "운영 중인 정규반이 없습니다."}
+                    {locked
+                      ? "입력한 반이 없습니다."
+                      : "아직 정규반이 없습니다. [반 · 선생님 관리]에서 반을 먼저 만들어 주세요."}
                   </EmptyRow>
                 )}
               </tbody>
@@ -213,7 +236,9 @@ export default async function ReportCardsPage({ searchParams }: PageProps<"/repo
                 </thead>
                 <tbody>
                   {grammar.map((item) => {
-                    const members = grammarCards.filter((card) => card.grammar_class_id === item.id);
+                    const members = grammarCards.filter(
+                      (card) => card.grammar_class_id === item.id,
+                    );
                     return (
                       <tr key={item.id} className="hover:bg-muted/60">
                         <Td>
@@ -221,7 +246,7 @@ export default async function ReportCardsPage({ searchParams }: PageProps<"/repo
                             {item.name}
                           </TermLink>
                         </Td>
-                        <Td className="text-muted-foreground">
+                        <Td className="whitespace-normal">
                           {regular
                             .filter((row) => members.some((card) => card.class_id === row.id))
                             .map((row) => row.name)
