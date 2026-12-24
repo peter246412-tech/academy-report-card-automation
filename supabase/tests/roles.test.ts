@@ -11,6 +11,8 @@ const USERS = {
   waiting: "00000000-0000-4000-8000-0000000000a4",
 };
 type Role = keyof typeof USERS;
+/** 성적을 다루는 역할. 선생님과 조교의 권한은 같다. */
+const GRADERS = ["admin", "teacher", "assistant"];
 const ROLES = Object.keys(USERS) as Role[];
 
 let db: PGlite;
@@ -77,7 +79,9 @@ const SAVE = "select save_report_cells($1)";
 describe("역할별 권한", () => {
   it("학생 정보와 반 배정은 원장과 데스크실장만 고친다", async () => {
     const who = ["admin", "desk"];
-    expect(await whoCan("select register_student('새학생', 1, '2026-10-01', $1, null)", [ids.regular])).toEqual(who);
+    expect(
+      await whoCan("select register_student('새학생', 1, '2026-10-01', $1, null)", [ids.regular]),
+    ).toEqual(who);
     expect(
       await whoCan("select assign_class($1, 'regular', $2, $3, private.today())", [
         ids.student,
@@ -86,43 +90,50 @@ describe("역할별 권한", () => {
       ]),
     ).toEqual(who);
     expect(
-      await whoCan("select set_student_status($1, 'paused', 'enrolled', private.today())", [ids.student]),
-    ).toEqual(who);
-    expect(
-      await whoCan("select save_student(id, '바꾼이름', 3, enrolled_at, updated_at) from students where id = $1", [
+      await whoCan("select set_student_status($1, 'paused', 'enrolled', private.today())", [
         ids.student,
       ]),
     ).toEqual(who);
+    expect(
+      await whoCan(
+        "select save_student(id, '바꾼이름', 3, enrolled_at, updated_at) from students where id = $1",
+        [ids.student],
+      ),
+    ).toEqual(who);
   });
 
-  it("점수는 조교도 넣지만 평가·코멘트·교재는 원장과 선생님만 고친다", async () => {
-    expect(await whoCan(SAVE, [cell("score.writing", "80")])).toEqual(["admin", "teacher", "assistant"]);
+  it("점수, 평가, 코멘트, 교재는 원장, 선생님, 조교가 고친다", async () => {
     for (const [field, text, expected] of [
+      ["score.writing", "80", null],
       ["comment.writing", "코멘트", null],
       ["rating_homework", "Good", null],
       ["vocab_book", "다른 책", "가상 단어 2"],
     ] as const) {
-      expect(await whoCan(SAVE, [cell(field, text, expected)]), field).toEqual(["admin", "teacher"]);
+      expect(await whoCan(SAVE, [cell(field, text, expected)]), field).toEqual(GRADERS);
     }
   });
 
-  it("시험 만들기, 응시 학생, 시상 확정은 원장과 선생님만 한다", async () => {
-    const who = ["admin", "teacher"];
+  it("시험 만들기, 응시 학생, 시상 확정은 원장, 선생님, 조교가 한다", async () => {
+    const who = GRADERS;
     expect(
       await whoCan(
         "select save_exam(null, id, 'final', '가상', '', '2026-12-01', null) from terms where quarter = 4",
       ),
     ).toEqual(who);
-    expect(await whoCan("select start_exam_class($1, $2, '{writing}')", [ids.exam, ids.other])).toEqual(who);
+    expect(
+      await whoCan("select start_exam_class($1, $2, '{writing}')", [ids.exam, ids.other]),
+    ).toEqual(who);
     expect(await whoCan("select remove_report_card($1)", [ids.card])).toEqual(who);
     await db.query(SAVE, [cell("score.writing", "80")]);
     const confirm = `select confirm_award($1, $2, 'total', 1, award_preview($1, $2, 'total') -> 'ranking')`;
     expect(await whoCan(confirm, [ids.exam, ids.regular])).toEqual(who);
     await db.query(confirm, [ids.exam, ids.regular]);
-    expect(await whoCan("select cancel_award($1)", [await value("select id from award_results")])).toEqual(who);
+    expect(
+      await whoCan("select cancel_award($1)", [await value("select id from award_results")]),
+    ).toEqual(who);
   });
 
-  it("선생님은 이미 있는 학생의 성적만 가져온다. 새 학생이 있는 파일은 원장만 가져온다", async () => {
+  it("선생님과 조교는 이미 있는 학생의 성적만 가져온다. 새 학생이 있는 파일은 원장만 가져온다", async () => {
     const run = "select import_report_cards($1, '[]', '[]', $2, '2026-10-01', false)";
     const row = (student_id: string | null) =>
       JSON.stringify([
@@ -133,15 +144,25 @@ describe("역할별 권한", () => {
           subjects: { writing: { score: "70", comment: null } },
         },
       ]);
-    expect(await whoCan(run, [ids.exam, row(ids.student)])).toEqual(["admin", "teacher"]);
+    expect(await whoCan(run, [ids.exam, row(ids.student)])).toEqual(GRADERS);
     expect(await whoCan(run, [ids.exam, row(null)])).toEqual(["admin"]);
   });
 
-  it("반, 선생님 목록, 출력 설정, 분기, 직원 계정은 원장만 바꾼다", async () => {
+  it("반 만들기와 수정, 담당 지정, 요일·시간 선택지는 원장과 데스크실장이 한다", async () => {
     for (const sql of [
       "select save_class(null, 'grammar', '새반', null, null, null, null, null, null, null, null)",
       "select save_teacher(null, '새선생', null, true, null)",
       `select set_class_teacher('${ids.regular}', null, (select teacher_id from classes where id = '${ids.regular}'))`,
+      `select save_class_options('["월"]', '["1:00"]',
+        (select value from settings where key = 'class_days'),
+        (select value from settings where key = 'class_time_slots'))`,
+    ]) {
+      expect(await whoCan(sql), sql).toEqual(["admin", "desk"]);
+    }
+  });
+
+  it("출력 설정, 분기, 직원 계정은 원장만 바꾼다", async () => {
+    for (const sql of [
       "select save_output_settings('{}', updated_at) from settings where key = 'output'",
       "select save_output_image('logo', 'data:image/png;base64,AAAA')",
       "select lock_term(id) from terms where status = 'open'",
@@ -214,6 +235,55 @@ describe("승인 대기", () => {
       "select set_staff_role('preview@example.com', 'teacher', 'admin')",
       /last_admin/,
     );
+  });
+});
+
+describe("담당 목록", () => {
+  const listed = (where: string) =>
+    rows(`select name, email, role, is_active from teacher_list where ${where} order by name`);
+
+  it("선생님과 조교는 저절로 들어가고 데스크실장은 들어가지 않는다", async () => {
+    expect(await listed("role is not null")).toEqual([
+      { name: "가상선생", email: "teacher-preview@example.com", role: "teacher", is_active: true },
+      {
+        name: "가상조교",
+        email: "assistant-preview@example.com",
+        role: "assistant",
+        is_active: true,
+      },
+      { name: "가상하나", email: "preview@example.com", role: "admin", is_active: true },
+    ]);
+    await db.query("select set_staff_role('desk-preview@example.com', 'assistant', 'desk')");
+    expect(await listed("email = 'desk-preview@example.com'")).toHaveLength(1);
+  });
+
+  it("이름만 있던 담당은 계정과 연결하고, 다른 사람과 이름이 겹치면 이메일로 구분한다", async () => {
+    await db.query("select add_staff('duri@example.com', '가상두리', 'assistant')");
+    expect(await listed("name like '가상두리%'")).toEqual([
+      { name: "가상두리", email: "duri@example.com", role: "assistant", is_active: true },
+    ]);
+    expect(
+      await rows("select distinct teacher_role from class_list where teacher_name = '가상두리'"),
+    ).toEqual([{ teacher_role: "assistant" }]);
+    await db.query("select add_staff('duri2@example.com', '가상두리', 'teacher')");
+    expect(await listed("email = 'duri2@example.com'")).toMatchObject([
+      { name: "가상두리 (duri2@example.com)" },
+    ]);
+  });
+
+  it("직원을 삭제하면 맡은 반이 없을 때만 빠지고, 다시 추가하면 돌아온다", async () => {
+    const email = "assistant-preview@example.com";
+    const active = () => value("select is_active from teachers where email = $1", [email]);
+    await db.query("select remove_staff($1)", [email]);
+    expect(await active()).toBe(false);
+    await db.query("select add_staff($1, '가상조교', 'assistant')", [email]);
+    expect(await active()).toBe(true);
+    await db.query(
+      "update classes set teacher_id = (select id from teachers where email = $1) where name = 'B'",
+      [email],
+    );
+    await db.query("select remove_staff($1)", [email]);
+    expect(await active()).toBe(true);
   });
 });
 

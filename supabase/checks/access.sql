@@ -84,10 +84,29 @@ begin
   values (2099, 2, '2099-04-01', '2099-06-30')
   returning id into open_term;
 
-  -- 원장: 반과 선생님을 만든다.
+  -- 원장과 데스크실장: 반을 만들고 담당을 정한다. 출력 설정은 원장만 바꾼다.
   perform set_config('request.jwt.claims', json_build_object('sub', admin)::text, true);
   set local role authenticated;
-  select public.save_teacher(null, 'access-check', null, true, null) into teacher;
+  if not exists (select 1 from public.staff_requests where id = stranger) then
+    raise exception '승인 대기 목록에 새 계정이 없습니다';
+  end if;
+  select id into teacher from public.teacher_list
+  where email = 'access-check-assistant@example.com' and role = 'assistant';
+  if teacher is null then
+    raise exception '조교가 담당 목록에 없습니다';
+  end if;
+  perform public.save_output_settings(s.value, s.updated_at)
+  from public.settings s where s.key = 'output';
+
+  perform set_config('request.jwt.claims', json_build_object('sub', desk)::text, true);
+  begin
+    perform public.save_output_settings(s.value, s.updated_at)
+    from public.settings s where s.key = 'output';
+    raise exception '데스크실장이 출력 설정을 바꿀 수 있습니다';
+  exception
+    when raise_exception then
+      if sqlerrm <> 'stale_data' then raise; end if;
+  end;
   select public.save_class(
     null, 'grammar', 'access-check', null, null, null, teacher, null, null, null, null
   ) into class;
@@ -95,12 +114,8 @@ begin
     null, 'regular', 'access-check-regular', (select id from public.levels limit 1),
     null, null, teacher, null, null, null, null
   ) into regular;
-  if not exists (select 1 from public.staff_requests where id = stranger) then
-    raise exception '승인 대기 목록에 새 계정이 없습니다';
-  end if;
 
   -- 데스크실장: 학생과 연락처는 고치고 점수는 고치지 못한다.
-  perform set_config('request.jwt.claims', json_build_object('sub', desk)::text, true);
   select public.register_student('가상 학생', null, '2026-01-01', regular, class) into student;
   perform public.save_student_contact(
     student, null, '[{"relation": "mother", "phone": "010-0000-0000"}]', false, null, null, null, null
@@ -112,7 +127,7 @@ begin
     when insufficient_privilege then null;
   end;
 
-  -- 선생님: 성적은 고치고 학생, 허용 이메일, 분기는 고치지 못한다.
+  -- 선생님: 성적은 고치고 학생, 반, 허용 이메일, 분기는 고치지 못한다.
   perform set_config('request.jwt.claims', json_build_object('sub', approved)::text, true);
   begin
     perform public.register_student('가상 학생', null, '2026-01-01', null, null);
@@ -144,30 +159,25 @@ begin
   perform public.start_exam_class(exam, regular, array['writing']);
   select id into card from public.report_cards where exam_id = exam;
 
-  -- 조교: 점수만 넣는다.
+  -- 조교: 선생님과 같다. 점수, 코멘트, 시상은 되고 학생과 반은 고치지 못한다.
   perform set_config('request.jwt.claims', json_build_object('sub', assistant)::text, true);
-  perform public.save_report_cells(jsonb_build_array(jsonb_build_object(
-    'card_id', card, 'field', 'score.writing', 'value', '0'
-  )));
+  perform public.save_report_cells(jsonb_build_array(
+    jsonb_build_object('card_id', card, 'field', 'score.writing', 'value', '0'),
+    jsonb_build_object('card_id', card, 'field', 'comment.writing', 'value', '가상')
+  ));
   begin
-    perform public.save_report_cells(jsonb_build_array(jsonb_build_object(
-      'card_id', card, 'field', 'comment.writing', 'value', '가상'
-    )));
-    raise exception '조교가 코멘트를 고칠 수 있습니다';
-  exception
-    when raise_exception then
-      if sqlerrm <> 'role_not_allowed' then raise; end if;
-  end;
-  begin
-    perform public.confirm_award(
-      exam, regular, 'total', 1, public.award_preview(exam, regular, 'total') -> 'ranking'
-    );
-    raise exception '조교가 시상을 확정할 수 있습니다';
+    perform public.register_student('가상 학생', null, '2026-01-01', null, null);
+    raise exception '조교가 학생을 등록할 수 있습니다';
   exception
     when insufficient_privilege then null;
   end;
-
-  perform set_config('request.jwt.claims', json_build_object('sub', approved)::text, true);
+  begin
+    perform public.set_class_teacher(regular, null, teacher);
+    raise exception '조교가 담당을 바꿀 수 있습니다';
+  exception
+    when raise_exception then
+      if sqlerrm <> 'stale_data' then raise; end if;
+  end;
   perform public.confirm_award(
     exam, regular, 'total', 1, public.award_preview(exam, regular, 'total') -> 'ranking'
   );

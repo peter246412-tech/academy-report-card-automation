@@ -1,8 +1,7 @@
 -- 역할별 권한, 승인 대기, 학생 연락처.
 --   원장(admin): 전부
---   선생님(teacher): 시험, 성적, 코멘트, 시상
---   데스크실장(desk): 학생 정보, 연락처, 반 배정
---   조교(assistant): 점수 입력만
+--   선생님(teacher)과 조교(assistant): 시험, 성적, 코멘트, 시상. 둘의 권한은 같다.
+--   데스크실장(desk): 학생 정보, 연락처, 반 배정, 반 만들기와 담당 지정
 -- 읽기는 승인된 직원 모두 할 수 있다. 화면에서 숨긴 버튼도 여기서 똑같이 막는다.
 
 create function private.has_role(variadic p_roles text[])
@@ -245,43 +244,85 @@ begin
 end;
 $$;
 
--- 조교는 점수 칸만 -------------------------------------------------------------
--- RLS는 열을 가리지 못하므로 트리거로 막는다.
+-- 담당 목록 --------------------------------------------------------------------
+-- 선생님과 조교는 반을 맡으므로 직원으로 등록되면 담당 목록에 저절로 들어간다.
 
-create function private.limit_assistant()
+create function private.add_staff_to_teachers(p_email text, p_name text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  free_name text := p_name;
+begin
+  if exists (select 1 from public.teachers t where t.email = p_email and t.is_active) then
+    return;
+  end if;
+  -- 이름만 적어 둔 담당이 있으면 같은 사람으로 보고 계정과 연결한다.
+  if not exists (select 1 from public.teachers t where t.email = p_email) then
+    update public.teachers set email = p_email
+    where name = p_name and is_active and email is null;
+    if found then
+      return;
+    end if;
+  end if;
+  -- 이름이 같은 다른 사람이 있으면 이메일로 구분한다.
+  if exists (select 1 from public.teachers t where t.name = p_name and t.is_active) then
+    free_name := p_name || ' (' || p_email || ')';
+  end if;
+  insert into public.teachers (name, email) values (free_name, p_email)
+  on conflict (email) do update set name = excluded.name, is_active = true;
+end;
+$$;
+
+create function private.sync_staff_teacher()
 returns trigger
 language plpgsql
+security definer
 set search_path = ''
 as $$
 begin
-  if not private.has_role('assistant') then
-    return new;
+  if tg_op = 'DELETE' then
+    -- 맡은 반이 있으면 남겨 두고, 담당을 바꾼 뒤 직접 뺀다.
+    update public.teachers t set is_active = false
+    where t.email = old.email and t.is_active
+      and not exists (select 1 from public.classes c where c.teacher_id = t.id and c.is_active);
+  elsif new.role::text in ('teacher', 'assistant') then
+    perform private.add_staff_to_teachers(new.email, new.name);
   end if;
-  if tg_table_name = 'report_cards' then
-    -- 점수를 저장할 때 마지막 수정 시각만 함께 바뀐다.
-    if to_jsonb(new) - '{updated_at,updated_by}'::text[]
-      <> to_jsonb(old) - '{updated_at,updated_by}'::text[] then
-      raise exception 'role_not_allowed';
-    end if;
-  elsif tg_op = 'INSERT' then
-    if new.comment is not null or new.comment_original is not null then
-      raise exception 'role_not_allowed';
-    end if;
-  elsif (new.comment, new.comment_original)
-    is distinct from (old.comment, old.comment_original) then
-    raise exception 'role_not_allowed';
-  end if;
-  return new;
+  return null;
 end;
 $$;
-create trigger report_cards_limit_assistant before update on public.report_cards
-for each row execute function private.limit_assistant();
-create trigger report_card_subjects_limit_assistant
-before insert or update on public.report_card_subjects
-for each row execute function private.limit_assistant();
+create trigger staff_allowlist_sync_teacher
+after insert or delete or update of role on public.staff_allowlist
+for each row execute function private.sync_staff_teacher();
 
--- 데스크실장은 반 표를 고칠 수 없어, 배정할 때 반 행을 잠그려면 함수 소유자 권한이 필요하다.
-alter function private.require_active_class() security definer;
+select private.add_staff_to_teachers(a.email, a.name)
+from public.staff_allowlist a where a.role::text in ('teacher', 'assistant');
+
+create or replace view public.teacher_list with (security_invoker = true) as
+select
+  t.id, t.name, t.email, t.is_active, t.updated_at, a.email is not null as has_account, a.role
+from public.teachers t
+left join public.staff_allowlist a on a.email = t.email;
+
+create or replace view public.class_list with (security_invoker = true) as
+select
+  c.id, c.kind, c.name, c.name_key, c.level_id, l.name as level_name, l.sort_order as level_order,
+  c.sort_no, c.days, c.time_slot, c.teacher_id, t.name as teacher_name,
+  c.default_vocab_book, c.default_wg_book, c.default_rl_book,
+  c.is_active, c.closed_at, c.updated_at,
+  count(s.id) filter (where s.status = 'enrolled')::int as enrolled_count,
+  count(s.id) filter (where s.status = 'paused')::int as paused_count,
+  a.role as teacher_role
+from public.classes c
+left join public.levels l on l.id = c.level_id
+left join public.teachers t on t.id = c.teacher_id
+left join public.staff_allowlist a on a.email = t.email
+left join public.class_enrollments e on e.class_id = c.id and e.end_date is null
+left join public.students s on s.id = e.student_id
+group by c.id, l.id, t.id, a.email;
 
 -- 쓰기 정책을 역할별로 바꾼다 ----------------------------------------------------
 
@@ -296,14 +337,26 @@ alter policy "Staff edit enrollments" on public.class_enrollments
 using ((select private.has_role('admin', 'desk')))
 with check ((select private.has_role('admin', 'desk')));
 
-alter policy "Staff add classes" on public.classes with check ((select private.is_admin()));
+alter policy "Staff add classes" on public.classes
+with check ((select private.has_role('admin', 'desk')));
 alter policy "Staff edit classes" on public.classes
-using ((select private.is_admin())) with check ((select private.is_admin()));
-alter policy "Staff add teachers" on public.teachers with check ((select private.is_admin()));
+using ((select private.has_role('admin', 'desk')))
+with check ((select private.has_role('admin', 'desk')));
+alter policy "Staff add teachers" on public.teachers
+with check ((select private.has_role('admin', 'desk')));
 alter policy "Staff edit teachers" on public.teachers
-using ((select private.is_admin())) with check ((select private.is_admin()));
+using ((select private.has_role('admin', 'desk')))
+with check ((select private.has_role('admin', 'desk')));
+-- 요일·시간 선택지는 반 관리에 속하고, 나머지 설정은 원장만 바꾼다.
 alter policy "Staff edit settings" on public.settings
-using ((select private.is_admin())) with check ((select private.is_admin()));
+using (
+  (select private.is_admin())
+  or (key in ('class_days', 'class_time_slots') and (select private.has_role('desk')))
+)
+with check (
+  (select private.is_admin())
+  or (key in ('class_days', 'class_time_slots') and (select private.has_role('desk')))
+);
 
 drop policy "Staff manage output images" on public.output_images;
 create policy "Staff read output images" on public.output_images
@@ -316,17 +369,17 @@ create policy "Admins delete output images" on public.output_images
 for delete to authenticated using ((select private.is_admin()));
 
 alter policy "Staff add exams" on public.exams
-with check ((select private.has_role('admin', 'teacher')));
+with check ((select private.has_role('admin', 'teacher', 'assistant')));
 alter policy "Staff edit exams" on public.exams
-using ((select private.has_role('admin', 'teacher')))
-with check ((select private.has_role('admin', 'teacher')));
+using ((select private.has_role('admin', 'teacher', 'assistant')))
+with check ((select private.has_role('admin', 'teacher', 'assistant')));
 alter policy "Staff add exam classes" on public.exam_classes
-with check ((select private.has_role('admin', 'teacher')));
+with check ((select private.has_role('admin', 'teacher', 'assistant')));
 alter policy "Staff edit exam classes" on public.exam_classes
-using ((select private.has_role('admin', 'teacher')))
-with check ((select private.has_role('admin', 'teacher')));
+using ((select private.has_role('admin', 'teacher', 'assistant')))
+with check ((select private.has_role('admin', 'teacher', 'assistant')));
 alter policy "Staff add report cards" on public.report_cards
-with check ((select private.has_role('admin', 'teacher')));
+with check ((select private.has_role('admin', 'teacher', 'assistant')));
 alter policy "Staff edit report cards" on public.report_cards
 using ((select private.has_role('admin', 'teacher', 'assistant')))
 with check ((select private.has_role('admin', 'teacher', 'assistant')));
@@ -336,12 +389,12 @@ alter policy "Staff edit report card subjects" on public.report_card_subjects
 using ((select private.has_role('admin', 'teacher', 'assistant')))
 with check ((select private.has_role('admin', 'teacher', 'assistant')));
 alter policy "Staff add awards" on public.award_results
-with check ((select private.has_role('admin', 'teacher')));
+with check ((select private.has_role('admin', 'teacher', 'assistant')));
 alter policy "Staff edit awards" on public.award_results
-using ((select private.has_role('admin', 'teacher')))
-with check ((select private.has_role('admin', 'teacher')));
+using ((select private.has_role('admin', 'teacher', 'assistant')))
+with check ((select private.has_role('admin', 'teacher', 'assistant')));
 alter policy "Staff delete awards" on public.award_results
-using ((select private.has_role('admin', 'teacher')));
+using ((select private.has_role('admin', 'teacher', 'assistant')));
 
 -- 새 표의 접근 권한 --------------------------------------------------------------
 
@@ -375,7 +428,7 @@ create policy "Desk deletes guardians" on public.student_guardians
 for delete to authenticated using ((select private.has_role('admin', 'desk')));
 
 revoke execute on function private.add_staff_request(uuid), private.clear_staff_request(),
-  private.limit_assistant()
+  private.add_staff_to_teachers(text, text), private.sync_staff_teacher()
 from public;
 
 revoke execute on function

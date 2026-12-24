@@ -38,15 +38,14 @@ const classId = async (name: string) =>
 const ASSIGN = "select set_class_teacher($1, $2, $3)";
 
 describe("선생님", () => {
-  it("이름만으로 등록하고, 허용 이메일과 같으면 계정에 연결된다", async () => {
+  it("이름만으로 등록할 수 있고, 직원 계정은 저절로 나온다", async () => {
     await addTeacher("이름만");
-    await addTeacher("계정있음", "teacher@example.com");
     const { rows } = await db.query(
-      "select name, has_account from teacher_list where name in ('이름만', '계정있음') order by name",
+      "select name, has_account, role from teacher_list where name in ('이름만', '가상 선생님') order by name",
     );
     expect(rows).toEqual([
-      { name: "계정있음", has_account: true },
-      { name: "이름만", has_account: false },
+      { name: "가상 선생님", has_account: true, role: "teacher" },
+      { name: "이름만", has_account: false, role: null },
     ]);
     await expectRejected(
       db,
@@ -77,7 +76,11 @@ describe("선생님", () => {
       [target],
     );
     expect(rows).toHaveLength(2);
-    expect(rows).toContainEqual({ from_name: "첫째", to_name: "둘째", changed_by_name: "미리보기" });
+    expect(rows).toContainEqual({
+      from_name: "첫째",
+      to_name: "둘째",
+      changed_by_name: "미리보기",
+    });
     expect(rows).toContainEqual({ from_name: "둘째", to_name: null, changed_by_name: "미리보기" });
     await expectRejected(db, "delete from class_teacher_history", /permission denied/);
     await expectRejected(
@@ -158,7 +161,8 @@ it("미승인 계정과 로그아웃 상태에서는 새 표를 볼 수 없다",
     /row-level security/,
   );
   await db.exec("set local role anon");
-  for (const table of tables) await expectRejected(db, `select * from ${table}`, /permission denied/);
+  for (const table of tables)
+    await expectRejected(db, `select * from ${table}`, /permission denied/);
 });
 
 it("기존 담당 계정은 선생님으로 옮겨지고 반의 담당이 유지된다", async () => {
