@@ -16,6 +16,7 @@ export type StudentRow = {
   regular_class_name: string | null;
   grammar_class_id: string | null;
   grammar_class_name: string | null;
+  legacy_id: string | null;
 };
 
 export type EnrollmentRow = {
@@ -38,7 +39,7 @@ export type ClassFormOptions = {
   teachers: { id: string; name: string }[];
 };
 
-const isUuid = (value: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
+export const isUuid = (value: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
 
 export async function listClasses(): Promise<ClassRow[]> {
   return (await (await getDb()).list<ClassRow>("class_list")).sort(compareClasses);

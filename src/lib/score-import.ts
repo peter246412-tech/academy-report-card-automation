@@ -1,16 +1,9 @@
+import { RATINGS, type Rating, type Subject } from "@/lib/config/report";
+import { parseScore } from "@/lib/report-cards";
 import { cleanText } from "@/lib/validation";
 
 // 기존 구글 시트 '성적입력' 탭의 CSV를 새 앱의 형식으로 바꾼다.
 // 학생·반과 연결하고 저장하는 일은 가져오기 화면에서 한다.
-
-export const SCORE_SUBJECTS = ["writing", "grammar", "reading", "listening"] as const;
-export type ScoreSubject = (typeof SCORE_SUBJECTS)[number];
-
-export const RATINGS = ["Need Improvement", "Good", "Perfect"] as const;
-export type Rating = (typeof RATINGS)[number];
-
-/** 0점, 미응시(X), 미입력(null)은 서로 다르다. */
-export type ImportedScore = { score: number } | { absent: true } | null;
 
 export type ScoreImportRow = {
   /** CSV에서 이 학생이 시작하는 줄. 코멘트 안의 줄바꿈도 센다. */
@@ -25,7 +18,8 @@ export type ScoreImportRow = {
   grammarClassName: string | null;
   ratings: Record<"vocabulary" | "homework" | "participation", Rating | null>;
   books: Record<"vocab" | "wg" | "rl", string | null>;
-  subjects: Record<ScoreSubject, { score: ImportedScore; comment: string | null }>;
+  /** score는 "85", 결시 "X", 미입력 null. */
+  subjects: Record<Subject, { score: string | null; comment: string | null }>;
   /** 고치기 전에는 가져올 수 없는 문제. */
   errors: string[];
 };
@@ -139,14 +133,13 @@ export function parseScoreCsv(text: string): ScoreImport {
     const comment = (column: Column) => raw(column) || null;
     const errors: string[] = [];
 
-    const score = (column: Column): ImportedScore => {
+    const score = (column: Column) => {
       const input = value(column);
-      if (!input) return null;
-      if (/^x$/i.test(input)) return { absent: true };
-      const number = /^\d+(\.\d+)?$/.test(input) ? Number(input) : NaN;
-      if (number >= 0 && number <= 100) return { score: number };
-      errors.push(`${COLUMNS[column][0]}를 확인해 주세요 (${input})`);
-      return null;
+      const parsed = parseScore(input);
+      if (parsed === undefined) {
+        errors.push(`${COLUMNS[column][0]}를 확인해 주세요 (${input})`);
+      }
+      return parsed ?? null;
     };
     const rating = (column: Column): Rating | null => {
       const input = value(column);

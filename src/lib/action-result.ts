@@ -23,6 +23,13 @@ const DB_MESSAGES: Record<string, string> = {
   admin_only: "원장 계정만 할 수 있습니다.",
   term_not_newest: "이미 있거나 지난 분기입니다. 가장 최근 분기보다 뒤의 분기를 골라 주세요.",
   unlock_reason_required: "잠금을 푸는 이유를 적어 주세요.",
+  term_locked: "잠긴 분기는 고칠 수 없습니다.",
+  exams_one_kind_per_term: "이 분기에 같은 시험이 이미 있습니다.",
+  student_in_other_class: "이 시험을 다른 반에서 본 학생입니다.",
+  subject_not_assessed: "이 반에서 평가하지 않는 과목입니다.",
+  award_missing_scores: "미입력 학생이 있어 확정할 수 없습니다. 점수나 X를 먼저 입력해 주세요.",
+  award_no_candidates: "평가 과목을 모두 응시한 학생이 없습니다.",
+  students_legacy_id_key: "이미 등록된 학생ID입니다. 새로고침한 뒤 파일을 다시 골라 주세요.",
   "row-level security": "이 계정으로는 바꿀 수 없습니다.",
   classes_regular_needs_level: "정규반은 레벨을 골라야 합니다.",
 };

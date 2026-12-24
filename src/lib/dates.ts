@@ -17,6 +17,20 @@ export function formatLongDate(date: Date): string {
   return longDate.format(date);
 }
 
+const shortDateTime = new Intl.DateTimeFormat("ko-KR", {
+  timeZone: "Asia/Seoul",
+  month: "numeric",
+  day: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+/** 12. 22. 14:05 */
+export function formatDateTime(timestamp: string): string {
+  return shortDateTime.format(new Date(timestamp));
+}
+
 /** 2026-12-22 → 2026. 12. 22. */
 export function formatDate(date: string | null): string {
   return date ? `${date.replaceAll("-", ". ")}.` : "";
