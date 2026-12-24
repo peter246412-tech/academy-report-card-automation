@@ -1,4 +1,4 @@
-import { classNameKey } from "@/lib/classes";
+import { classNameKey, currentClassName } from "@/lib/classes";
 import { cleanText } from "@/lib/validation";
 import { parseRange, rangeProblem } from "./units";
 
@@ -122,7 +122,7 @@ export type RosterStudent = {
 };
 export type RosterClass = { id: string; name: string };
 
-/** 이름과 반이 하나로 정해질 때만 시스템의 학생과 잇는다. */
+/** 누구인지 하나로 정해질 때만 시스템의 학생과 잇는다. */
 export function toDraft(
   classes: readonly RequestClass[],
   rosterClasses: readonly RosterClass[],
@@ -130,7 +130,7 @@ export function toDraft(
 ): DraftClass[] {
   return classes.map((item) => {
     const matched = rosterClasses.find(
-      (candidate) => classNameKey(candidate.name) === classNameKey(item.name),
+      (candidate) => classNameKey(candidate.name) === classNameKey(currentClassName(item.name)),
     );
     return {
       key: `${item.line}`,
@@ -141,22 +141,23 @@ export function toDraft(
       students: item.students.map((student) => ({
         key: `${item.line}-${student.line}`,
         name: student.name,
-        studentId: matched ? findStudent(student.name, matched.id, students) : null,
+        studentId: findStudent(student.name, matched?.id ?? null, students),
         range: student.range,
       })),
     };
   });
 }
 
+/** 그 반에 한 명 있으면 그 학생, 그 반에는 없고 명단 전체에 한 명뿐이면 다른 반이어도 그 학생이다. */
 export function findStudent(
   name: string,
-  classId: string,
+  classId: string | null,
   students: readonly RosterStudent[],
 ): string | null {
-  const same = students.filter(
-    (student) => student.name === name && student.regular_class_id === classId,
-  );
-  return same.length === 1 ? same[0].id : null;
+  const same = students.filter((item) => item.name === name && item.status !== "withdrawn");
+  const inClass = same.filter((item) => item.regular_class_id === classId);
+  const found = inClass.length > 0 ? inClass : same;
+  return found.length === 1 ? found[0].id : null;
 }
 
 export type DraftIssues = {
@@ -195,7 +196,7 @@ export function checkDraft(
         continue;
       }
       const found: string[] = [];
-      if (!student.studentId) found.push(unlinkedReason(student.name, item.classId, students));
+      if (!student.studentId) found.push(unlinkedReason(student.name, students));
       const who =
         student.studentId && student.studentId !== AS_WRITTEN
           ? student.studentId
@@ -210,15 +211,11 @@ export function checkDraft(
   return issues;
 }
 
-function unlinkedReason(
-  name: string,
-  classId: string | null,
-  students: readonly RosterStudent[],
-): string {
+function unlinkedReason(name: string, students: readonly RosterStudent[]): string {
   const same = students.filter((student) => student.name === name);
+  const current = same.filter((student) => student.status !== "withdrawn");
   if (same.length === 0) return "학생 명단에 없는 이름입니다";
-  if (same.filter((student) => student.regular_class_id === classId).length > 1) {
-    return "이 반에 같은 이름이 여러 명입니다";
-  }
-  return `명단에는 다른 반 학생입니다 (${same.map((s) => s.regular_class_name ?? "반 없음").join(", ")})`;
+  if (current.length === 0) return "퇴원한 학생입니다";
+  if (current.length === 1) return "누구인지 골라 주세요";
+  return `같은 이름이 여러 명입니다 (${current.map((s) => s.regular_class_name ?? "반 없음").join(", ")})`;
 }

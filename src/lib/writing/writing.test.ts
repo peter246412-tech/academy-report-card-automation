@@ -232,10 +232,33 @@ Alpha reading 2-b unit1-4
       students: [{ studentId: "1" }, { studentId: "2" }],
     });
     expect([...issues.classes.values()]).toEqual([]);
-    expect([...issues.students.values()]).toEqual([
-      ["명단에는 다른 반 학생입니다 (Pre-Inter3)"],
-      ["범위 표기를 이해할 수 없습니다"],
+    // 가상세찌는 명단에서 다른 반이지만 한 명뿐이라 그 학생으로 잇는다.
+    expect(draft[1].students[0].studentId).toBe("3");
+    expect([...issues.students.values()]).toEqual([["범위 표기를 이해할 수 없습니다"]]);
+  });
+
+  it("다른 반에 같은 이름이 여럿이거나 퇴원한 학생이면 고르게 한다", () => {
+    const many = [
+      ...roster,
+      student("6", "가상다섯", "s3"),
+      { ...student("7", "가상퇴원", "b1"), status: "withdrawn" },
+    ];
+    const text = "<Beginner1>\n가상다섯 1-1\n가상퇴원 1-1";
+    const draft = toDraft(parseRequest(text).classes, classes, many);
+    expect(draft[0].students.map((item) => item.studentId)).toEqual([null, null]);
+    expect([...checkDraft(draft, many, UNITS).students.values()]).toEqual([
+      ["같은 이름이 여러 명입니다 (Pre-Inter3, Starter3)"],
+      ["퇴원한 학생입니다"],
     ]);
+  });
+
+  it("예전 반 이름은 지금 반으로 읽는다", () => {
+    const [item] = toDraft(
+      parseRequest("<Pre-Inter4>\n가상하나 1-1").classes,
+      [...classes, { id: "i2", name: "Inter2" }],
+      roster,
+    );
+    expect(item.classId).toBe("i2");
   });
 
   it("같은 반이 다른 내용으로 두 번 있거나 없는 반이면 고르게 한다", () => {

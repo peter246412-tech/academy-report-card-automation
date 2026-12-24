@@ -31,6 +31,12 @@ export function classNameKey(name: string): string {
   return name.replace(/[\s-]+/g, "").toLowerCase();
 }
 
+/** 예전 시트에서 이름이 바뀐 반. */
+const RENAMED: Record<string, string> = { preinter4: "Inter2" };
+
+/** 예전 반 이름이면 지금 이름으로 바꾼다. */
+export const currentClassName = (name: string) => RENAMED[classNameKey(name)] ?? name;
+
 /** 레벨 순서, 반 번호, 이름 순. 레벨이나 번호가 없는 반은 뒤에 둔다. */
 export function compareClasses(a: ClassRow, b: ClassRow): number {
   return (

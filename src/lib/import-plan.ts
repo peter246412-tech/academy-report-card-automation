@@ -1,4 +1,4 @@
-import { classNameKey, type ClassRow } from "@/lib/classes";
+import { classNameKey, currentClassName, type ClassRow } from "@/lib/classes";
 import { SUBJECTS } from "@/lib/config/report";
 import type { ClassKind } from "@/lib/config/school";
 import { cellValue, isBlankCard, type CellField, type ReportCardRow } from "@/lib/report-cards";
@@ -42,9 +42,6 @@ export type ImportPlan = {
   rows: PlannedRow[];
   newClasses: NewClass[];
 };
-
-/** 예전 시트에서 이름이 바뀐 반. */
-const RENAMED: Record<string, string> = { preinter4: "Inter2" };
 
 /** 가져올 줄 중 빈칸이 아닌 값. */
 export function importedCells(row: ScoreImportRow): [CellField, string][] {
@@ -95,7 +92,7 @@ export function planImport({
   const newClasses = new Map<string, NewClass>();
 
   const planned = rows.map((row): PlannedRow => {
-    const className = RENAMED[classNameKey(row.className)] ?? row.className;
+    const className = currentClassName(row.className);
     const errors = [...row.errors];
     const warnings: string[] = [];
 
