@@ -1,6 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- 인쇄할 때 바로 준비되어 있어야 하고, DB의 data URL도 쓴다. */
 import { Fragment } from "react";
-import type { OutputImageId, OutputSettings } from "@/lib/config/output";
 import type { LabeledValue, Report } from "@/lib/report-output";
 
 const AXIS = [100, 90, 80, 70, 60, 50, 40, 30, 20, 10, 0];
@@ -8,19 +7,19 @@ const AXIS = [100, 90, 80, 70, 60, 50, 40, 30, 20, 10, 0];
 export type SheetFrame = {
   title: string;
   commentTitle: string;
-  school: Pick<OutputSettings, "schoolName" | "phone" | "address">;
-  images: Partial<Record<OutputImageId, string>>;
+  /** 설정에 올린 로고. 없으면 기본 로고를 쓴다. */
+  logo?: string;
 };
 
 /** 성적표 한 장. */
 export function ReportSheet({ report, frame }: { report: Report; frame: SheetFrame }) {
   const { attitude, textbooks, chart, comments } = report;
-  const { school, images } = frame;
+  const logo = frame.logo ?? "/report-logo.png";
   const hasTables = attitude.length > 0 || textbooks.length > 0;
   return (
     <div className="report">
       <div className="report-body" data-report-body>
-        <img className="report-logo" src={images.logo ?? "/report-logo.png"} alt="World Prep" />
+        <img className="report-logo" src={logo} alt="World Prep" />
         <div className="report-title">{frame.title}</div>
         <div className="report-student">
           <span>Name: {report.studentName}</span>
@@ -83,12 +82,7 @@ export function ReportSheet({ report, frame }: { report: Report; frame: SheetFra
         )}
       </div>
 
-      <div className="report-school">
-        <b>{school.schoolName}</b>
-        {images.seal && <img src={images.seal} alt="직인" />}
-        {school.phone && <span>{school.phone}</span>}
-        {school.address && <span>{school.address}</span>}
-      </div>
+      <img className="report-logo" src={logo} alt="" />
     </div>
   );
 }

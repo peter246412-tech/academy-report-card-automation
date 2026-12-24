@@ -91,8 +91,7 @@ export default async function PrintPage({ params, searchParams }: Props) {
           frame={{
             title: exam.report_title,
             commentTitle: exam.comment_section_title,
-            school: settings,
-            images,
+            logo: images.logo,
           }}
           paper={settings.paper}
           checks={printChecks(targets, subjects, settings.show)}

@@ -25,6 +25,7 @@
   display: block;
   width: 233.65px;
   height: 60px;
+  flex: none;
   margin: 0 auto;
   object-fit: contain;
 }
@@ -191,27 +192,4 @@
   font-size: var(--comment-size);
   line-height: 1.45;
   white-space: pre-wrap;
-}
-
-.report-school {
-  position: relative;
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  gap: 10pt;
-  min-height: 34pt;
-  padding-top: 6pt;
-  color: #333;
-  font-size: 9pt;
-}
-.report-school b {
-  position: relative;
-  font-size: 11pt;
-}
-.report-school img {
-  width: 32pt;
-  height: 32pt;
-  margin-left: -6pt;
-  object-fit: contain;
 }
