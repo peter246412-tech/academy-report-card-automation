@@ -150,7 +150,7 @@ WorldPrep은 대규모 상용 ERP가 아니라 소규모 영어학원 내부에�
 - 열: 학생 이름, 과목 점수(Writing(Alpha), Grammar, Reading, Listening·Speaking), 평가(Vocabulary, Homework, Participation: Need Improvement / Good / Perfect), 교재명 3개(반 기본값을 자동으로 채우고 수정 가능), 문법반(배정된 반을 자동으로 표시. 기존 시트의 Grammar 평균그룹 A / B / C에 해당), 학년(1학년~6학년), 과목별 코멘트
 - Grammar 점수와 코멘트는 정규반 화면뿐 아니라 문법반 단위로도 입력할 수 있다. 두 화면은 같은 값을 고친다. 승인된 선생님은 누구나 모든 반의 점수와 코멘트를 고칠 수 있고, 마지막 수정자와 수정 시각을 화면에 작게 표시한다.
 - 붙여넣기, 키보드 칸 이동, 자동 저장
-- 점수는 0~100 숫자 또는 X(미응시). 그 밖의 값은 빨갛게 표시하고 저장하지 않는다.
+- 점수는 0~100 숫자(소수 둘째 자리까지) 또는 X(결시). 그 밖의 값은 주의 색으로 표시하고 저장하지 않는다.
 - 미입력 학생을 강조하고 '미입력만 보기' 필터를 둔다.
 - 평균: Writing, Reading, Listening·Speaking은 같은 정규반 평균, Grammar는 시험 당시 같은 문법반의 평균. 유효 점수만 쓰고 소수 첫째 자리까지.
 - 출력 점검: 출력 전에 빠진 항목 목록을 보여준다(`Code.gs`의 `collectReportInputIssues_` 참고). PDF를 아예 못 만드는 경우만 막고, 나머지는 경고만 한다.
@@ -159,7 +159,7 @@ WorldPrep은 대규모 상용 ERP가 아니라 소규모 영어학원 내부에�
   - 순위는 기준과 관계없이 항상 정규반 안에서만 매긴다. 과목별 시상도 정규반 단위이며, 총점과 평균에는 Grammar 점수를 포함한다.
   - 해당 시험의 평가 과목을 모두 응시한 학생만 대상이다. 미입력이 남아 있으면 확정할 수 없다.
   - N위 이내의 공동순위자는 모두 포함한다. 예를 들어 3명 시상에서 3위가 2명이면 4명이 받는다.
-- AI 코멘트 다듬기(Phase 3): 선택한 행 또는 전체. 원문은 `comment_original`에 따로 저장한다. 처리 중에 선생님이 코멘트를 고쳤으면 덮어쓰지 않는다. 프롬프트는 `Code.gs`의 `buildPolishCommentPayload_`를 옮기고, 결과 앞에 "우리 OO이는/는"을 붙이는 규칙(`addStudentOpeningToComment_`)도 그대로 쓴다. AI에 보내는 데이터에는 학생 이름을 넣지 않는다(호칭은 코드에서 붙인다).
+- AI 코멘트 다듬기(Phase 2): 선택한 행 또는 전체. 원문은 `comment_original`에 따로 저장한다. 처리 중에 선생님이 코멘트를 고쳤으면 덮어쓰지 않는다. 프롬프트는 `Code.gs`의 `buildPolishCommentPayload_`를 옮기고, 결과 앞에 "우리 OO이는/는"을 붙이는 규칙(`addStudentOpeningToComment_`)도 그대로 쓴다. AI에 보내는 데이터에는 학생 이름을 넣지 않는다(호칭은 코드에서 붙인다).
 
 ### 학습계획표
 
@@ -189,12 +189,12 @@ WorldPrep은 대규모 상용 ERP가 아니라 소규모 영어학원 내부에�
 아래는 원본 명세의 설정 항목이다. 위 두 탭에 없는 항목의 위치는 해당 기능을 만들 때 정한다.
 
 - 분기 관리: 홈 분기 드롭다운 옆 메뉴(…)에 두고 원장에게만 보인다. 새 분기 열기(연도·분기·기간 입력 → 새 term 생성, 열려 있던 분기 잠금), 잠그기(확인창), 잠금 풀기(사유 기록). 권한은 DB에서도 확인한다.
-- 시험 회차: 분기별 시험(중간/기말) 추가, 성적표 제목, 코멘트 섹션 제목, 출력월
+- 시험 회차(성적표 작성 화면의 [시험 만들기]·[시험 정보]): 분기별 시험(중간/기말) 추가, 성적표 제목, 코멘트 섹션 제목, 출력월
 - 성적표 양식: 로고 업로드, 파일명 규칙
 - 학습계획표 템플릿 편집
 - 레벨 순서
 - 선생님 계정: 역할(admin = 원장, teacher). 초대 메일은 보내지 않고 '계정·권한' 탭에서 승인 이메일을 등록한다.
-- AI 설정: 사용할 모델
+- AI 설정: 키와 모델은 서버 환경변수(`OPENAI_API_KEY`, `OPENAI_MODEL`)로 정한다
 - 변경 기록 보기(`audit_logs`). **[간소화]** 만들지 않는다.
 
 ## 4. DB 테이블 (초안, 구현하면서 다듬는다)
@@ -208,10 +208,12 @@ WorldPrep은 대규모 상용 ERP가 아니라 소규모 영어학원 내부에�
 - `students`(id, name, school_grade, status[enrolled | paused | withdrawn], enrolled_at, withdrawn_at, created_at)
 - `class_enrollments`(id, student_id, class_id, start_date, end_date; null이면 현재 배정). 한 학생의 현재 배정은 반 종류마다 최대 1개이며 DB 제약으로 막는다.
 - `terms`(id, year, quarter, start_date, end_date, status[open | locked])
-- `exams`(id, term_id, name, report_title, comment_section_title, output_month)
+- `exams`(id, term_id, kind[midterm | final], report_title, comment_section_title, output_month)
+- `exam_classes`(id, exam_id, class_id, class_name_snapshot, subjects text[]), unique(exam_id, class_id). 시험별 반 평가 과목.
 - `report_cards`(id, exam_id, student_id, class_id, class_name_snapshot, school_grade_snapshot, vocab_book, wg_book, rl_book, grammar_class_id, grammar_class_name_snapshot, rating_vocabulary, rating_homework, rating_participation, updated_by, updated_at), unique(exam_id, student_id)
 - `report_card_subjects`(id, report_card_id, subject[writing | grammar | reading | listening], score, absent, comment, comment_original), unique(report_card_id, subject)
-- `award_results`(id, exam_id, criteria, top_n, result jsonb, confirmed_by, confirmed_at)
+- `award_results`(id, exam_id, class_id, criteria, top_n, result jsonb, confirmed_by, confirmed_at), unique(exam_id, class_id, criteria). 정규반별로 확정한다.
+- `exam_average_snapshots`(exam_id, subject, class_id, average, score_count). 분기를 잠글 때 고정한 평균.
 - `plan_templates`(id, name, level_id, columns jsonb)
 - `lesson_plans`(id, term_id, class_id, template_id, columns jsonb(스냅샷), monthly_notes jsonb), unique(term_id, class_id)
 - `lesson_plan_weeks`(id, lesson_plan_id, month, week_no, start_date, end_date, cells jsonb)
@@ -244,8 +246,8 @@ WorldPrep은 대규모 상용 ERP가 아니라 소규모 영어학원 내부에�
 
 - Phase 0: 프로젝트 세팅. Next.js, Tailwind, Supabase 연결, 구글 로그인, 레이아웃(사이드바, 상단 분기 드롭다운), 메뉴별 빈 페이지
 - Phase 1: 학생·반. 테이블과 RLS, 학생관리·반관리 화면, 명단 붙여넣기, 홈 학생 현황, audit_logs **[간소화: 수정 시각과 수정자]**
-- Phase 2: 분기·성적표. terms·exams, 분기 잠금, 성적 입력 표, 평균, 출력 점검, 성적표 인쇄 양식, 시상, CSV 이관
-- Phase 3: AI 코멘트 다듬기
+- Phase 2: 성적. exams, 반별 평가 과목, 성적 입력 표, 평균과 분기 잠금 시 고정, 코멘트와 AI 다듬기, 시상 확정, CSV 이관
+- Phase 3: 출력. 출력 점검, 성적표 인쇄 양식(PDF), 상장, 시상 순위표 엑셀 내보내기와 인쇄, 엑셀(.xlsx) 가져오기
 - Phase 4: 학습계획표
 - Phase 5: 교재관리·시험지 만들기 틀
 - Phase 6: 설정 마무리(템플릿 편집 등. 계정 초대와 변경 기록 화면은 **[간소화]**로 제외), UI/UX 개선, 테스트, Vercel 배포
