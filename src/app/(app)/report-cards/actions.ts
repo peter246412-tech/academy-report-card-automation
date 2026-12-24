@@ -10,11 +10,11 @@ import { getExam, listReportCards } from "@/lib/data/reports";
 import { listStudents } from "@/lib/data/school";
 import { listTerms } from "@/lib/data/terms";
 import { getDb } from "@/lib/db";
-import { parseScore, type AwardRank, type CellField } from "@/lib/report-cards";
+import { parseScore, type AwardChoice, type AwardRank, type CellField } from "@/lib/report-cards";
 import { date, id, optionalText, requiredText } from "@/lib/validation";
 
 const subject = z.enum(SUBJECTS);
-const subjects = z.array(subject).min(1, "평가 과목을 하나 이상 골라 주세요.");
+const subjects = z.array(subject).min(1);
 const comment = z.string().max(5000, "코멘트는 5000자까지 적을 수 있습니다.");
 
 const examSchema = z.object({
@@ -46,39 +46,31 @@ export async function saveExam(input: z.input<typeof examSchema>): Promise<Actio
   });
 }
 
-export async function startExamClass(
-  examId: string,
-  classId: string,
-  chosen: Subject[],
-): Promise<ActionResult<number>> {
+/** 중간·기말 성적표를 통째로 지운다. */
+export async function deleteExam(examId: string): Promise<ActionResult> {
   return toResult("grades", async () => {
-    const count = await (
-      await getDb()
-    ).call<number>("start_exam_class", {
-      p_exam_id: id.parse(examId),
-      p_class_id: id.parse(classId),
-      p_subjects: subjects.parse(chosen),
-    });
+    await (await getDb()).call("delete_exam", { p_id: id.parse(examId) });
     revalidatePath("/report-cards", "layout");
-    return count;
   });
 }
 
-export async function saveExamSubjects(
-  examId: string,
-  classId: string,
-  chosen: Subject[],
-  expected: Subject[],
-): Promise<ActionResult> {
+const classArgs = (examId: string, classId: string) => ({
+  p_exam_id: id.parse(examId),
+  p_class_id: id.parse(classId),
+});
+
+/** 한 반의 성적표를 지운다. 반과 학생은 그대로 있다. */
+export async function deleteExamClass(examId: string, classId: string): Promise<ActionResult> {
   return toResult("grades", async () => {
-    await (
-      await getDb()
-    ).call("save_exam_subjects", {
-      p_exam_id: id.parse(examId),
-      p_class_id: id.parse(classId),
-      p_subjects: subjects.parse(chosen),
-      p_expected_subjects: subjects.parse(expected),
-    });
+    await (await getDb()).call("delete_exam_class", classArgs(examId, classId));
+    revalidatePath("/report-cards", "layout");
+  });
+}
+
+/** 지운 반의 성적표를 지금 재원생으로 다시 만든다. */
+export async function restoreExamClass(examId: string, classId: string): Promise<ActionResult> {
+  return toResult("grades", async () => {
+    await (await getDb()).call("restore_exam_class", classArgs(examId, classId));
     revalidatePath("/report-cards", "layout");
   });
 }
@@ -100,9 +92,15 @@ export async function addReportCard(
   });
 }
 
-export async function removeReportCard(cardId: string): Promise<ActionResult> {
+/** '응시 안 함'을 켜고 끈다. 입력한 내용은 남는다. */
+export async function setCardTarget(cardId: string, target: boolean): Promise<ActionResult> {
   return toResult("grades", async () => {
-    await (await getDb()).call("remove_report_card", { p_id: id.parse(cardId) });
+    await (
+      await getDb()
+    ).call("set_report_card_target", {
+      p_id: id.parse(cardId),
+      p_target: z.boolean().parse(target),
+    });
     revalidatePath("/report-cards", "layout");
   });
 }
@@ -258,6 +256,19 @@ export async function confirmAward(
   });
 }
 
+/** 본 과목이 다른 학생을 총점·평균 순위에 넣을지 저장한다. */
+export async function setAwardChoice(cardId: string, choice: AwardChoice): Promise<ActionResult> {
+  return toResult("grades", async () => {
+    await (
+      await getDb()
+    ).call("set_award_choice", {
+      p_card_id: id.parse(cardId),
+      p_choice: z.enum(["include", "exclude"]).parse(choice),
+    });
+    revalidatePath("/report-cards", "layout");
+  });
+}
+
 export async function cancelAward(awardId: string): Promise<ActionResult> {
   return toResult("grades", async () => {
     await (await getDb()).call("cancel_award", { p_id: id.parse(awardId) });
@@ -289,7 +300,6 @@ const importSchema = z.object({
       }),
     )
     .max(100),
-  examClasses: z.array(z.object({ class_name: z.string(), subjects })).max(100),
   rows: z
     .array(
       z.object({
@@ -329,7 +339,6 @@ export async function importScores(
     ).call<{ cards: number; new_students: number }>("import_report_cards", {
       p_exam_id: data.examId,
       p_new_classes: data.newClasses,
-      p_exam_classes: data.examClasses,
       p_rows: data.rows,
       p_enrolled_at: data.enrolledAt,
       p_overwrite: data.overwrite,

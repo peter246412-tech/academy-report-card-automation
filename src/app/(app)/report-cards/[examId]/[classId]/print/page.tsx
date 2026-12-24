@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/app/page-layout";
 import { TermLink } from "@/components/app/term-link";
-import { EXAM_KIND_LABELS, SUBJECTS } from "@/lib/config/report";
-import { getExam, listAverages, listExamClasses, listReportCards } from "@/lib/data/reports";
+import { EXAM_KIND_LABELS } from "@/lib/config/report";
+import { getExam, getExamClass, listAverages, listReportCards } from "@/lib/data/reports";
 import { getOutputSettings, listOutputImages } from "@/lib/data/settings";
 import { isUuid } from "@/lib/data/school";
 import { buildReport, canPrint, printChecks, reportFileName } from "@/lib/report-output";
@@ -22,12 +22,11 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const { examId, classId } = await params;
   const { student } = await searchParams;
   if (!isUuid(examId) || !isUuid(classId)) return {};
-  const [exam, cards, classes] = await Promise.all([
+  const [exam, cards, row] = await Promise.all([
     getExam(examId),
     loadCards(examId, classId),
-    listExamClasses(),
+    getExamClass(examId, classId),
   ]);
-  const row = classes.find((item) => item.exam_id === examId && item.class_id === classId);
   if (!exam || !row) return {};
   const chosen = cards.find((card) => card.id === student);
   return {
@@ -46,9 +45,7 @@ export default async function PrintPage({ params, searchParams }: Props) {
     requestedTerm,
     `${path}/print`,
   );
-  const row = (await listExamClasses()).find(
-    (candidate) => candidate.exam_id === exam.id && candidate.class_id === item.id,
-  );
+  const row = await getExamClass(exam.id, item.id);
   if (!row) notFound();
 
   const [cards, averages, { value: settings }, images] = await Promise.all([
@@ -57,7 +54,6 @@ export default async function PrintPage({ params, searchParams }: Props) {
     getOutputSettings(),
     listOutputImages(),
   ]);
-  const subjects = SUBJECTS.filter((subject) => row.subjects.includes(subject));
   const chosen = cards.find((card) => card.id === student);
   const targets = chosen ? [chosen] : cards;
 
@@ -80,21 +76,21 @@ export default async function PrintPage({ params, searchParams }: Props) {
       </div>
       {cards.length === 0 ? (
         <p className="rounded-xl border bg-card px-6 py-10 text-center">
-          인쇄할 학생이 없습니다. <TermLink href={path}>성적 입력</TermLink> 화면의 [응시 학생]에서
-          학생을 넣어 주세요.
+          인쇄할 학생이 없습니다. 모두 ‘응시 안 함’으로 되어 있는지{" "}
+          <TermLink href={path}>성적 입력</TermLink> 화면에서 확인해 주세요.
         </p>
       ) : (
         <ReportPrint
           reports={targets
-            .filter((card) => canPrint(card, subjects))
-            .map((card) => buildReport(card, subjects, averages, settings.show))}
+            .filter((card) => canPrint(card))
+            .map((card) => buildReport(card, averages, settings.show))}
           frame={{
             title: exam.report_title,
             commentTitle: exam.comment_section_title,
             logo: images.logo,
           }}
           paper={settings.paper}
-          checks={printChecks(targets, subjects, settings.show)}
+          checks={printChecks(targets, settings.show)}
           awardsConfirmed={row.award_count > 0}
           path={path}
           fileNames={Object.fromEntries(

@@ -19,7 +19,7 @@ import {
   type ImportStudent,
   type PlannedRow,
 } from "@/lib/import-plan";
-import type { ExamClassRow, ReportCardRow } from "@/lib/report-cards";
+import type { ReportCardRow } from "@/lib/report-cards";
 import { parseScoreCsv, type ScoreImport } from "@/lib/score-import";
 import { cn } from "@/lib/utils";
 import { importScores, type ImportInput } from "../actions";
@@ -51,7 +51,6 @@ export function ImportForm({
   classes,
   levels,
   cards,
-  examClasses,
   canRegister,
 }: {
   examId: string;
@@ -60,7 +59,6 @@ export function ImportForm({
   classes: ClassRow[];
   levels: { id: string; name: string }[];
   cards: ReportCardRow[];
-  examClasses: ExamClassRow[];
   /** 새 학생과 새 반까지 함께 만들 수 있는지. */
   canRegister: boolean;
 }) {
@@ -79,10 +77,9 @@ export function ImportForm({
         classes,
         levels,
         cards,
-        examClasses,
         choices,
       }),
-    [file, students, classes, levels, cards, examClasses, choices],
+    [file, students, classes, levels, cards, choices],
   );
   const count = (status: PlannedRow["status"]) =>
     plan.rows.filter((item) => item.status === status).length;
@@ -286,42 +283,25 @@ const needsAttention = (item: PlannedRow) =>
   item.canChoose || item.status === "error" || item.warnings.length > 0;
 
 function PlanSummary({ plan }: { plan: ImportPlan }) {
-  if (plan.newClasses.length === 0 && plan.examClasses.length === 0) return null;
+  if (plan.newClasses.length === 0) return null;
   return (
     <dl className="mb-5 flex flex-col gap-3 rounded-xl border bg-card px-5 py-4 text-sm">
-      {plan.newClasses.length > 0 && (
-        <div>
-          <dt className="font-medium">함께 만들 반 {plan.newClasses.length}개</dt>
-          <dd className="mt-1 text-secondary-foreground">
-            {plan.newClasses
-              .map((item) =>
-                [
-                  item.kind === "grammar" ? `${CLASS_KIND_LABELS.grammar} ${item.name}` : item.name,
-                  item.days,
-                  item.timeSlot,
-                ]
-                  .filter(Boolean)
-                  .join(" "),
-              )
-              .join(", ")}
-          </dd>
-        </div>
-      )}
-      {plan.examClasses.length > 0 && (
-        <div>
-          <dt className="font-medium">파일에 점수가 있는 과목으로 정한 평가 과목</dt>
-          <dd className="mt-1 text-secondary-foreground">
-            <ul className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
-              {plan.examClasses.map((item) => (
-                <li key={item.className}>
-                  {item.className}:{" "}
-                  {item.subjects.map((subject) => SUBJECT_LABELS[subject]).join(", ")}
-                </li>
-              ))}
-            </ul>
-          </dd>
-        </div>
-      )}
+      <div>
+        <dt className="font-medium">함께 만들 반 {plan.newClasses.length}개</dt>
+        <dd className="mt-1 text-secondary-foreground">
+          {plan.newClasses
+            .map((item) =>
+              [
+                item.kind === "grammar" ? `${CLASS_KIND_LABELS.grammar} ${item.name}` : item.name,
+                item.days,
+                item.timeSlot,
+              ]
+                .filter(Boolean)
+                .join(" "),
+            )
+            .join(", ")}
+        </dd>
+      </div>
     </dl>
   );
 }
@@ -383,10 +363,6 @@ function toInput(
       level_id: item.levelId,
       days: item.days,
       time_slot: item.timeSlot,
-    })),
-    examClasses: plan.examClasses.map((item) => ({
-      class_name: item.className,
-      subjects: item.subjects,
     })),
     rows: rows.map(({ row, className, studentId }) => ({
       student_id: studentId,

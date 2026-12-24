@@ -5,7 +5,7 @@ import { ViewOnly } from "@/components/app/view-only";
 import { getRole } from "@/lib/auth/viewer";
 import { AWARD_CRITERIA, EXAM_KIND_LABELS, SUBJECTS } from "@/lib/config/report";
 import { can } from "@/lib/config/staff";
-import { getAwardPreview, listAwards, listExamClasses } from "@/lib/data/reports";
+import { getAwardPreview, getExamClass, listAwards, listReportCards } from "@/lib/data/reports";
 import { termLabel } from "@/lib/terms";
 import { loadExamClass } from "../load";
 import { AwardBoard } from "./award-board";
@@ -24,15 +24,19 @@ export default async function AwardsPage({
     requestedTerm,
     `${path}/awards`,
   );
-  const row = (await listExamClasses()).find(
-    (candidate) => candidate.exam_id === exam.id && candidate.class_id === item.id,
-  );
+  const [row, cards] = await Promise.all([
+    getExamClass(exam.id, item.id),
+    listReportCards({ exam_id: exam.id, class_id: item.id }),
+  ]);
   if (!row) notFound();
 
   const canEdit = can(await getRole(), "grades");
-  const subjects = SUBJECTS.filter((subject) => row.subjects.includes(subject));
+  // 이 반에서 아무도 보지 않은 과목은 순위표에 넣지 않는다.
+  const subjects = SUBJECTS.filter((subject) =>
+    cards.some((card) => card.is_target && card.scores[subject]),
+  );
   const available = AWARD_CRITERIA.filter(
-    (value) => value === "total" || value === "average" || row.subjects.includes(value),
+    (value) => value === "total" || value === "average" || subjects.includes(value),
   );
   const criteria = available.find((value) => value === requested) ?? "total";
   const [preview, awards] = await Promise.all([
@@ -55,6 +59,7 @@ export default async function AwardsPage({
         criteria={criteria}
         available={available}
         subjects={subjects}
+        className={row.class_name_snapshot}
         preview={preview}
         awards={awards}
         readOnly={locked || !canEdit}

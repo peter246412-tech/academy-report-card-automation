@@ -59,7 +59,6 @@ beforeEach(async () => {
   const regular = await value<string>("select id from classes where name = 'Beginner1'");
   const student = await value<string>("select id from students where name = '박샘플'");
   const exam = await value<string>("select id from exams");
-  await db.query("select start_exam_class($1, $2, '{writing}')", [exam, regular]);
   ids = {
     regular,
     student,
@@ -120,10 +119,8 @@ describe("역할별 권한", () => {
         "select save_exam(null, id, 'final', '가상', '', '2026-12-01', null) from terms where quarter = 4",
       ),
     ).toEqual(who);
-    expect(
-      await whoCan("select start_exam_class($1, $2, '{writing}')", [ids.exam, ids.other]),
-    ).toEqual(who);
-    expect(await whoCan("select remove_report_card($1)", [ids.card])).toEqual(who);
+    expect(await whoCan("select set_report_card_target($1, false)", [ids.card])).toEqual(who);
+    expect(await whoCan("select set_award_choice($1, 'include')", [ids.card])).toEqual(who);
     await db.query(SAVE, [cell("score.writing", "80")]);
     const confirm = `select confirm_award($1, $2, 'total', 1, award_preview($1, $2, 'total') -> 'ranking')`;
     expect(await whoCan(confirm, [ids.exam, ids.regular])).toEqual(who);
@@ -134,7 +131,7 @@ describe("역할별 권한", () => {
   });
 
   it("선생님과 조교는 이미 있는 학생의 성적만 가져온다. 새 학생이 있는 파일은 원장만 가져온다", async () => {
-    const run = "select import_report_cards($1, '[]', '[]', $2, '2026-10-01', false)";
+    const run = "select import_report_cards($1, '[]', $2, '2026-10-01', false)";
     const row = (student_id: string | null) =>
       JSON.stringify([
         {
@@ -188,6 +185,33 @@ describe("역할별 권한", () => {
     }
     await db.query(add);
     expect(await whoCan("select delete_writing_test(id) from writing_tests")).toEqual(GRADERS);
+  });
+
+  it("삭제는 만들 수 있는 역할만 하고, 표에서 바로 지울 수는 없다", async () => {
+    expect(await whoCan("select delete_exam($1)", [ids.exam])).toEqual(GRADERS);
+    expect(await whoCan("select delete_exam_class($1, $2)", [ids.exam, ids.regular])).toEqual(
+      GRADERS,
+    );
+    await db.query("select delete_exam_class($1, $2)", [ids.exam, ids.regular]);
+    expect(await whoCan("select restore_exam_class($1, $2)", [ids.exam, ids.regular])).toEqual(
+      GRADERS,
+    );
+    expect(
+      await whoCan(
+        "select delete_writing_sentence(id, updated_at) from writing_sentences where unit = '1-1' and sort_no = 1",
+      ),
+    ).toEqual(GRADERS);
+    const fresh = await value("select register_student('새학생', 1, '2026-10-01', null, null)");
+    expect(await whoCan("select delete_student($1)", [fresh])).toEqual(["admin", "desk"]);
+    const empty = await value(
+      "select save_class(null, 'grammar', '빈반', null, null, null, null, null, null, null, null)",
+    );
+    expect(await whoCan("select delete_class($1)", [empty])).toEqual(["admin", "desk"]);
+    const term = await value("select open_term(2027, 1, '2027-01-01', '2027-03-31')");
+    expect(await whoCan("select delete_term($1)", [term])).toEqual(["admin"]);
+    for (const table of ["students", "classes", "exams", "report_cards", "writing_sentences"]) {
+      expect(await whoCan(`delete from ${table} returning 1`), table).toEqual([]);
+    }
   });
 
   it("승인된 직원은 역할과 관계없이 같은 자료를 본다", async () => {

@@ -3,7 +3,7 @@ import { PageHeader } from "@/components/app/page-layout";
 import { getRole } from "@/lib/auth/viewer";
 import { EXAM_KIND_LABELS } from "@/lib/config/report";
 import { can, permittedRoles } from "@/lib/config/staff";
-import { listExamClasses, listExams, listReportCards } from "@/lib/data/reports";
+import { listExams, listReportCards } from "@/lib/data/reports";
 import { getClassFormOptions, listClasses, listStudents } from "@/lib/data/school";
 import { listTerms } from "@/lib/data/terms";
 import { resolveTerm, termLabel } from "@/lib/terms";
@@ -25,7 +25,7 @@ export default async function ImportPage({ searchParams }: PageProps<"/report-ca
         description={
           term?.status === "locked"
             ? "잠긴 분기에는 가져올 수 없습니다."
-            : "먼저 성적표 작성에서 시험을 만들어 주세요."
+            : "먼저 성적표 작성에서 [성적표 생성]을 눌러 주세요."
         }
         back={back}
       />
@@ -42,18 +42,17 @@ export default async function ImportPage({ searchParams }: PageProps<"/report-ca
     );
   }
 
-  const [students, classes, options, cards, examClasses] = await Promise.all([
+  const [students, classes, options, cards] = await Promise.all([
     listStudents(),
     listClasses(),
     getClassFormOptions(),
     listReportCards({ exam_id: exam.id }),
-    listExamClasses(),
   ]);
   return (
     <>
       <PageHeader
         title="기존 성적 가져오기"
-        description={`${termLabel(term)} ${EXAM_KIND_LABELS[exam.kind]} 시험에 저장합니다. 저장하기 전에 미리 확인할 수 있어요.`}
+        description={`${termLabel(term)} ${EXAM_KIND_LABELS[exam.kind]} 성적표에 저장합니다. 저장하기 전에 미리 확인할 수 있어요.`}
         back={back}
       />
       <ImportForm
@@ -69,7 +68,6 @@ export default async function ImportPage({ searchParams }: PageProps<"/report-ca
         levels={options.levels}
         canRegister={can(role, "students") && can(role, "classes")}
         cards={cards}
-        examClasses={examClasses.filter((row) => row.exam_id === exam.id)}
       />
     </>
   );

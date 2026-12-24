@@ -42,7 +42,7 @@ test("선생님은 성적을 다루고 학생 정보와 반은 보기만 한다"
   await expect(
     page.getByRole("region", { name: "연락처" }).getByLabel("보호자 1 번호"),
   ).toBeDisabled();
-  await expect(page.getByRole("button", { name: /저장|퇴원/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /저장|퇴원|삭제/ })).toHaveCount(0);
 
   for (const path of ["/classes/new", "/students/import"]) {
     await visit(page, path);
@@ -86,7 +86,7 @@ test("데스크실장은 학생 정보와 반을 고치고 성적은 보기만 �
   await expect(page.getByLabel("학원 이름")).toBeDisabled();
 
   await visit(page, "/report-cards");
-  await expect(page.getByRole("button", { name: /시험 만들기|더 보기|입력 시작/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /성적표 생성|더 보기|삭제/ })).toHaveCount(0);
   await visit(page, "/report-cards/import");
   await expect(page.getByText(/계정만 할 수 있습니다/)).toBeVisible();
 });
@@ -102,8 +102,7 @@ test("조교는 선생님과 똑같이 성적을 다루고 학생 정보는 보�
   await visit(page, "/report-cards");
   await page.getByRole("link", { name: /^중간/ }).click();
   await page.waitForLoadState("networkidle");
-  await page.getByRole("button", { name: "Beginner2 입력 시작" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "입력 표 만들기" }).click();
+  await page.getByRole("link", { name: "Beginner2", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Beginner2" })).toBeVisible();
 
   await page.getByLabel(/^정연습 Writing/).fill("77");

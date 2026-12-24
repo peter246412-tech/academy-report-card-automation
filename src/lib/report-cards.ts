@@ -17,10 +17,14 @@ export type ExamClassRow = {
   exam_id: string;
   class_id: string;
   class_name_snapshot: string;
-  subjects: Subject[];
   output_month: string;
+  /** 이 반의 성적표를 지웠다. */
+  is_removed: boolean;
+  /** '응시 안 함'까지 센 수. */
+  card_count: number;
   student_count: number;
-  missing_count: number;
+  /** 점수나 결시를 하나라도 넣은 학생 수. */
+  entered_count: number;
   award_count: number;
 };
 
@@ -41,10 +45,12 @@ export type ReportCardRow = {
   rating_vocabulary: string | null;
   rating_homework: string | null;
   rating_participation: string | null;
+  /** false면 '응시 안 함'이다. 평균, 시상, 출력에서 빠진다. */
   is_target: boolean;
+  award_choice: AwardChoice | null;
   updated_at: string;
   updated_by_name: string | null;
-  /** "85", 결시 "X", 미입력 null 또는 없음. */
+  /** "85", 결시 "X", 빈칸은 null 또는 없음. */
   scores: Partial<Record<Subject, string | null>>;
   comments: Partial<Record<Subject, string | null>>;
   originals: Partial<Record<Subject, string | null>>;
@@ -68,16 +74,27 @@ export type AwardRank = {
   average: number;
   scores: Partial<Record<Subject, AwardScore>>;
 };
-/** 결시 "X", 해당 없음 "na", 미입력 null. */
-export type AwardScore = number | "X" | "na" | null;
+/** 결시는 "X". 보지 않은 과목은 scores에 없다. */
+export type AwardScore = number | "X";
 /** 순위에 넣지 않은 학생과 그 이유. */
 export type AwardUnranked = Pick<AwardRank, "student_id" | "name" | "scores"> & {
-  reason: "withdrawn" | "missing" | "absent" | "na";
+  reason: "withdrawn" | "absent" | "blank" | "undecided" | "excluded";
   total: number | null;
   average: number | null;
 };
+export type AwardChoice = "include" | "exclude";
+/** 다른 학생과 본 과목이 달라 순위에 넣을지 사람이 골라야 하는 학생. */
+export type AwardQuestion = {
+  card_id: string;
+  name: string;
+  choice: AwardChoice | null;
+  /** 다른 학생은 봤는데 이 학생은 점수가 없는 과목. */
+  lacks: Subject[];
+  /** 이 학생만 점수가 있는 과목. */
+  extra: Subject[];
+};
 export type AwardPreview = {
-  missing: string[];
+  questions: AwardQuestion[];
   ranking: AwardRank[];
   unranked: AwardUnranked[];
 };
@@ -118,17 +135,14 @@ export function parseScore(input: string): string | null | undefined {
   return score <= 100 ? String(score) : undefined;
 }
 
-/** 문법반이 없는 학생의 Grammar는 '해당 없음'이다. 0점, 결시, 미입력과 다르다. */
-export function isNotApplicable(
-  card: Pick<ReportCardRow, "grammar_class_id">,
-  subject: Subject,
-): boolean {
-  return subject === "grammar" && card.grammar_class_id === null;
-}
-
-export function missingSubjects(card: ReportCardRow, subjects: readonly Subject[]): Subject[] {
-  return subjects.filter(
-    (subject) => !card.scores[subject] && !isNotApplicable(card, subject),
+/** 점수, 결시, 코멘트, 평가를 하나도 넣지 않은 성적표. DB의 private.is_blank_card와 같다. */
+export function isBlankCard(card: ReportCardRow): boolean {
+  return (
+    card.is_target &&
+    !card.rating_vocabulary &&
+    !card.rating_homework &&
+    !card.rating_participation &&
+    ![...Object.values(card.scores), ...Object.values(card.comments)].some(Boolean)
   );
 }
 
@@ -139,7 +153,7 @@ const CYCLE: Record<string, { month: string; label: string }> = {
   "4 final": { month: "12", label: "2nd Semester Finalterm" },
 };
 
-/** 새 시험의 기본값. 학교 시험 주기에 없는 1·3분기는 분기 이름으로 제안한다. */
+/** 새 성적표의 기본값. 학교 시험 주기에 없는 1·3분기는 분기 이름으로 제안한다. */
 export function examDefaults(term: Pick<Term, "year" | "quarter">, kind: ExamKind) {
   const { month, label } = CYCLE[`${term.quarter} ${kind}`] ?? {
     month: String(term.quarter * 3 - (kind === "midterm" ? 2 : 0)).padStart(2, "0"),
@@ -149,21 +163,4 @@ export function examDefaults(term: Pick<Term, "year" | "quarter">, kind: ExamKin
     outputMonth: `${term.year}-${month}`,
     reportTitle: `English Achievement Report – ${label} ${term.year}`,
   };
-}
-
-/** 이 반이 직전 시험에서 평가한 과목. 없으면 null. */
-export function previousSubjects(
-  rows: readonly ExamClassRow[],
-  classId: string,
-  exam: Pick<ExamRow, "id" | "output_month">,
-): Subject[] | null {
-  const earlier = rows
-    .filter(
-      (row) =>
-        row.class_id === classId &&
-        row.exam_id !== exam.id &&
-        row.output_month <= exam.output_month,
-    )
-    .sort((a, b) => b.output_month.localeCompare(a.output_month));
-  return earlier[0]?.subjects ?? null;
 }

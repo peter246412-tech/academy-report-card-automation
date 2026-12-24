@@ -1,10 +1,19 @@
 import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 
-/** 업무 화면 공용 표. 좁은 화면에서는 표 안에서만 가로로 움직인다. */
-export function DataTable({ className, ...props }: ComponentProps<"table">) {
+/** 업무 화면 공용 표. 좁은 화면에서는 표 안에서만 가로로 움직인다. 열이 많으면 dense로 옆 여백을 줄인다. */
+export function DataTable({
+  className,
+  dense = false,
+  ...props
+}: ComponentProps<"table"> & { dense?: boolean }) {
   return (
-    <div className="relative overflow-x-auto rounded-xl border bg-card px-3 py-2 md:px-6.5">
+    <div
+      className={cn(
+        "relative overflow-x-auto rounded-xl border bg-card px-3 py-2",
+        !dense && "md:px-6.5",
+      )}
+    >
       <table
         className={cn(
           "w-full text-sm whitespace-nowrap [&_tbody_tr:first-child_td]:border-border",

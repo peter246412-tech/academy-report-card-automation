@@ -18,7 +18,7 @@ export type ScoreImportRow = {
   grammarClassName: string | null;
   ratings: Record<"vocabulary" | "homework" | "participation", Rating | null>;
   books: Record<"vocab" | "wg" | "rl", string | null>;
-  /** score는 "85", 결시 "X", 미입력 null. */
+  /** score는 "85", 결시 "X", 빈칸 null. */
   subjects: Record<Subject, { score: string | null; comment: string | null }>;
   /** 고치기 전에는 가져올 수 없는 문제. */
   errors: string[];

@@ -15,9 +15,16 @@ import {
 } from "@/lib/config/report";
 import type { AwardResultRow } from "@/lib/data/reports";
 import { formatDateTime } from "@/lib/dates";
-import type { AwardPreview, AwardRank, AwardScore, AwardUnranked } from "@/lib/report-cards";
+import type {
+  AwardPreview,
+  AwardQuestion,
+  AwardRank,
+  AwardScore,
+  AwardUnranked,
+} from "@/lib/report-cards";
+import { SaveMessage, useSave } from "@/components/app/form";
 import { cn } from "@/lib/utils";
-import { cancelAward, confirmAward } from "../../../actions";
+import { cancelAward, confirmAward, setAwardChoice } from "../../../actions";
 
 /** 점수가 같은지만 본다. 확정 뒤 이름을 고친 것은 바뀐 것으로 치지 않는다. */
 const signature = (ranking: AwardRank[]) =>
@@ -27,9 +34,10 @@ const signature = (ranking: AwardRank[]) =>
 
 const REASON_LABELS: Record<AwardUnranked["reason"], string> = {
   withdrawn: "퇴원",
-  missing: "미입력 있음",
   absent: "결시 있음",
-  na: "Grammar 해당 없음",
+  blank: "성적 없음",
+  undecided: "제외할지 고르기 전",
+  excluded: "제외",
 };
 
 /** 같은 열의 소수 자릿수를 맞춰 자리가 어긋나지 않게 한다. */
@@ -39,11 +47,7 @@ function columnText(values: (AwardScore | undefined)[]) {
     ...values.map((value) => (typeof value === "number" ? decimals(value) : 0)),
   );
   return (value: AwardScore | undefined) =>
-    value === "na"
-      ? "해당 없음"
-      : typeof value === "number"
-        ? value.toFixed(digits)
-        : (value ?? "–");
+    typeof value === "number" ? value.toFixed(digits) : (value ?? "–");
 }
 const decimals = (value: number) => String(value).split(".")[1]?.length ?? 0;
 
@@ -60,6 +64,7 @@ export function AwardBoard({
   criteria,
   available,
   subjects,
+  className,
   preview,
   awards,
   readOnly,
@@ -69,6 +74,7 @@ export function AwardBoard({
   criteria: AwardCriteria;
   available: AwardCriteria[];
   subjects: Subject[];
+  className: string;
   preview: AwardPreview;
   awards: AwardResultRow[];
   readOnly: boolean;
@@ -79,7 +85,8 @@ export function AwardBoard({
   const winners = preview.ranking.filter((item) => item.rank <= count);
   const winnerNames = winners.map((item) => `${item.rank}위 ${item.name}`).join(", ");
   const outdated = confirmed && signature(confirmed.result) !== signature(preview.ranking);
-  const blocked = preview.missing.length > 0 || preview.ranking.length === 0 || count < 1;
+  const undecided = preview.questions.filter((item) => item.choice === null).length;
+  const blocked = undecided > 0 || preview.ranking.length === 0 || count < 1;
 
   const everyone = [...preview.ranking, ...preview.unranked];
   const scoreTexts = Object.fromEntries(
@@ -153,15 +160,7 @@ export function AwardBoard({
           </label>
         </div>
 
-        {preview.missing.length > 0 && (
-          <p
-            role="status"
-            className="mb-4 rounded-lg bg-notice px-3 py-2 text-sm text-notice-foreground"
-          >
-            미입력 학생이 있어 확정할 수 없습니다: {preview.missing.join(", ")}. 시험을 보지 않은
-            과목은 X로 적어 주세요.
-          </p>
-        )}
+        <Questions questions={preview.questions} className={className} readOnly={readOnly} />
         <DataTable>
           <thead>
             <tr>
@@ -209,7 +208,7 @@ export function AwardBoard({
             })}
             {preview.ranking.length + preview.unranked.length === 0 && (
               <EmptyRow colSpan={subjects.length + 5}>
-                아직 학생이 없습니다. 성적 입력 화면의 [응시 학생]에서 학생을 넣어 주세요.
+                순위에 넣을 학생이 없습니다. 성적 입력 화면에서 점수를 먼저 넣어 주세요.
               </EmptyRow>
             )}
           </tbody>
@@ -242,12 +241,10 @@ export function AwardBoard({
           )}
         </DataTable>
         <p className="mt-4 text-sm">
-          결시한 과목이 있거나 퇴원한 학생은 순위에서 뺍니다.{" "}
-          {criteria === "total" && subjects.includes("grammar")
-            ? "Grammar가 ‘해당 없음’인 학생은 총점 시상에서만 빠집니다. "
-            : criteria === "average" && subjects.includes("grammar")
-              ? "Grammar가 ‘해당 없음’인 학생은 나머지 과목으로 평균을 냅니다. "
-              : ""}
+          결시(X)한 과목이 있거나 퇴원한 학생은 순위에서 뺍니다.{" "}
+          {criteria === "total" || criteria === "average"
+            ? "총점과 평균은 같은 과목을 본 학생끼리 비교합니다. "
+            : "이 과목을 본 학생끼리 비교합니다. "}
           같은 점수는 같은 순위이며 모두 시상합니다.
         </p>
       </Section>
@@ -305,6 +302,69 @@ export function AwardBoard({
               ))}
           </ul>
         </Section>
+      )}
+    </div>
+  );
+}
+
+const CHOICES = [
+  ["exclude", "제외"],
+  ["include", "포함"],
+] as const;
+
+/** 다른 학생과 본 과목이 다른 학생을 순위에 넣을지 묻는다. 고른 뒤에도 남아 있어 바꿀 수 있다. */
+function Questions({
+  questions,
+  className,
+  readOnly,
+}: {
+  questions: AwardQuestion[];
+  className: string;
+  readOnly: boolean;
+}) {
+  const { pending, error, save } = useSave();
+  if (questions.length === 0) return null;
+  const names = (items: Subject[]) => items.map((item) => SUBJECT_LABELS[item]).join(", ");
+  return (
+    <div className="mb-5 flex flex-col gap-2">
+      <ul aria-label="본 과목이 다른 학생" className="flex flex-col gap-2">
+        {questions.map((item) => (
+          <li
+            key={item.card_id}
+            className={cn(
+              "flex flex-wrap items-center justify-between gap-x-5 gap-y-2 rounded-lg border px-4 py-3",
+              item.choice ? "bg-card" : "border-notice-border bg-notice",
+            )}
+          >
+            <p>
+              {className} <b className="font-semibold">{item.name}</b> 학생은{" "}
+              {item.lacks.length > 0
+                ? `${names(item.lacks)} 성적이 없어`
+                : `${names(item.extra)} 성적이 더 있어`}{" "}
+              다른 학생과 비교할 수 없습니다. 시상에서 제외할까요?
+            </p>
+            <div role="group" aria-label={`${item.name} 시상`} className="flex gap-2">
+              {CHOICES.map(([choice, label]) => (
+                <Button
+                  key={choice}
+                  variant="outline"
+                  aria-pressed={item.choice === choice}
+                  disabled={readOnly || pending || item.choice === choice}
+                  onClick={() => save(() => setAwardChoice(item.card_id, choice))}
+                  className="aria-pressed:border-gold aria-pressed:bg-notice aria-pressed:font-semibold aria-pressed:opacity-100"
+                >
+                  {label}
+                </Button>
+              ))}
+            </div>
+          </li>
+        ))}
+      </ul>
+      <SaveMessage error={error} />
+      {!readOnly && questions.some((item) => !item.choice) && (
+        <p className="text-sm">
+          모두 고르면 시상을 확정할 수 있습니다. 과목별 시상에는 영향이 없습니다.
+        </p>
       )}
     </div>
   );

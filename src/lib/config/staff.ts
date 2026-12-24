@@ -23,7 +23,7 @@ export function nameWithRole(name: string, role: StaffRole | null): string {
 
 /**
  * 일마다 할 수 있는 역할. 화면의 버튼과 서버에서 함께 쓴다.
- * 실제로 막는 것은 DB(20261224010000_role_permissions.sql, 20261225000000_writing_tests.sql)이므로 바꿀 때 함께 고친다.
+ * 실제로 막는 것은 DB(20261224010000부터의 migration)이므로 바꿀 때 함께 고친다.
  */
 const PERMISSIONS = {
   /** 직원 승인, 역할 변경, 허용 이메일 */
@@ -36,7 +36,7 @@ const PERMISSIONS = {
   classes: ["admin", "desk"],
   /** 학생 정보, 연락처, 반 배정 */
   students: ["admin", "desk"],
-  /** 시험 만들기, 점수, 평가, 코멘트, 시상, 성적 가져오기 */
+  /** 성적표 생성과 삭제, 점수, 평가, 코멘트, 시상, 성적 가져오기 */
   grades: ["admin", "teacher", "assistant"],
   /** 문장 은행과 시험지 만들기 */
   papers: ["admin", "teacher", "assistant"],

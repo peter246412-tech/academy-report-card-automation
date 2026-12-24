@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { RATINGS, SUBJECT_LABELS, type Subject } from "@/lib/config/report";
 import { gradeLabel, SCHOOL_GRADES } from "@/lib/config/school";
 import type { AverageRow, CellField, ReportCardRow } from "@/lib/report-cards";
-import { isNotApplicable, missingSubjects } from "@/lib/report-cards";
+import { SaveMessage, useSave } from "@/components/app/form";
+import { setCardTarget } from "../../actions";
 import { cn } from "@/lib/utils";
 import { CellGrid, type GridColumn } from "./cell-grid";
 import { CommentList } from "./comment-list";
@@ -64,11 +65,7 @@ export function ClassWorkspace({
   const router = useRouter();
   const cells = useCells(cards);
   const [tab, setTab] = useState<Tab>("scores");
-  // 점수를 넣는 순간 줄이 사라지지 않도록, 필터를 켠 때의 미입력 학생을 기억한다.
-  const [onlyMissing, setOnlyMissing] = useState<string[] | null>(null);
-
-  const missing = cards.filter((card) => missingSubjects(card, subjects).length > 0);
-  const visible = onlyMissing ? cards.filter((card) => onlyMissing.includes(card.id)) : cards;
+  const target = useSave();
   const tabs: Tab[] =
     kind === "regular" ? ["scores", "comments", "details"] : ["scores", "comments"];
 
@@ -99,16 +96,14 @@ export function ClassWorkspace({
       label: SUBJECT_LABELS[subject],
       className: "w-full min-w-15",
       footer: average(subject),
-      required: true,
       readOnly: !canEdit,
-      notApplicable: (card) => isNotApplicable(card, subject),
     })),
     ...(kind === "regular"
       ? (["rating_vocabulary", "rating_homework", "rating_participation"] as const).map(
           (field): GridColumn => ({
             field,
             label: fieldLabel(field),
-            className: "w-38",
+            className: "w-[9.3125rem]",
             options: RATING_OPTIONS,
             readOnly: !canEdit,
           }),
@@ -173,18 +168,6 @@ export function ClassWorkspace({
             </button>
           ))}
         </div>
-        <label className="flex h-11 cursor-pointer items-center gap-2 text-sm md:h-10">
-          <input
-            type="checkbox"
-            checked={onlyMissing !== null}
-            onChange={(event) =>
-              setOnlyMissing(event.target.checked ? missing.map((card) => card.id) : null)
-            }
-            className="size-5 shrink-0 accent-primary"
-          />
-          미입력만 보기
-          <span className="font-medium tabular-nums">{missing.length}명</span>
-        </label>
         {canEdit && (
           <div className="ml-auto flex items-center gap-2">
             <p
@@ -218,10 +201,11 @@ export function ClassWorkspace({
         </p>
       )}
       <Issues issues={cells.issues} cards={cards} cells={cells} />
+      <SaveMessage error={target.error} />
 
       {tab === "comments" ? (
         <CommentList
-          cards={visible}
+          cards={cards.filter((card) => card.is_target)}
           subjects={subjects}
           cells={cells}
           readOnly={!canEdit}
@@ -231,12 +215,28 @@ export function ClassWorkspace({
       ) : (
         <CellGrid
           key={tab}
-          cards={visible}
+          cards={cards}
           columns={tab === "scores" ? scoreColumns : detailColumns}
           cells={cells}
           extra={
             kind === "grammar"
               ? { label: "정규반", render: (card) => card.class_name_snapshot }
+              : undefined
+          }
+          action={
+            tab === "scores" && kind === "regular" && canEdit
+              ? (card) => (
+                  <Button
+                    variant="outline"
+                    aria-pressed={!card.is_target}
+                    aria-label={`${card.student_name} 응시 안 함`}
+                    disabled={target.pending || cells.busy}
+                    onClick={() => target.save(() => setCardTarget(card.id, !card.is_target))}
+                    className="px-2 text-foreground aria-pressed:border-notice-border aria-pressed:bg-notice aria-pressed:font-semibold"
+                  >
+                    응시 안 함
+                  </Button>
+                )
               : undefined
           }
         />
@@ -245,8 +245,12 @@ export function ClassWorkspace({
         <p className="mt-4 text-sm">
           {canEdit &&
             "점수는 0~100, 결시는 X로 적어 주세요. 엑셀에서 복사한 칸도 붙여넣을 수 있어요. "}
-          평균에 0점은 넣고 결시와 빈칸은 뺍니다. Grammar는 문법반 평균이며, 문법반이 없는 학생은
-          ‘해당 없음’입니다.{kind === "regular" && " 문법반은 [학년 · 교재]에서 고칩니다."}
+          보지 않은 과목은 비워 두세요. 빈칸은 평균과 성적표에서 빠집니다. 평균에 0점은 넣고 결시는
+          뺍니다. Grammar는 문법반 평균입니다.
+          {kind === "regular" && " 문법반은 [학년 · 교재]에서 고칩니다."}
+          {kind === "regular" &&
+            canEdit &&
+            " 시험을 보지 않은 학생은 [응시 안 함]을 누르면 평균, 시상, 성적표에서 빠지고, 다시 누르면 돌아옵니다."}
         </p>
       )}
     </>

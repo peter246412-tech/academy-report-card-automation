@@ -1,7 +1,7 @@
 import type { ReportItem } from "@/lib/config/output";
-import { SUBJECT_LABELS, type Subject } from "@/lib/config/report";
+import { SUBJECT_LABELS, SUBJECTS, type Subject } from "@/lib/config/report";
 import { gradeLabel } from "@/lib/config/school";
-import { missingSubjects, type AverageRow, type ReportCardRow } from "@/lib/report-cards";
+import type { AverageRow, ReportCardRow } from "@/lib/report-cards";
 
 export type LabeledValue = { label: string; value: string };
 /** 성적표 한 장에 인쇄할 내용. 비어 있는 항목과 설정에서 끈 항목은 이미 빠져 있다. */
@@ -27,14 +27,14 @@ const BOOK_FIELDS = [
   ["Reading/Listening", "rl_book"],
 ] as const;
 
-/** 인쇄할 점수. 결시와 미입력은 null이고 0점은 0이다. */
+/** 인쇄할 점수. 결시와 빈칸은 null이고 0점은 0이다. */
 function printedScore(card: ReportCardRow, subject: Subject): number | null {
   const score = card.scores[subject];
   return !score || score === "X" ? null : Number(score);
 }
 
-const scoredSubjects = (card: ReportCardRow, subjects: readonly Subject[]) =>
-  subjects.filter((subject) => printedScore(card, subject) !== null);
+const scoredSubjects = (card: ReportCardRow) =>
+  SUBJECTS.filter((subject) => printedScore(card, subject) !== null);
 
 function filled(
   card: ReportCardRow,
@@ -48,11 +48,10 @@ function filled(
 
 export function buildReport(
   card: ReportCardRow,
-  subjects: readonly Subject[],
   averages: readonly AverageRow[],
   show: readonly ReportItem[],
 ): Report {
-  const scored = scoredSubjects(card, subjects);
+  const scored = scoredSubjects(card);
   const average = (subject: Subject) => {
     const classId = subject === "grammar" ? card.grammar_class_id : card.class_id;
     return (
@@ -83,13 +82,12 @@ export function buildReport(
 }
 
 /** 점수가 하나도 없으면 성적표를 만들 수 없다. 나머지 빠진 항목은 알리기만 한다. */
-export function canPrint(card: ReportCardRow, subjects: readonly Subject[]): boolean {
-  return scoredSubjects(card, subjects).length > 0;
+export function canPrint(card: ReportCardRow): boolean {
+  return scoredSubjects(card).length > 0;
 }
 
 const CHECKS = {
   empty: "점수가 하나도 없어 인쇄에서 빠지는 학생",
-  missing: "점수 미입력",
   comments: "코멘트가 빈 학생",
   ratings: "평가가 빈 학생",
   grade: "학년이 빈 학생",
@@ -100,7 +98,6 @@ export type PrintCheck = { key: keyof typeof CHECKS; label: string; students: st
 /** 인쇄 전 점검. 해당하는 학생이 있는 항목만 돌려준다. */
 export function printChecks(
   cards: readonly ReportCardRow[],
-  subjects: readonly Subject[],
   show: readonly ReportItem[],
 ): PrintCheck[] {
   const found = Object.fromEntries(
@@ -108,7 +105,7 @@ export function printChecks(
   ) as Record<PrintCheck["key"], string[]>;
   for (const card of cards) {
     const name = card.student_name;
-    if (!canPrint(card, subjects)) {
+    if (!canPrint(card)) {
       found.empty.push(name);
       continue;
     }
@@ -116,9 +113,8 @@ export function printChecks(
       if (labels.length > 0) found[key].push(`${name}(${labels.join(", ")})`);
     };
     const labels = (items: readonly Subject[]) => items.map((subject) => SUBJECT_LABELS[subject]);
-    add("missing", labels(missingSubjects(card, subjects)));
     if (show.includes("comments")) {
-      const blank = scoredSubjects(card, subjects).filter((item) => !card.comments[item]?.trim());
+      const blank = scoredSubjects(card).filter((item) => !card.comments[item]?.trim());
       add("comments", labels(blank));
     }
     if (show.includes("attitude")) {

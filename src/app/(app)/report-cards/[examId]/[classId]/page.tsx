@@ -1,15 +1,20 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { DeleteDialog } from "@/components/app/delete-dialog";
+import { MoreActions } from "@/components/app/more-actions";
 import { PageHeader } from "@/components/app/page-layout";
 import { ViewOnly } from "@/components/app/view-only";
 import { getPolishProvider } from "@/lib/ai";
 import { getRole } from "@/lib/auth/viewer";
 import { EXAM_KIND_LABELS, SUBJECTS } from "@/lib/config/report";
+import { STUDENT_STATUS_LABELS } from "@/lib/config/school";
 import { can } from "@/lib/config/staff";
-import { listAverages, listExamClasses, listReportCards } from "@/lib/data/reports";
+import { getExamClass, listAverages, listReportCards } from "@/lib/data/reports";
 import { listClasses, listStudents } from "@/lib/data/school";
+import { isBlankCard } from "@/lib/report-cards";
 import { termLabel } from "@/lib/terms";
-import { StudentsDialog, SubjectsDialog } from "./class-dialogs";
+import { deleteExamClass } from "../../actions";
+import { AddStudentDialog } from "./class-dialogs";
 import { loadExamClass } from "./load";
 import { ClassWorkspace } from "./workspace";
 
@@ -28,89 +33,77 @@ export default async function ClassScoresPage({
     (await searchParams).term,
     path,
   );
-  const canEdit = can(await getRole(), "grades");
-  const [examClasses, examCards, averages, students, classes] = await Promise.all([
-    listExamClasses(),
+  const canGrade = can(await getRole(), "grades");
+  const canEdit = canGrade && !locked;
+  const isRegular = item.kind === "regular";
+  const [row, examCards, averages, students, classes] = await Promise.all([
+    isRegular ? getExamClass(exam.id, item.id) : undefined,
     listReportCards({ exam_id: exam.id }),
     listAverages(exam.id),
     listStudents(),
     listClasses(),
   ]);
-  const started = new Map(
-    examClasses.filter((row) => row.exam_id === exam.id).map((row) => [row.class_id, row]),
-  );
-  const row = started.get(item.id);
-  const isRegular = item.kind === "regular";
   if (isRegular && !row) notFound();
 
-  const cards = examCards.filter(
-    (card) =>
-      card.is_target &&
-      (isRegular
-        ? card.class_id === item.id
-        : card.grammar_class_id === item.id &&
-          started.get(card.class_id)?.subjects.includes("grammar")),
+  // '응시 안 함'인 학생은 다시 넣을 수 있게 정규반 화면에만 남긴다.
+  const cards = examCards.filter((card) =>
+    isRegular ? card.class_id === item.id : card.is_target && card.grammar_class_id === item.id,
   );
-  const targets = new Set(
-    examCards.filter((card) => card.is_target).map((card) => card.student_id),
-  );
-  // 대상에서 뺀 학생은 원래 기록된 반에서만 다시 넣을 수 있다.
-  const recorded = new Map(examCards.map((card) => [card.student_id, card.class_id]));
-  const addable = students
-    .filter(
-      (student) => !targets.has(student.id) && (recorded.get(student.id) ?? item.id) === item.id,
-    )
-    .map((student) => ({
-      id: student.id,
-      name: student.name,
-      className: student.regular_class_name,
-      inClass:
-        recorded.has(student.id) ||
-        (student.regular_class_id === item.id && student.status === "enrolled"),
-    }))
-    .sort((a, b) => Number(b.inClass) - Number(a.inClass));
-  const waiting = students.filter(
-    (student) =>
-      student.status === "enrolled" &&
-      !recorded.has(student.id) &&
-      (isRegular ? student.regular_class_id : student.grammar_class_id) === item.id,
-  );
+  const absent = cards.filter((card) => !card.is_target).length;
+  const written = cards.filter((card) => !isBlankCard(card)).length;
+  const recorded = new Set(examCards.map((card) => card.student_id));
+  const name = row?.class_name_snapshot ?? `문법반 ${item.name}`;
+  const report = `${termLabel(term)} ${EXAM_KIND_LABELS[exam.kind]}`;
 
   return (
     <>
       <PageHeader
-        title={row?.class_name_snapshot ?? `문법반 ${item.name}`}
-        description={`${termLabel(term)} ${EXAM_KIND_LABELS[exam.kind]} · 학생 ${cards.length}명`}
+        title={name}
+        description={`${report} 성적표 · 학생 ${cards.length - absent}명${absent > 0 ? ` · 응시 안 함 ${absent}명` : ""}`}
         back={{ href: `/report-cards?exam=${exam.id}`, label: "성적표 작성" }}
         actions={
           row &&
-          canEdit &&
-          !locked && (
-            <>
-              <StudentsDialog examId={exam.id} classId={item.id} cards={cards} addable={addable} />
-              <SubjectsDialog
-                key={row.subjects.join()}
+          canEdit && (
+            <MoreActions>
+              <AddStudentDialog
                 examId={exam.id}
                 classId={item.id}
-                subjects={row.subjects}
+                className={name}
+                addable={students
+                  .filter((student) => !recorded.has(student.id))
+                  .map((student) => ({
+                    id: student.id,
+                    name: student.name,
+                    detail: [
+                      student.regular_class_name ?? "반 없음",
+                      student.status !== "enrolled" && STUDENT_STATUS_LABELS[student.status],
+                    ]
+                      .filter(Boolean)
+                      .join(" · "),
+                  }))}
               />
-            </>
+              <DeleteDialog
+                label="이 반 성적표 삭제"
+                size="lg"
+                title={`${name} 성적표를 삭제할까요?`}
+                onDelete={deleteExamClass.bind(null, exam.id, item.id)}
+                next={`/report-cards?term=${term.id}&exam=${exam.id}`}
+              >
+                {written > 0
+                  ? `${report} ${name} 성적표를 삭제하면 점수·코멘트 ${written}명분이 함께 삭제됩니다. 확정한 시상도 지워집니다. `
+                  : `${report} ${name} 성적표를 삭제합니다. 아직 입력한 점수나 코멘트는 없습니다. `}
+                반과 학생은 그대로 남습니다. 삭제한 점수는 되돌릴 수 없습니다.
+              </DeleteDialog>
+            </MoreActions>
           )
         }
       />
-      {!locked && !canEdit && <ViewOnly permission="grades" what="성적은" />}
-      {!locked && canEdit && waiting.length > 0 && (
-        <p className="mb-5 rounded-lg bg-notice px-3 py-2 text-sm text-notice-foreground">
-          {isRegular
-            ? `지금 이 반 재원생 중 ${waiting.map((student) => student.name).join(", ")} 학생은 표에 없습니다. 오른쪽 위 [응시 학생]에서 넣을 수 있습니다.`
-            : `${waiting.map((student) => student.name).join(", ")} 학생은 정규반에서 입력을 시작하면 여기에 나옵니다.`}
-        </p>
-      )}
+      {!locked && !canGrade && <ViewOnly permission="grades" what="성적은" />}
       <ClassWorkspace
         kind={item.kind}
         classId={item.id}
         cards={cards}
-        subjects={row ? SUBJECTS.filter((subject) => row.subjects.includes(subject)) : ["grammar"]}
+        subjects={isRegular ? [...SUBJECTS] : ["grammar"]}
         averages={averages}
         grammarClasses={classes
           .filter(
@@ -119,13 +112,13 @@ export default async function ClassScoresPage({
               (option.is_active || cards.some((card) => card.grammar_class_id === option.id)),
           )
           .map(({ id, name }) => ({ id, name }))}
-        canEdit={canEdit && !locked}
+        canEdit={canEdit}
         aiReady={getPolishProvider() !== null}
         links={
           isRegular
             ? [
                 { href: `${path}/awards?term=${term.id}`, label: "시상" },
-                { href: `${path}/print?term=${term.id}`, label: "성적표 인쇄" },
+                { href: `${path}/print?term=${term.id}`, label: "성적표 인쇄 · PDF" },
               ]
             : []
         }

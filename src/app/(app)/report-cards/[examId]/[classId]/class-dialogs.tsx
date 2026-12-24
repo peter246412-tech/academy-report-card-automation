@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type SubmitEvent } from "react";
+import { useState } from "react";
 import { SaveMessage, useSave } from "@/components/app/form";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,167 +12,84 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import type { Subject } from "@/lib/config/report";
-import type { ReportCardRow } from "@/lib/report-cards";
-import { addReportCard, removeReportCard, saveExamSubjects } from "../../actions";
-import { SubjectCheckboxes } from "../../subject-checkboxes";
+import { addReportCard } from "../../actions";
 
-export function SubjectsDialog({
+export type AddableStudent = { id: string; name: string; detail: string };
+
+/** 재원생은 저절로 들어가므로 휴원생처럼 명단에 없는 학생을 넣을 때만 쓴다. */
+export function AddStudentDialog({
   examId,
   classId,
-  subjects,
-}: {
-  examId: string;
-  classId: string;
-  subjects: Subject[];
-}) {
-  const [open, setOpen] = useState(false);
-  const [value, setValue] = useState(subjects);
-  const { pending, error, save } = useSave();
-
-  function onSubmit(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-    save(
-      () => saveExamSubjects(examId, classId, value, subjects),
-      () => setOpen(false),
-    );
-  }
-
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button variant="outline" size="lg">
-          평가 과목
-        </Button>
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>평가 과목</DialogTitle>
-          <DialogDescription>
-            뺀 과목은 평균과 시상에서 빠집니다. 입력한 점수는 지워지지 않아 다시 넣으면 그대로
-            나옵니다.
-          </DialogDescription>
-        </DialogHeader>
-        <form onSubmit={onSubmit} className="flex flex-col gap-4">
-          <SubjectCheckboxes value={value} onChange={setValue} />
-          <SaveMessage error={error} />
-          <div className="flex justify-end">
-            <Button type="submit" disabled={pending || value.length === 0}>
-              {pending ? "저장 중" : "저장하기"}
-            </Button>
-          </div>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-export type AddableStudent = {
-  id: string;
-  name: string;
-  className: string | null;
-  inClass: boolean;
-};
-
-export function StudentsDialog({
-  examId,
-  classId,
-  cards,
+  className,
   addable,
 }: {
   examId: string;
   classId: string;
-  cards: ReportCardRow[];
-  /** 이 시험에 아직 없는 학생. 지금 이 반 학생이 앞에 온다. */
+  className: string;
+  /** 이 성적표의 어느 반에도 없는 학생. */
   addable: AddableStudent[];
 }) {
   const [query, setQuery] = useState("");
-  const { pending, error, save } = useSave();
+  const { pending, error, notice, save } = useSave();
   const search = query.trim();
-  const found = addable.filter((student) =>
-    search ? student.name.includes(search) : student.inClass,
-  );
+  const found = addable.filter((student) => student.name.includes(search));
 
   return (
     <Dialog>
       <DialogTrigger asChild>
         <Button variant="outline" size="lg">
-          응시 학생
+          학생 직접 넣기
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>응시 학생</DialogTitle>
+          <DialogTitle>{className}에 학생 직접 넣기</DialogTitle>
           <DialogDescription>
-            뺀 학생은 평균과 시상에서 빠집니다. 입력한 내용은 남아 있어 다시 넣으면 그대로 나옵니다.
+            재원생은 저절로 들어갑니다. 시험을 본 뒤 휴원한 학생처럼 표에 없는 학생만 여기서 넣어
+            주세요.
           </DialogDescription>
         </DialogHeader>
-        <SaveMessage error={error} />
-        <section aria-label="넣을 학생">
-          <Input
-            aria-label="넣을 학생 이름 검색"
-            placeholder="넣을 학생 이름 검색"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-          <ul className="mt-2">
-            {found.slice(0, 20).map((student) => (
-              <Person key={student.id} name={student.name} detail={student.className ?? "미배정"}>
-                <Button
-                  variant="outline"
-                  aria-label={`${student.name} 넣기`}
-                  disabled={pending}
-                  onClick={() => save(() => addReportCard(examId, classId, student.id))}
-                >
-                  넣기
-                </Button>
-              </Person>
-            ))}
-            {found.length === 0 && (
-              <li className="py-3">
-                {search ? "찾는 학생이 없습니다." : "이 반 재원생은 모두 들어 있습니다."}
-              </li>
-            )}
-          </ul>
-        </section>
-        <section aria-label="들어 있는 학생" className="border-t pt-3">
-          <h3 className="font-medium">들어 있는 학생 {cards.length}명</h3>
-          <ul>
-            {cards.map((card) => (
-              <Person key={card.id} name={card.student_name}>
-                <Button
-                  variant="outline"
-                  aria-label={`${card.student_name} 빼기`}
-                  disabled={pending}
-                  onClick={() => save(() => removeReportCard(card.id))}
-                >
-                  빼기
-                </Button>
-              </Person>
-            ))}
-          </ul>
-        </section>
+        <SaveMessage error={error} notice={notice} />
+        <Input
+          aria-label="넣을 학생 이름 검색"
+          placeholder="넣을 학생 이름 검색"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+        <ul>
+          {found.slice(0, 20).map((student) => (
+            <li
+              key={student.id}
+              className="flex items-center justify-between gap-3 border-b border-border-soft py-1.5 last:border-0"
+            >
+              <span>
+                {student.name}
+                <span className="ml-2">{student.detail}</span>
+              </span>
+              <Button
+                variant="outline"
+                aria-label={`${student.name} 넣기`}
+                disabled={pending}
+                onClick={() =>
+                  save(
+                    () => addReportCard(examId, classId, student.id),
+                    () => `${student.name} 학생을 넣었습니다.`,
+                  )
+                }
+              >
+                넣기
+              </Button>
+            </li>
+          ))}
+          {found.length === 0 && (
+            <li className="py-3">
+              {addable.length === 0
+                ? "모든 학생이 이미 성적표에 들어 있습니다."
+                : "찾는 학생이 없습니다. 이미 성적표에 들어 있는 학생은 여기에 나오지 않습니다."}
+            </li>
+          )}
+        </ul>
       </DialogContent>
     </Dialog>
-  );
-}
-
-function Person({
-  name,
-  detail,
-  children,
-}: {
-  name: string;
-  detail?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <li className="flex items-center justify-between gap-3 border-b border-border-soft py-1.5 last:border-0">
-      <span>
-        {name}
-        {detail && <span className="ml-2">{detail}</span>}
-      </span>
-      {children}
-    </li>
   );
 }

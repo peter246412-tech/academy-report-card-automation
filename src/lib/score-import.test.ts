@@ -69,7 +69,7 @@ describe("parseScoreCsv", () => {
     ]);
   });
 
-  it("반 사이의 빈 줄을 건너뛰고 미입력은 null로 둔다", () => {
+  it("반 사이의 빈 줄을 건너뛰고 빈칸은 null로 둔다", () => {
     const { rows } = parse(student(), EMPTY, "", student({ 14: "default", 15: "3" }));
     expect(rows.map((r) => r.line)).toEqual([2, 5]);
     expect(rows[1]).toMatchObject({ grammarClassName: null, schoolGrade: 3, errors: [] });

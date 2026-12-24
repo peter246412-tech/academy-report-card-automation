@@ -15,12 +15,8 @@ export type GridColumn = {
   /** 있으면 고르는 칸이다. */
   options?: { value: string; label: string }[];
   footer?: ReactNode;
-  /** 비어 있으면 미입력으로 표시한다. */
-  required?: boolean;
   /** 고칠 권한이 없거나 잠긴 칸. */
   readOnly?: boolean;
-  /** 이 학생에게는 해당하지 않는 칸. 입력하지 않는다. */
-  notApplicable?: (card: ReportCardRow) => boolean;
 };
 
 const CONTROL =
@@ -28,7 +24,7 @@ const CONTROL =
 
 // 브라우저 기본 화살표는 자리를 많이 차지해 "Need Improvement"가 잘린다.
 const SELECT =
-  "appearance-none truncate bg-[url('/chevron.svg')] bg-[length:0.75rem] bg-[position:right_0.125rem_center] bg-no-repeat pr-3.5 pl-1.5";
+  "appearance-none truncate bg-[url('/chevron.svg')] bg-[length:0.75rem] bg-[position:right_0.125rem_center] bg-no-repeat pr-3.5 pl-1";
 
 /** 엑셀처럼 움직이는 입력 표. 방향키·Enter로 이동하고 엑셀에서 복사한 여러 칸을 붙여넣는다. */
 export function CellGrid({
@@ -36,12 +32,15 @@ export function CellGrid({
   columns,
   cells,
   extra,
+  action,
 }: {
   cards: ReportCardRow[];
   columns: GridColumn[];
   cells: Cells;
   /** 이름 옆에 보여줄 정보. */
   extra?: { label: string; render: (card: ReportCardRow) => ReactNode };
+  /** 줄 끝에 두는 버튼. */
+  action?: (card: ReportCardRow) => ReactNode;
 }) {
   const body = useRef<HTMLTableSectionElement>(null);
   const [pasteNotice, setPasteNotice] = useState<string | null>(null);
@@ -82,7 +81,7 @@ export function CellGrid({
                 : null;
     if (!step) return;
     event.preventDefault();
-    // '해당 없음'처럼 입력하지 않는 칸은 건너뛴다.
+    // 초점을 둘 수 없는 칸은 건너뛴다.
     let [row, col] = [at.row + step[0], at.col + step[1]];
     while (cards[row] && columns[col] && !focusCell(row, col)) {
       row += step[0];
@@ -105,8 +104,7 @@ export function CellGrid({
         line.split("\t").flatMap((value, j) => {
           const card = cards[at.row + i];
           const column = columns[at.col + j];
-          if (!card || !column) return [];
-          if (column.readOnly || column.notApplicable?.(card)) return [];
+          if (!card?.is_target || !column || column.readOnly) return [];
           if (!column.options) return [{ card, field: column.field, text: value.trim() }];
           const option = column.options.find(
             (item) =>
@@ -141,7 +139,7 @@ export function CellGrid({
           "칸을 누르면 마지막으로 고친 사람과 시각이 여기에 나옵니다."
         )}
       </p>
-      <DataTable onKeyDown={onKeyDown} onPaste={onPaste}>
+      <DataTable dense onKeyDown={onKeyDown} onPaste={onPaste}>
         <thead>
           <tr>
             <Th className="sticky left-0 z-10 bg-card">이름</Th>
@@ -151,12 +149,26 @@ export function CellGrid({
                 {column.label.replace("·", "·\n").replace("(", "\n(")}
               </Th>
             ))}
+            {action && (
+              <Th>
+                <span className="sr-only">응시</span>
+              </Th>
+            )}
           </tr>
         </thead>
         <tbody ref={body}>
           {cards.map((card, row) => (
-            <tr key={card.id} onFocus={() => setFocusedId(card.id)}>
-              <Td className="sticky left-0 z-10 bg-card pr-3 font-medium">
+            <tr
+              key={card.id}
+              onFocus={() => setFocusedId(card.id)}
+              className={cn(!card.is_target && "bg-muted text-muted-foreground")}
+            >
+              <Td
+                className={cn(
+                  "sticky left-0 z-10 pr-3 font-medium",
+                  card.is_target ? "bg-card" : "bg-muted",
+                )}
+              >
                 {card.student_name}
                 {card.student_status !== "enrolled" && (
                   <span className="block">
@@ -166,26 +178,19 @@ export function CellGrid({
               </Td>
               {extra && <Td>{extra.render(card)}</Td>}
               {columns.map((column, col) => {
-                if (column.notApplicable?.(card)) {
-                  return (
-                    <Td key={column.field} className="px-1 text-center">
-                      해당 없음
-                    </Td>
-                  );
-                }
                 const text = cells.text(card, column.field);
                 const issue = cells.issue(card, column.field);
-                const missing = !text.trim() && column.required;
+                const readOnly = column.readOnly || !card.is_target;
                 const props = {
-                  "aria-label": `${card.student_name} ${column.label}${missing ? " 미입력" : ""}`,
+                  "aria-label": `${card.student_name} ${column.label}`,
                   "aria-invalid": issue ? true : undefined,
                   "data-row": row,
                   "data-col": col,
                   value: text,
                   className: cn(
                     CONTROL,
-                    column.readOnly && "bg-muted",
-                    missing && "border-notice-border bg-notice",
+                    readOnly && "bg-muted",
+                    !card.is_target && "text-muted-foreground disabled:text-muted-foreground",
                     issue &&
                       "border-notice-foreground bg-notice font-medium text-notice-foreground",
                   ),
@@ -199,7 +204,7 @@ export function CellGrid({
                         <select
                           {...props}
                           className={cn(props.className, SELECT)}
-                          disabled={column.readOnly}
+                          disabled={readOnly}
                           onChange={(event) => change(event.target.value)}
                         >
                           {column.options.map((option) => (
@@ -211,7 +216,7 @@ export function CellGrid({
                       ) : (
                         <input
                           {...props}
-                          readOnly={column.readOnly}
+                          readOnly={readOnly}
                           autoComplete="off"
                           spellCheck={false}
                           maxLength={100}
@@ -227,11 +232,12 @@ export function CellGrid({
                   </Td>
                 );
               })}
+              {action && <Td className="pr-0 pl-1 text-right">{action(card)}</Td>}
             </tr>
           ))}
           {cards.length === 0 && (
-            <EmptyRow colSpan={columns.length + (extra ? 2 : 1)}>
-              보여줄 학생이 없습니다. [미입력만 보기]가 켜져 있으면 꺼 보세요.
+            <EmptyRow colSpan={columns.length + (extra ? 2 : 1) + (action ? 1 : 0)}>
+              아직 학생이 없습니다. 학생관리에서 이 반에 학생을 배정하면 저절로 들어옵니다.
             </EmptyRow>
           )}
         </tbody>
@@ -250,6 +256,7 @@ export function CellGrid({
                   {column.footer}
                 </Td>
               ))}
+              {action && <Td className="border-border" />}
             </tr>
           </tfoot>
         )}

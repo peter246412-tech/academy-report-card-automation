@@ -5,7 +5,7 @@ import { ConfirmDialog } from "@/components/app/confirm-dialog";
 import { SaveMessage } from "@/components/app/form";
 import { Button } from "@/components/ui/button";
 import { SUBJECT_LABELS, type Subject } from "@/lib/config/report";
-import { isNotApplicable, type ReportCardRow } from "@/lib/report-cards";
+import type { ReportCardRow } from "@/lib/report-cards";
 import { cn } from "@/lib/utils";
 import { polishCard, restoreComment } from "../../actions";
 import type { Cells } from "./use-cells";
@@ -139,18 +139,16 @@ export function CommentList({
               )}
             </div>
             <div className="grid gap-x-6 gap-y-4 lg:grid-cols-2">
-              {subjects
-                .filter((subject) => !isNotApplicable(card, subject) || card.comments[subject])
-                .map((subject) => (
-                  <CommentField
-                    key={subject}
-                    card={card}
-                    subject={subject}
-                    cells={cells}
-                    readOnly={readOnly}
-                    busy={cells.busy || progress !== null}
-                  />
-                ))}
+              {subjects.map((subject) => (
+                <CommentField
+                  key={subject}
+                  card={card}
+                  subject={subject}
+                  cells={cells}
+                  readOnly={readOnly}
+                  busy={cells.busy || progress !== null}
+                />
+              ))}
             </div>
           </li>
         ))}
@@ -182,13 +180,7 @@ function CommentField({
         <span className="font-medium">
           {SUBJECT_LABELS[subject]}
           <span className="ml-2 font-normal tabular-nums">
-            {isNotApplicable(card, subject)
-              ? "해당 없음"
-              : score === "X"
-                ? "결시"
-                : score
-                  ? `${score}점`
-                  : "점수 미입력"}
+            {score === "X" ? "결시" : score ? `${score}점` : "점수 없음"}
           </span>
         </span>
         <textarea

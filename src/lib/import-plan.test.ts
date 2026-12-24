@@ -8,7 +8,10 @@ const row = (
   line: number,
   name: string,
   className: string,
-  { scores = {}, ...extra }: Partial<ScoreImportRow> & { scores?: Partial<Record<Subject, string>> } = {},
+  {
+    scores = {},
+    ...extra
+  }: Partial<ScoreImportRow> & { scores?: Partial<Record<Subject, string>> } = {},
 ): ScoreImportRow => ({
   line,
   name,
@@ -51,7 +54,6 @@ const plan = (input: Partial<Parameters<typeof planImport>[0]>) =>
       { id: "l3", name: "Inter" },
     ],
     cards: [],
-    examClasses: [],
     ...input,
   });
 
@@ -75,7 +77,7 @@ describe("학생 연결", () => {
 
   it("동명이인이거나 반이 다르면 고르게 하고, 고른 대로 처리한다", () => {
     const input = {
-      rows: [row(2, "가", "Beginner1"), row(3, "나", "Beginner1")],
+      rows: [row(2, "가", "Beginner1"), row(3, "나", "Beginner1", { grammarClassName: "새문법" })],
       students: [
         student("s1", "가", "Beginner1"),
         student("s2", "가", "Beginner1"),
@@ -93,52 +95,46 @@ describe("학생 연결", () => {
       ["new", null],
     ]);
     // 건너뛴 줄 때문에 반을 만들지 않는다.
-    expect(plan({ ...input, choices: { 2: "skip", 3: "skip" } }).examClasses).toEqual([]);
+    expect(plan({ ...input, choices: { 2: "skip", 3: "skip" } }).newClasses).toEqual([]);
   });
 
   it("두 줄이 같은 학생이 되면 막고, 학생ID 없이 이름과 반이 같은 줄은 고르게 한다", () => {
     const twice = plan({
-      rows: [row(2, "가", "Beginner1", { legacyId: null }), row(3, "가", "Beginner1", { legacyId: null })],
+      rows: [
+        row(2, "가", "Beginner1", { legacyId: null }),
+        row(3, "가", "Beginner1", { legacyId: null }),
+      ],
       students: [student("s1", "가", "Beginner1")],
       choices: { 3: "s1" },
     });
     expect(twice.rows[1].errors).toEqual(["2번째 줄과 같은 학생입니다"]);
     const fresh = plan({
-      rows: [row(2, "라", "Beginner1", { legacyId: null }), row(3, "라", "Beginner1", { legacyId: null })],
+      rows: [
+        row(2, "라", "Beginner1", { legacyId: null }),
+        row(3, "라", "Beginner1", { legacyId: null }),
+      ],
     });
     expect(fresh.rows.map((item) => item.status)).toEqual(["new", "choose"]);
   });
 });
 
-describe("반과 평가 과목", () => {
-  it("없는 반은 레벨을 찾아 한 번만 만들고, 예전 반 이름을 바꾼다", () => {
-    const { newClasses, examClasses, rows } = plan({
-      rows: [
-        row(2, "가", "Pre-Inter4", { scores: { writing: "0", listening: "X" }, grammarClassName: "b" }),
-        row(3, "나", "Inter 2", { scores: { reading: "80" }, grammarClassName: "a" }),
-        row(4, "다", "Beginner1", { scores: { writing: "80" } }),
-        row(5, "라", "모르는반"),
-      ],
-    });
-    expect(newClasses).toEqual([
-      { kind: "regular", name: "Inter2", levelId: "l3", days: "월수", timeSlot: "3:30-5:00" },
-      { kind: "grammar", name: "b", levelId: null, days: null, timeSlot: null },
-    ]);
-    expect(examClasses).toEqual([
-      { className: "Inter2", subjects: ["writing", "reading", "listening"] },
-      { className: "Beginner1", subjects: ["writing"] },
-    ]);
-    expect(rows[3]).toMatchObject({ status: "error" });
+it("없는 반은 레벨을 찾아 한 번만 만들고, 예전 반 이름을 바꾼다", () => {
+  const { newClasses, rows } = plan({
+    rows: [
+      row(2, "가", "Pre-Inter4", {
+        scores: { writing: "0", listening: "X" },
+        grammarClassName: "b",
+      }),
+      row(3, "나", "Inter 2", { scores: { reading: "80" }, grammarClassName: "a" }),
+      row(4, "다", "Beginner1", { scores: { writing: "80" } }),
+      row(5, "라", "모르는반"),
+    ],
   });
-
-  it("이미 시작한 반의 평가 과목은 바꾸지 않는다", () => {
-    expect(
-      plan({
-        rows: [row(2, "가", "Beginner1", { scores: { writing: "80" } })],
-        examClasses: [{ class_id: "c1" }],
-      }).examClasses,
-    ).toEqual([]);
-  });
+  expect(newClasses).toEqual([
+    { kind: "regular", name: "Inter2", levelId: "l3", days: "월수", timeSlot: "3:30-5:00" },
+    { kind: "grammar", name: "b", levelId: null, days: null, timeSlot: null },
+  ]);
+  expect(rows[3]).toMatchObject({ status: "error" });
 });
 
 it("문법반 없이 Grammar 점수만 있으면 알려준다", () => {
@@ -158,17 +154,21 @@ it("이미 입력된 값과 다른 칸을 센다. 빈칸과 같은 값은 세지
     class_id: "c1",
     scores: { writing: "80", grammar: "X" },
     comments: {},
+    is_target: true,
     vocab_book: "책",
   } as unknown as ReportCardRow;
-  const { rows } = plan({
-    rows: [
-      row(2, "가", "Beginner1", {
-        scores: { writing: "90", grammar: "X", reading: "70" },
-        books: { vocab: "다른 책", wg: null, rl: null },
-      }),
-    ],
-    students: [student("s1", "가", "Beginner1", "WP-2")],
-    cards: [card],
-  });
-  expect(rows[0].differs).toBe(2);
+  const differs = (item: ReportCardRow) =>
+    plan({
+      rows: [
+        row(2, "가", "Beginner1", {
+          scores: { writing: "90", grammar: "X", reading: "70" },
+          books: { vocab: "다른 책", wg: null, rl: null },
+        }),
+      ],
+      students: [student("s1", "가", "Beginner1", "WP-2")],
+      cards: [item],
+    }).rows[0].differs;
+  expect(differs(card)).toBe(2);
+  // 저절로 들어간 교재만 있는 빈 성적표는 파일의 값으로 채운다.
+  expect(differs({ ...card, scores: {} })).toBe(0);
 });

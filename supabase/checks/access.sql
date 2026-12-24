@@ -165,8 +165,18 @@ begin
       if sqlerrm <> 'admin_only' then raise; end if;
   end;
   select public.save_exam(null, open_term, 'midterm', '가상', '', '2099-04-01', null) into exam;
-  perform public.start_exam_class(exam, regular, array['writing']);
-  select id into card from public.report_cards where exam_id = exam;
+  -- 성적표를 만들면 재원생이 저절로 들어간다.
+  select r.id into card from public.report_cards r where r.exam_id = exam and r.student_id = student;
+  if card is null then
+    raise exception '성적표에 재원생이 들어가지 않았습니다';
+  end if;
+  begin
+    perform public.delete_student(student);
+    raise exception '선생님 계정이 학생을 지울 수 있습니다';
+  exception
+    when raise_exception then
+      if sqlerrm <> 'role_not_allowed' then raise; end if;
+  end;
 
   -- 조교: 선생님과 같다. 점수, 코멘트, 시상은 되고 학생과 반은 고치지 못한다.
   perform set_config('request.jwt.claims', json_build_object('sub', assistant)::text, true);
@@ -212,6 +222,13 @@ begin
   begin
     perform public.delete_writing_test(writing);
     raise exception '잠긴 분기의 시험지를 지울 수 있습니다';
+  exception
+    when raise_exception then
+      if sqlerrm <> 'term_locked' then raise; end if;
+  end;
+  begin
+    perform public.delete_exam(exam);
+    raise exception '잠긴 분기의 성적표를 지울 수 있습니다';
   exception
     when raise_exception then
       if sqlerrm <> 'term_locked' then raise; end if;

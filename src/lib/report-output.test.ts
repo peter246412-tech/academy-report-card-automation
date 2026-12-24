@@ -3,7 +3,6 @@ import { REPORT_ITEM_KEYS } from "@/lib/config/output";
 import type { AverageRow, ReportCardRow } from "./report-cards";
 import { buildReport, printChecks, reportFileName } from "./report-output";
 
-const SUBJECTS = ["writing", "grammar", "reading"] as const;
 const card = (values: Partial<ReportCardRow>) =>
   ({
     id: "card",
@@ -34,13 +33,12 @@ describe("buildReport", () => {
     average("grammar", "regular", 1),
   ];
 
-  it("0점은 넣고 결시·미입력·평가하지 않은 과목은 코멘트까지 뺀다", () => {
+  it("0점은 넣고 결시와 빈칸인 과목은 코멘트까지 뺀다", () => {
     const report = buildReport(
       card({
-        scores: { writing: "0", grammar: "X", listening: "90" },
-        comments: { writing: "잘함", grammar: "결시", reading: "점수 없음", listening: "제외" },
+        scores: { writing: "0", grammar: "X" },
+        comments: { writing: "잘함", grammar: "결시", reading: "점수 없음" },
       }),
-      SUBJECTS,
       averages,
       REPORT_ITEM_KEYS,
     );
@@ -51,7 +49,6 @@ describe("buildReport", () => {
   it("Grammar는 문법반 평균, 나머지는 정규반 평균을 쓰고 평균이 없으면 비운다", () => {
     const report = buildReport(
       card({ scores: { writing: "80", grammar: "70", reading: "60" } }),
-      SUBJECTS,
       averages,
       REPORT_ITEM_KEYS,
     );
@@ -65,25 +62,23 @@ describe("buildReport", () => {
       rating_homework: null,
       wg_book: "가상 쓰기",
     });
-    const report = buildReport(filled, SUBJECTS, averages, REPORT_ITEM_KEYS);
+    const report = buildReport(filled, averages, REPORT_ITEM_KEYS);
     expect(report.attitude.map((row) => row.label)).toEqual(["Vocabulary", "Participation"]);
     expect(report.textbooks).toEqual([{ label: "Writing/Grammar", value: "가상 쓰기" }]);
 
-    expect(buildReport(filled, SUBJECTS, averages, ["chart"])).toMatchObject({
+    expect(buildReport(filled, averages, ["chart"])).toMatchObject({
       chart: [{ average: null }],
       attitude: [],
       textbooks: [],
       comments: [],
     });
-    expect(buildReport(filled, SUBJECTS, averages, []).chart).toEqual([]);
+    expect(buildReport(filled, averages, []).chart).toEqual([]);
   });
 });
 
 describe("printChecks", () => {
   const find = (cards: ReportCardRow[], show = REPORT_ITEM_KEYS) =>
-    Object.fromEntries(
-      printChecks(cards, SUBJECTS, show).map((check) => [check.key, check.students]),
-    );
+    Object.fromEntries(printChecks(cards, show).map((check) => [check.key, check.students]));
   const complete = card({
     scores: { writing: "80", grammar: "X", reading: "0" },
     comments: { writing: "가", reading: "나" },
@@ -98,7 +93,7 @@ describe("printChecks", () => {
     expect(find([absent, card({})])).toEqual({ empty: ["가상학생", "가상학생"] });
   });
 
-  it("미입력 과목, 빈 코멘트, 빈 평가와 학년을 알려준다", () => {
+  it("빈 코멘트, 빈 평가와 학년을 알려주고 빈칸인 과목은 묻지 않는다", () => {
     const partial = card({
       scores: { writing: "80" },
       comments: { writing: "  " },
@@ -107,19 +102,12 @@ describe("printChecks", () => {
       student_status: "withdrawn",
     });
     expect(find([partial])).toEqual({
-      missing: ["가상학생(Grammar, Reading)"],
       comments: ["가상학생(Writing(Alpha))"],
       ratings: ["가상학생(Homework)"],
       grade: ["가상학생"],
       withdrawn: ["가상학생"],
     });
     expect(find([partial], ["chart"])).not.toHaveProperty("comments");
-  });
-
-  it("문법반이 없는 학생의 Grammar는 묻지 않는다", () => {
-    expect(
-      find([{ ...complete, grammar_class_id: null, scores: { writing: "80", reading: "0" } }]),
-    ).toEqual({});
   });
 });
 

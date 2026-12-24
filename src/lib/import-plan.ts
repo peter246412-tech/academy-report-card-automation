@@ -1,7 +1,7 @@
 import { classNameKey, type ClassRow } from "@/lib/classes";
-import { SUBJECTS, type Subject } from "@/lib/config/report";
+import { SUBJECTS } from "@/lib/config/report";
 import type { ClassKind } from "@/lib/config/school";
-import { cellValue, type CellField, type ExamClassRow, type ReportCardRow } from "@/lib/report-cards";
+import { cellValue, isBlankCard, type CellField, type ReportCardRow } from "@/lib/report-cards";
 import type { ScoreImportRow } from "@/lib/score-import";
 import { cleanText } from "@/lib/validation";
 
@@ -41,8 +41,6 @@ export type NewClass = {
 export type ImportPlan = {
   rows: PlannedRow[];
   newClasses: NewClass[];
-  /** 이 시험에서 처음 시작하는 반과, CSV에 점수가 있는 평가 과목. */
-  examClasses: { className: string; subjects: Subject[] }[];
 };
 
 /** 예전 시트에서 이름이 바뀐 반. */
@@ -72,16 +70,14 @@ export function planImport({
   classes,
   levels,
   cards,
-  examClasses,
   choices = {},
 }: {
   rows: readonly ScoreImportRow[];
   students: readonly ImportStudent[];
   classes: readonly Pick<ClassRow, "id" | "kind" | "name" | "is_active">[];
   levels: readonly { id: string; name: string }[];
-  /** 고른 시험에 이미 있는 성적표. */
+  /** 고른 중간·기말에 이미 있는 성적표. */
   cards: readonly ReportCardRow[];
-  examClasses: readonly Pick<ExamClassRow, "class_id">[];
   /** CSV 줄 번호별 선택. */
   choices?: Record<number, ImportChoice>;
 }): ImportPlan {
@@ -159,20 +155,29 @@ export function planImport({
 
     const card = studentId ? cardByStudent.get(studentId) : undefined;
     if (card && card.class_id !== regular?.id) {
-      warnings.push(`이 시험에 이미 ${card.class_name_snapshot} 반으로 기록되어 있어 반은 그대로 둡니다`);
-    }
-    const grammarScore = row.subjects.grammar.score;
-    if (grammarScore !== null && grammarScore !== "X" && !row.grammarClassName && !card?.grammar_class_id) {
       warnings.push(
-        "Grammar 점수가 있지만 문법반이 없어 ‘해당 없음’이 됩니다. 저장한 뒤 ‘학년 · 교재’에서 문법반을 골라 주세요",
+        `이 성적표에 이미 ${card.class_name_snapshot} 반으로 기록되어 있어 반은 그대로 둡니다`,
       );
     }
-    const differs = card
-      ? importedCells(row).filter(([field, value]) => {
-          const current = cellValue(card, field);
-          return current !== "" && current !== value;
-        }).length
-      : 0;
+    const grammarScore = row.subjects.grammar.score;
+    if (
+      grammarScore !== null &&
+      grammarScore !== "X" &&
+      !row.grammarClassName &&
+      !card?.grammar_class_id
+    ) {
+      warnings.push(
+        "Grammar 점수가 있지만 문법반이 없어 Grammar 반 평균이 나오지 않습니다. 저장한 뒤 ‘학년 · 교재’에서 문법반을 골라 주세요",
+      );
+    }
+    // 아직 아무것도 입력하지 않은 성적표에 저절로 들어간 교재와 학년은 파일의 값으로 바꾼다.
+    const differs =
+      card && !isBlankCard(card)
+        ? importedCells(row).filter(([field, value]) => {
+            const current = cellValue(card, field);
+            return current !== "" && current !== value;
+          }).length
+        : 0;
 
     if (errors.length > 0 && status !== "skip") status = "error";
     if (status !== "error" && status !== "skip") {
@@ -207,29 +212,5 @@ export function planImport({
     if (!newClasses.has(key)) newClasses.set(key, { kind, name, levelId, days, timeSlot });
   }
 
-  const started = new Set(examClasses.map((item) => item.class_id));
-  const subjectsByClass = new Map<string, { className: string; subjects: Set<Subject> }>();
-  for (const item of planned) {
-    if (item.status === "error" || item.status === "skip") continue;
-    const existing = activeClass("regular", item.className);
-    if (existing && started.has(existing.id)) continue;
-    const key = classNameKey(item.className);
-    const entry = subjectsByClass.get(key) ?? {
-      className: existing?.name ?? item.className,
-      subjects: new Set<Subject>(),
-    };
-    for (const subject of SUBJECTS) {
-      if (item.row.subjects[subject].score !== null) entry.subjects.add(subject);
-    }
-    subjectsByClass.set(key, entry);
-  }
-
-  return {
-    rows: planned,
-    newClasses: [...newClasses.values()],
-    examClasses: [...subjectsByClass.values()].map(({ className, subjects }) => ({
-      className,
-      subjects: SUBJECTS.filter((subject) => subjects.size === 0 || subjects.has(subject)),
-    })),
-  };
+  return { rows: planned, newClasses: [...newClasses.values()] };
 }

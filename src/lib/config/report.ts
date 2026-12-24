@@ -13,7 +13,10 @@ export type Rating = (typeof RATINGS)[number];
 
 export const EXAM_KINDS = ["midterm", "final"] as const;
 export type ExamKind = (typeof EXAM_KINDS)[number];
-export const EXAM_KIND_LABELS: Record<ExamKind, string> = { midterm: "중간", final: "기말" };
+export const EXAM_KIND_LABELS: Record<ExamKind, string> = {
+  midterm: "중간고사",
+  final: "기말고사",
+};
 
 export const AWARD_CRITERIA = ["total", "average", ...SUBJECTS] as const;
 export type AwardCriteria = (typeof AWARD_CRITERIA)[number];
