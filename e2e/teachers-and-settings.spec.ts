@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 const visit = (page: Page, path: string) => page.goto(path, { waitUntil: "networkidle" });
 
 async function addTeacher(page: Page, name: string) {
-  await page.getByRole("button", { name: "선생님 추가" }).click();
+  await page.getByRole("button", { name: "담당 추가" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("이름").fill(name);
   await dialog.getByRole("button", { name: "추가하기" }).click();
@@ -19,13 +19,13 @@ async function addClass(page: Page, name: string) {
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
 }
 
-test("이름만 등록한 선생님에게 반을 맡기면 이력이 남는다", async ({ page }) => {
+test("이름만 등록한 사람에게 반을 맡기면 이력이 남는다", async ({ page }) => {
   await addClass(page, "담당시험반");
   await visit(page, "/classes");
   await addTeacher(page, "이름만");
 
   await page.getByRole("button", { name: /^담당 미정/ }).click();
-  await page.getByLabel("담당시험반 담당 선생님").selectOption({ label: "이름만" });
+  await page.getByLabel("담당시험반 담당").selectOption({ label: "이름만" });
   // 담당이 정해지면 미정 목록에서 빠진다.
   await expect(page.getByRole("link", { name: "담당시험반" })).toBeHidden();
 
@@ -39,7 +39,7 @@ test("이름만 등록한 선생님에게 반을 맡기면 이력이 남는다",
       .getByRole("row", { name: /담당 미정 이름만 미리보기/ }),
   ).toBeVisible();
 
-  // 상세 화면에서 돌아와도 고른 선생님이 유지된다.
+  // 상세 화면에서 돌아와도 고른 담당이 유지된다.
   await page.goBack();
   await expect(page.getByRole("button", { name: "이름만 1" })).toHaveAttribute(
     "aria-pressed",
@@ -47,10 +47,10 @@ test("이름만 등록한 선생님에게 반을 맡기면 이력이 남는다",
   );
 });
 
-test("맡은 반이 있는 선생님은 목록에서 뺄 수 없다", async ({ page }) => {
+test("맡은 반이 있는 담당은 목록에서 뺄 수 없다", async ({ page }) => {
   await visit(page, "/classes");
   await page.getByRole("button", { name: /^가상두리/ }).click();
-  await page.getByRole("button", { name: "선생님 정보 수정" }).click();
+  await page.getByRole("button", { name: "담당 정보 수정" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "목록에서 빼기" }).click();
   await expect(dialog).toContainText("더 이상 나오지 않습니다");
@@ -58,11 +58,11 @@ test("맡은 반이 있는 선생님은 목록에서 뺄 수 없다", async ({ p
   await expect(dialog.getByRole("alert")).toContainText("담당하는 반이 남아 있습니다");
 });
 
-test("맡은 반이 없는 선생님은 목록에서 뺄 수 있다", async ({ page }) => {
+test("맡은 반이 없는 담당은 목록에서 뺄 수 있다", async ({ page }) => {
   await visit(page, "/classes");
   await addTeacher(page, "그만둔선생");
   await page.getByRole("button", { name: "그만둔선생 0" }).click();
-  await page.getByRole("button", { name: "선생님 정보 수정" }).click();
+  await page.getByRole("button", { name: "담당 정보 수정" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "목록에서 빼기" }).click();
   await page
     .getByRole("dialog", { name: /목록에서 뺄까요/ })

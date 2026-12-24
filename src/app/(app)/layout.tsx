@@ -4,6 +4,7 @@ import { Sidebar } from "@/components/app/sidebar";
 import { TermBar } from "@/components/app/term-bar";
 import { getViewer } from "@/lib/auth/viewer";
 import { can } from "@/lib/config/staff";
+import { listStaffRequests } from "@/lib/data/settings";
 import { listTerms } from "@/lib/data/terms";
 import { formatLongDate, todayInSeoul } from "@/lib/dates";
 
@@ -13,7 +14,10 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   if (viewer.kind === "anonymous") redirect("/login");
   if (viewer.kind === "unapproved") redirect("/not-approved");
 
-  const terms = await listTerms();
+  const [terms, requests] = await Promise.all([
+    listTerms(),
+    can(viewer.role, "staff") ? listStaffRequests() : [],
+  ]);
 
   return (
     <div className="min-h-dvh md:flex">
@@ -23,7 +27,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       >
         본문으로 건너뛰기
       </a>
-      <Sidebar name={viewer.name} role={viewer.role} />
+      <Sidebar name={viewer.name} role={viewer.role} waiting={requests.length} />
       <main
         id="main"
         tabIndex={-1}

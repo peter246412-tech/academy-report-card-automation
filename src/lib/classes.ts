@@ -1,4 +1,5 @@
 import type { ClassKind } from "@/lib/config/school";
+import type { StaffRole } from "@/lib/config/staff";
 
 export type ClassRow = {
   id: string;
@@ -13,6 +14,8 @@ export type ClassRow = {
   time_slot: string | null;
   teacher_id: string | null;
   teacher_name: string | null;
+  /** 직원 계정이 없으면 null. */
+  teacher_role: StaffRole | null;
   default_vocab_book: string | null;
   default_wg_book: string | null;
   default_rl_book: string | null;

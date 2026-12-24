@@ -11,10 +11,15 @@ export const STAFF_ROLE_LABELS: Record<StaffRole, string> = {
 /** 역할을 고를 때 보여주는 설명. */
 export const STAFF_ROLE_DESCRIPTIONS: Record<StaffRole, string> = {
   admin: "모든 일을 할 수 있고, 직원 승인과 분기 잠금을 맡습니다.",
-  teacher: "성적, 코멘트, 시상을 맡습니다.",
-  desk: "학생 정보, 연락처, 반 배정을 맡습니다.",
-  assistant: "성적 점수를 입력합니다.",
+  teacher: "성적, 코멘트, 시상을 맡고 반을 담당합니다.",
+  desk: "학생 정보, 연락처, 반 배정, 반 만들기를 맡습니다.",
+  assistant: "선생님과 같은 일을 할 수 있습니다.",
 };
+
+/** "홍길동 · 조교". 직원 계정이 없는 담당은 이름만 적는다. */
+export function nameWithRole(name: string, role: StaffRole | null): string {
+  return role ? `${name} · ${STAFF_ROLE_LABELS[role]}` : name;
+}
 
 /**
  * 일마다 할 수 있는 역할. 화면의 버튼과 서버에서 함께 쓴다.
@@ -27,14 +32,12 @@ const PERMISSIONS = {
   terms: ["admin"],
   /** 출력 설정 */
   settings: ["admin"],
-  /** 반 만들기와 수정, 선생님 목록, 담당 지정 */
-  classes: ["admin"],
+  /** 반 만들기와 수정, 담당 목록, 담당 지정, 요일·시간 선택지 */
+  classes: ["admin", "desk"],
   /** 학생 정보, 연락처, 반 배정 */
   students: ["admin", "desk"],
-  /** 점수 입력 */
-  scores: ["admin", "teacher", "assistant"],
-  /** 시험 만들기, 평가, 코멘트, 시상, 성적 가져오기 */
-  grades: ["admin", "teacher"],
+  /** 시험 만들기, 점수, 평가, 코멘트, 시상, 성적 가져오기 */
+  grades: ["admin", "teacher", "assistant"],
 } as const satisfies Record<string, readonly StaffRole[]>;
 export type Permission = keyof typeof PERMISSIONS;
 

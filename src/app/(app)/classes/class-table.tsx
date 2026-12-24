@@ -8,6 +8,7 @@ import { TermLink } from "@/components/app/term-link";
 import { NativeSelect } from "@/components/ui/native-select";
 import type { ClassRow } from "@/lib/classes";
 import { CLASS_KIND_LABELS } from "@/lib/config/school";
+import { nameWithRole, STAFF_ROLE_LABELS } from "@/lib/config/staff";
 import type { TeacherRow } from "@/lib/data/school";
 import { cn } from "@/lib/utils";
 import { setClassTeacher } from "./teacher-actions";
@@ -34,9 +35,9 @@ export function ClassTable({
     value === ALL || (item.teacher_id ?? NONE) === value;
   const visible = classes.filter((item) => matches(item, active));
   const chips = [
-    { value: ALL, label: "전체" },
-    ...teachers.map((teacher) => ({ value: teacher.id, label: teacher.name })),
-    { value: NONE, label: "담당 미정" },
+    { value: ALL, label: "전체", role: null },
+    ...teachers.map(({ id, name, role }) => ({ value: id, label: name, role })),
+    { value: NONE, label: "담당 미정", role: null },
   ];
 
   // 상세 화면에 다녀와도 필터가 남도록 주소에 함께 적는다.
@@ -52,7 +53,7 @@ export function ClassTable({
   return (
     <>
       <div className="mb-7 flex flex-wrap items-center gap-2">
-        <div role="group" aria-label="선생님별 보기" className="flex flex-wrap gap-2">
+        <div role="group" aria-label="담당별 보기" className="flex flex-wrap gap-2">
           {chips.map((chip) => {
             const count = classes.filter((item) => matches(item, chip.value)).length;
             const pressed = chip.value === active;
@@ -71,7 +72,11 @@ export function ClassTable({
                       : "bg-card text-secondary-foreground hover:border-gold",
                 )}
               >
-                {chip.label} <span className="tabular-nums">{count}</span>
+                {chip.label}
+                {chip.role && (
+                  <span className="text-xs"> · {STAFF_ROLE_LABELS[chip.role]}</span>
+                )}{" "}
+                <span className="tabular-nums">{count}</span>
               </button>
             );
           })}
@@ -94,7 +99,7 @@ export function ClassTable({
             <Th>구분</Th>
             <Th>요일 · 시간</Th>
             <Th className="text-right">학생</Th>
-            <Th className="w-58 pl-6">담당 선생님</Th>
+            <Th className="w-64 pl-6">담당</Th>
           </tr>
         </thead>
         <tbody>
@@ -108,14 +113,13 @@ export function ClassTable({
                 {[item.days, item.time_slot].filter(Boolean).join(" ")}
               </Td>
               <Td className="text-right tabular-nums">
-                {item.enrolled_count}명
-                {item.paused_count > 0 && ` (휴원 ${item.paused_count}명)`}
+                {item.enrolled_count}명{item.paused_count > 0 && ` (휴원 ${item.paused_count}명)`}
               </Td>
               <Td className="py-2.5 pl-6">
                 {canEdit ? (
                   <TeacherSelect item={item} teachers={teachers} />
                 ) : (
-                  (item.teacher_name ?? "담당 미정")
+                  <ClassTeacher item={item} />
                 )}
               </Td>
             </tr>
@@ -125,12 +129,25 @@ export function ClassTable({
               {classes.length === 0
                 ? canEdit
                   ? "아직 반이 없습니다. 오른쪽 위 [반 추가]를 눌러 시작하세요."
-                  : "아직 반이 없습니다. 원장님이 반을 만들면 여기에 나옵니다."
+                  : "아직 반이 없습니다. 원장님이나 데스크실장님이 반을 만들면 여기에 나옵니다."
                 : "해당하는 반이 없습니다. 위에서 [전체]를 눌러 보세요."}
             </EmptyRow>
           )}
         </tbody>
       </DataTable>
+    </>
+  );
+}
+
+/** 이름 옆에 역할을 작게 붙인다. */
+export function ClassTeacher({ item }: { item: ClassRow }) {
+  if (!item.teacher_name) return "담당 미정";
+  return (
+    <>
+      {item.teacher_name}
+      {item.teacher_role && (
+        <span className="text-xs"> · {STAFF_ROLE_LABELS[item.teacher_role]}</span>
+      )}
     </>
   );
 }
@@ -148,12 +165,12 @@ function TeacherSelect({ item, teachers }: { item: ClassRow; teachers: TeacherRo
   return (
     <div className="flex flex-col gap-1">
       <NativeSelect
-        aria-label={`${item.name} 담당 선생님`}
+        aria-label={`${item.name} 담당`}
         value={pending ? choice : current}
         disabled={pending}
         onChange={(event) => change(event.target.value)}
         className={cn(
-          "w-38",
+          "w-48",
           !current &&
             "[&>select]:border-notice-border [&>select]:bg-notice [&>select]:font-medium [&>select]:text-notice-foreground",
         )}
@@ -161,7 +178,7 @@ function TeacherSelect({ item, teachers }: { item: ClassRow; teachers: TeacherRo
         <option value="">담당 미정</option>
         {teachers.map((teacher) => (
           <option key={teacher.id} value={teacher.id}>
-            {teacher.name}
+            {nameWithRole(teacher.name, teacher.role)}
           </option>
         ))}
       </NativeSelect>

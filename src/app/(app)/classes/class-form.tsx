@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import type { ClassRow } from "@/lib/classes";
 import { CLASS_KIND_LABELS, CLASS_KINDS, type ClassKind } from "@/lib/config/school";
+import { nameWithRole } from "@/lib/config/staff";
 import type { ClassFormOptions } from "@/lib/data/school";
 import { withTerm } from "@/lib/terms";
 import { saveClass } from "./actions";
@@ -119,7 +120,7 @@ export function ClassForm({
                 </NativeSelect>
               )}
             </Field>
-            <Field label="담당 선생님">
+            <Field label="담당">
               {(id) => (
                 <NativeSelect
                   id={id}
@@ -130,11 +131,13 @@ export function ClassForm({
                   <option value="">담당 미정</option>
                   {/* 폐강한 반의 담당이 목록에서 빠졌어도 저장할 때 지워지지 않게 한다. */}
                   {item?.teacher_id && !options.teachers.some((t) => t.id === item.teacher_id) && (
-                    <option value={item.teacher_id}>{item.teacher_name}</option>
+                    <option value={item.teacher_id}>
+                      {nameWithRole(item.teacher_name ?? "", item.teacher_role)}
+                    </option>
                   )}
                   {options.teachers.map((teacher) => (
                     <option key={teacher.id} value={teacher.id}>
-                      {teacher.name}
+                      {nameWithRole(teacher.name, teacher.role)}
                     </option>
                   ))}
                 </NativeSelect>

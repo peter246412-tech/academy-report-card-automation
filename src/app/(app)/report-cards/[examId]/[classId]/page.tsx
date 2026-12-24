@@ -28,9 +28,7 @@ export default async function ClassScoresPage({
     (await searchParams).term,
     path,
   );
-  const role = await getRole();
-  const canScore = can(role, "scores");
-  const canGrade = can(role, "grades");
+  const canEdit = can(await getRole(), "grades");
   const [examClasses, examCards, averages, students, classes] = await Promise.all([
     listExamClasses(),
     listReportCards({ exam_id: exam.id }),
@@ -86,7 +84,7 @@ export default async function ClassScoresPage({
         back={{ href: `/report-cards?exam=${exam.id}`, label: "성적표 작성" }}
         actions={
           row &&
-          canGrade &&
+          canEdit &&
           !locked && (
             <>
               <StudentsDialog examId={exam.id} classId={item.id} cards={cards} addable={addable} />
@@ -100,14 +98,8 @@ export default async function ClassScoresPage({
           )
         }
       />
-      {!locked && !canGrade && (
-        <ViewOnly
-          permission="grades"
-          what="평가와 코멘트, 시상은"
-          lead={canScore ? "점수만 입력할 수 있습니다." : undefined}
-        />
-      )}
-      {!locked && canGrade && waiting.length > 0 && (
+      {!locked && !canEdit && <ViewOnly permission="grades" what="성적은" />}
+      {!locked && canEdit && waiting.length > 0 && (
         <p className="mb-5 rounded-lg bg-notice px-3 py-2 text-sm text-notice-foreground">
           {isRegular
             ? `지금 이 반 재원생 중 ${waiting.map((student) => student.name).join(", ")} 학생은 표에 없습니다. 오른쪽 위 [응시 학생]에서 넣을 수 있습니다.`
@@ -127,8 +119,7 @@ export default async function ClassScoresPage({
               (option.is_active || cards.some((card) => card.grammar_class_id === option.id)),
           )
           .map(({ id, name }) => ({ id, name }))}
-        canScore={canScore && !locked}
-        canGrade={canGrade && !locked}
+        canEdit={canEdit && !locked}
         aiReady={getPolishProvider() !== null}
         awardsHref={isRegular ? `${path}/awards?term=${term.id}` : null}
       />

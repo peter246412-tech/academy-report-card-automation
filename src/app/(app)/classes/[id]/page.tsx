@@ -17,6 +17,7 @@ import {
 } from "@/lib/data/school";
 import { formatDate, todayInSeoul } from "@/lib/dates";
 import { ClassForm } from "../class-form";
+import { ClassTeacher } from "../class-table";
 import { ActiveToggle } from "./active-toggle";
 import { AddStudent } from "./add-student";
 
@@ -47,7 +48,7 @@ export default async function ClassPage({ params }: PageProps<"/classes/[id]">) 
           back={{ href: "/classes", label: "반 · 선생님 관리" }}
           meta={
             <span className="text-base">
-              {CLASS_KIND_LABELS[item.kind]} · {item.teacher_name ?? "담당 미정"}
+              {CLASS_KIND_LABELS[item.kind]} · <ClassTeacher item={item} />
               {!item.is_active && ` · ${formatDate(item.closed_at)} 폐강`}
             </span>
           }

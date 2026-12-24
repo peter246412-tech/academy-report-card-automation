@@ -47,15 +47,15 @@ export function TeacherDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button variant="outline" size={teacher ? "default" : "lg"}>
-          {teacher ? "선생님 정보 수정" : "선생님 추가"}
+          {teacher ? "담당 정보 수정" : "담당 추가"}
         </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{teacher ? "선생님 정보 수정" : "선생님 추가"}</DialogTitle>
+          <DialogTitle>{teacher ? "담당 정보 수정" : "담당 추가"}</DialogTitle>
           <DialogDescription>
-            이름만 적어도 반을 맡길 수 있습니다. 로그인할 수 있게 하려면 [설정]의 [계정·권한]에서
-            직원으로 추가해 주세요.
+            직원으로 등록된 선생님과 조교는 목록에 저절로 나옵니다. 계정이 없는 사람만 여기에서
+            추가해 주세요.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={onSubmit} className="flex flex-col gap-4">
@@ -92,7 +92,7 @@ export function TeacherDialog({
                     목록에서 빼기
                   </Button>
                 }
-                title={`${teacher.name} 선생님을 목록에서 뺄까요?`}
+                title={`${teacher.name}님을 담당 목록에서 뺄까요?`}
                 confirmLabel="목록에서 빼기"
                 onConfirm={async () => {
                   const result = await saveTeacher({
@@ -109,7 +109,7 @@ export function TeacherDialog({
                   return result;
                 }}
               >
-                담당 선생님을 고를 때 더 이상 나오지 않습니다. 지난 담당 기록은 그대로 남습니다.
+                담당을 고를 때 더 이상 나오지 않습니다. 지난 담당 기록은 그대로 남습니다.
               </ConfirmDialog>
             )}
             <Button type="submit" disabled={pending}>

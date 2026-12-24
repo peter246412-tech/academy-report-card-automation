@@ -8,7 +8,7 @@ import { cleanText, id, optionalEmail, optionalId, requiredText } from "@/lib/va
 
 const teacherSchema = z.object({
   id: id.nullable(),
-  name: requiredText("선생님 이름을 입력해 주세요."),
+  name: requiredText("이름을 입력해 주세요."),
   email: optionalEmail,
   isActive: z.boolean(),
   updatedAt: z.string().nullable(),
@@ -17,7 +17,9 @@ const teacherSchema = z.object({
 export async function saveTeacher(input: z.input<typeof teacherSchema>): Promise<ActionResult> {
   return toResult("classes", async () => {
     const teacher = teacherSchema.parse(input);
-    await (await getDb()).call("save_teacher", {
+    await (
+      await getDb()
+    ).call("save_teacher", {
       p_id: teacher.id,
       p_name: teacher.name,
       p_email: teacher.email,
@@ -52,7 +54,9 @@ export async function saveClassOptions(
 ): Promise<ActionResult> {
   return toResult("classes", async () => {
     const options = optionsSchema.parse(input);
-    await (await getDb()).call("save_class_options", {
+    await (
+      await getDb()
+    ).call("save_class_options", {
       p_days: options.days,
       p_time_slots: options.timeSlots,
       p_expected_days: options.expectedDays,
@@ -71,7 +75,9 @@ const assignSchema = z.object({
 export async function setClassTeacher(input: z.input<typeof assignSchema>): Promise<ActionResult> {
   return toResult("classes", async () => {
     const change = assignSchema.parse(input);
-    await (await getDb()).call("set_class_teacher", {
+    await (
+      await getDb()
+    ).call("set_class_teacher", {
       p_class_id: change.classId,
       p_teacher_id: change.teacherId,
       p_expected_teacher_id: change.expectedTeacherId,

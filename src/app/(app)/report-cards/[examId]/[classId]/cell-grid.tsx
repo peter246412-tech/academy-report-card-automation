@@ -26,6 +26,10 @@ export type GridColumn = {
 const CONTROL =
   "h-10 w-full rounded-md border border-input bg-card px-2 text-base outline-none focus-visible:border-gold focus-visible:ring-3 focus-visible:ring-gold/30 disabled:text-foreground disabled:opacity-100 max-md:h-11 md:text-sm";
 
+// 브라우저 기본 화살표는 자리를 많이 차지해 "Need Improvement"가 잘린다.
+const SELECT =
+  "appearance-none truncate bg-[url('/chevron.svg')] bg-[length:0.75rem] bg-[position:right_0.125rem_center] bg-no-repeat pr-3.5 pl-1.5";
+
 /** 엑셀처럼 움직이는 입력 표. 방향키·Enter로 이동하고 엑셀에서 복사한 여러 칸을 붙여넣는다. */
 export function CellGrid({
   cards,
@@ -41,6 +45,8 @@ export function CellGrid({
 }) {
   const body = useRef<HTMLTableSectionElement>(null);
   const [pasteNotice, setPasteNotice] = useState<string | null>(null);
+  const [focusedId, setFocusedId] = useState<string | null>(null);
+  const focused = cards.find((card) => card.id === focusedId);
 
   const position = (target: EventTarget) => {
     const { row, col } = (target as HTMLElement).dataset;
@@ -125,26 +131,35 @@ export function CellGrid({
       <p role="status" className="mb-3 text-sm text-notice-foreground empty:hidden">
         {pasteNotice}
       </p>
+      <p className="mb-3 text-sm tabular-nums">
+        {focused ? (
+          <>
+            <strong className="font-semibold">{focused.student_name}</strong> 마지막 수정{" "}
+            {focused.updated_by_name} · {formatDateTime(focused.updated_at)}
+          </>
+        ) : (
+          "칸을 누르면 마지막으로 고친 사람과 시각이 여기에 나옵니다."
+        )}
+      </p>
       <DataTable onKeyDown={onKeyDown} onPaste={onPaste}>
         <thead>
           <tr>
             <Th className="sticky left-0 z-10 bg-card">이름</Th>
             {extra && <Th>{extra.label}</Th>}
             {columns.map((column) => (
-              <Th key={column.field} className="px-1">
-                {column.label}
+              <Th key={column.field} className="px-1 leading-tight whitespace-pre-line">
+                {column.label.replace("·", "·\n").replace("(", "\n(")}
               </Th>
             ))}
-            <Th className="pl-4">마지막 수정</Th>
           </tr>
         </thead>
         <tbody ref={body}>
           {cards.map((card, row) => (
-            <tr key={card.id}>
+            <tr key={card.id} onFocus={() => setFocusedId(card.id)}>
               <Td className="sticky left-0 z-10 bg-card pr-3 font-medium">
                 {card.student_name}
                 {card.student_status !== "enrolled" && (
-                  <span className="ml-1.5">
+                  <span className="block">
                     <StudentStatusLabel status={card.student_status} />
                   </span>
                 )}
@@ -183,6 +198,7 @@ export function CellGrid({
                       {column.options ? (
                         <select
                           {...props}
+                          className={cn(props.className, SELECT)}
                           disabled={column.readOnly}
                           onChange={(event) => change(event.target.value)}
                         >
@@ -211,15 +227,10 @@ export function CellGrid({
                   </Td>
                 );
               })}
-              <Td className="pl-4 text-secondary-foreground tabular-nums">
-                {card.updated_by_name}
-                <br />
-                {formatDateTime(card.updated_at)}
-              </Td>
             </tr>
           ))}
           {cards.length === 0 && (
-            <EmptyRow colSpan={columns.length + (extra ? 3 : 2)}>
+            <EmptyRow colSpan={columns.length + (extra ? 2 : 1)}>
               보여줄 학생이 없습니다. [미입력만 보기]가 켜져 있으면 꺼 보세요.
             </EmptyRow>
           )}
@@ -239,7 +250,6 @@ export function CellGrid({
                   {column.footer}
                 </Td>
               ))}
-              <Td className="border-border" />
             </tr>
           </tfoot>
         )}

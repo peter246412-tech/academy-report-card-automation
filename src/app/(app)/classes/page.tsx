@@ -32,7 +32,7 @@ export default async function ClassesPage() {
     <>
       <PageHeader
         title="반 · 선생님 관리"
-        description="반마다 담당 선생님을 적어두고, 선생님별로 모아 볼 수 있어요."
+        description="반마다 담당을 적어두고, 담당별로 모아 볼 수 있어요."
         actions={
           canEdit && (
             <>
@@ -51,7 +51,7 @@ export default async function ClassesPage() {
           )
         }
       />
-      {!canEdit && <ViewOnly permission="classes" what="반과 담당 선생님은" />}
+      {!canEdit && <ViewOnly permission="classes" what="반과 담당은" />}
       <ClassTable classes={active} teachers={teachers} canEdit={canEdit} />
       <p className="mt-5 text-sm">
         반 이름을 누르면 학생 명단과 시간표를 볼 수 있습니다.

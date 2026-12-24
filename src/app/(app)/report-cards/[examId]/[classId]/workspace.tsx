@@ -47,8 +47,7 @@ export function ClassWorkspace({
   subjects,
   averages,
   grammarClasses,
-  canScore,
-  canGrade,
+  canEdit,
   aiReady,
   awardsHref,
 }: {
@@ -58,9 +57,7 @@ export function ClassWorkspace({
   subjects: Subject[];
   averages: AverageRow[];
   grammarClasses: { id: string; name: string }[];
-  canScore: boolean;
-  /** 평가, 코멘트, 학년, 교재. */
-  canGrade: boolean;
+  canEdit: boolean;
   aiReady: boolean;
   awardsHref: string | null;
 }) {
@@ -100,10 +97,10 @@ export function ClassWorkspace({
     ...subjects.map((subject): GridColumn => ({
       field: `score.${subject}`,
       label: SUBJECT_LABELS[subject],
-      className: "w-20",
+      className: "w-full min-w-15",
       footer: average(subject),
       required: true,
-      readOnly: !canScore,
+      readOnly: !canEdit,
       notApplicable: (card) => isNotApplicable(card, subject),
     })),
     ...(kind === "regular"
@@ -111,9 +108,9 @@ export function ClassWorkspace({
           (field): GridColumn => ({
             field,
             label: fieldLabel(field),
-            className: "w-44",
+            className: "w-38",
             options: RATING_OPTIONS,
-            readOnly: !canGrade,
+            readOnly: !canEdit,
           }),
         )
       : []),
@@ -124,13 +121,13 @@ export function ClassWorkspace({
       label: "학년",
       className: "w-22",
       options: GRADE_OPTIONS,
-      readOnly: !canGrade,
+      readOnly: !canEdit,
     },
     {
       field: "grammar_class",
       label: "문법반",
       className: "w-28",
-      readOnly: !canGrade,
+      readOnly: !canEdit,
       options: [
         { value: "", label: "–" },
         ...grammarClasses.map((item) => ({ value: item.id, label: item.name })),
@@ -140,7 +137,7 @@ export function ClassWorkspace({
       field,
       label: fieldLabel(field),
       className: "w-44",
-      readOnly: !canGrade,
+      readOnly: !canEdit,
     })),
   ];
 
@@ -186,7 +183,7 @@ export function ClassWorkspace({
           미입력만 보기
           <span className="font-medium tabular-nums">{missing.length}명</span>
         </label>
-        {(canScore || canGrade) && (
+        {canEdit && (
           <div className="ml-auto flex items-center gap-2">
             <p
               role="status"
@@ -225,7 +222,7 @@ export function ClassWorkspace({
           cards={visible}
           subjects={subjects}
           cells={cells}
-          readOnly={!canGrade}
+          readOnly={!canEdit}
           aiReady={aiReady}
           showClass={kind === "grammar"}
         />
@@ -244,7 +241,7 @@ export function ClassWorkspace({
       )}
       {tab === "scores" && (
         <p className="mt-4 text-sm">
-          {canScore &&
+          {canEdit &&
             "점수는 0~100, 결시는 X로 적어 주세요. 엑셀에서 복사한 칸도 붙여넣을 수 있어요. "}
           평균에 0점은 넣고 결시와 빈칸은 뺍니다. Grammar는 문법반 평균이며, 문법반이 없는 학생은
           ‘해당 없음’입니다.{kind === "regular" && " 문법반은 [학년 · 교재]에서 고칩니다."}

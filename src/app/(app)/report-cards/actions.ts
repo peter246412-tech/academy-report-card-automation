@@ -30,7 +30,9 @@ const examSchema = z.object({
 export async function saveExam(input: z.input<typeof examSchema>): Promise<ActionResult<string>> {
   return toResult("grades", async () => {
     const exam = examSchema.parse(input);
-    const saved = await (await getDb()).call<string>("save_exam", {
+    const saved = await (
+      await getDb()
+    ).call<string>("save_exam", {
       p_id: exam.id,
       p_term_id: exam.termId,
       p_kind: exam.kind,
@@ -50,7 +52,9 @@ export async function startExamClass(
   chosen: Subject[],
 ): Promise<ActionResult<number>> {
   return toResult("grades", async () => {
-    const count = await (await getDb()).call<number>("start_exam_class", {
+    const count = await (
+      await getDb()
+    ).call<number>("start_exam_class", {
       p_exam_id: id.parse(examId),
       p_class_id: id.parse(classId),
       p_subjects: subjects.parse(chosen),
@@ -67,7 +71,9 @@ export async function saveExamSubjects(
   expected: Subject[],
 ): Promise<ActionResult> {
   return toResult("grades", async () => {
-    await (await getDb()).call("save_exam_subjects", {
+    await (
+      await getDb()
+    ).call("save_exam_subjects", {
       p_exam_id: id.parse(examId),
       p_class_id: id.parse(classId),
       p_subjects: subjects.parse(chosen),
@@ -83,7 +89,9 @@ export async function addReportCard(
   studentId: string,
 ): Promise<ActionResult> {
   return toResult("grades", async () => {
-    await (await getDb()).call("add_report_card", {
+    await (
+      await getDb()
+    ).call("add_report_card", {
       p_exam_id: id.parse(examId),
       p_class_id: id.parse(classId),
       p_student_id: id.parse(studentId),
@@ -143,9 +151,11 @@ export type CellChange = { cardId: string; field: CellField; value: string; expe
 
 /** 다른 사람이 먼저 바꾼 칸은 저장하지 않는다. 화면은 새로 받은 값과 비교해 어긋난 칸을 알린다. */
 export async function saveCells(changes: CellChange[]): Promise<ActionResult> {
-  return toResult("scores", async () => {
+  return toResult("grades", async () => {
     const cells = z.array(cellSchema).min(1).max(2000).parse(changes);
-    await (await getDb()).call("save_report_cells", {
+    await (
+      await getDb()
+    ).call("save_report_cells", {
       p_changes: cells.map((cell) => ({
         card_id: cell.cardId,
         field: cell.field,
@@ -158,10 +168,7 @@ export async function saveCells(changes: CellChange[]): Promise<ActionResult> {
 }
 
 /** 저장된 코멘트를 AI로 다듬는다. 이름은 가려서 보내고, 저장한 과목 수를 돌려준다. */
-export async function polishCard(
-  cardId: string,
-  chosen: Subject[],
-): Promise<ActionResult<number>> {
+export async function polishCard(cardId: string, chosen: Subject[]): Promise<ActionResult<number>> {
   try {
     return await toResult("grades", async () => {
       const db = await getDb();
@@ -169,7 +176,10 @@ export async function polishCard(
         id: id.parse(cardId),
       });
       const provider = getPolishProvider();
-      if (!provider) throw new PolishError("AI 다듬기가 아직 연결되지 않았습니다. 원장님께 연결을 요청해 주세요.");
+      if (!provider)
+        throw new PolishError(
+          "AI 다듬기가 아직 연결되지 않았습니다. 원장님께 연결을 요청해 주세요.",
+        );
       const [exam, terms, cards, students] = await Promise.all([
         card && getExam(card.exam_id),
         listTerms(),
@@ -212,7 +222,9 @@ export async function restoreComment(
   expected: string,
 ): Promise<ActionResult> {
   return toResult("grades", async () => {
-    await (await getDb()).call("restore_comment", {
+    await (
+      await getDb()
+    ).call("restore_comment", {
       p_card_id: id.parse(cardId),
       p_subject: subject.parse(chosen),
       p_expected: expected,
@@ -233,7 +245,9 @@ export async function confirmAward(
 ): Promise<ActionResult> {
   return toResult("grades", async () => {
     const award = awardSchema.parse(input);
-    await (await getDb()).call("confirm_award", {
+    await (
+      await getDb()
+    ).call("confirm_award", {
       p_exam_id: award.examId,
       p_class_id: award.classId,
       p_criteria: award.criteria,
@@ -254,7 +268,10 @@ export async function cancelAward(awardId: string): Promise<ActionResult> {
 const importRating = z.enum(RATINGS).nullable();
 const importText = z.string().max(100).nullable();
 const importSubject = z.object({
-  score: z.string().nullable().refine((value) => value === null || parseScore(value) === value),
+  score: z
+    .string()
+    .nullable()
+    .refine((value) => value === null || parseScore(value) === value),
   comment: comment.nullable(),
 });
 const importSchema = z.object({
@@ -307,17 +324,16 @@ export async function importScores(
 ): Promise<ActionResult<{ cards: number; new_students: number }>> {
   return toResult("grades", async () => {
     const data = importSchema.parse(input);
-    const result = await (await getDb()).call<{ cards: number; new_students: number }>(
-      "import_report_cards",
-      {
-        p_exam_id: data.examId,
-        p_new_classes: data.newClasses,
-        p_exam_classes: data.examClasses,
-        p_rows: data.rows,
-        p_enrolled_at: data.enrolledAt,
-        p_overwrite: data.overwrite,
-      },
-    );
+    const result = await (
+      await getDb()
+    ).call<{ cards: number; new_students: number }>("import_report_cards", {
+      p_exam_id: data.examId,
+      p_new_classes: data.newClasses,
+      p_exam_classes: data.examClasses,
+      p_rows: data.rows,
+      p_enrolled_at: data.enrolledAt,
+      p_overwrite: data.overwrite,
+    });
     revalidatePath("/", "layout");
     return result;
   });

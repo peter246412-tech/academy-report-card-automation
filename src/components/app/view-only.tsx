@@ -4,16 +4,14 @@ import { permittedRoles, type Permission } from "@/lib/config/staff";
 export function ViewOnly({
   permission,
   what,
-  lead = "보기만 할 수 있는 화면입니다.",
 }: {
   permission: Permission;
   /** "학생 정보는"처럼 조사까지 적는다. */
   what: string;
-  lead?: string;
 }) {
   return (
     <p className="mb-5 rounded-lg border bg-card px-4 py-3 text-sm">
-      {lead} {what} {permittedRoles(permission)} 계정이 고칠 수 있습니다.
+      보기만 할 수 있는 화면입니다. {what} {permittedRoles(permission)} 계정이 고칠 수 있습니다.
     </p>
   );
 }

@@ -112,13 +112,7 @@ export default async function ReportCardsPage({ searchParams }: PageProps<"/repo
           )
         }
       />
-      {!canEdit && !locked && (
-        <ViewOnly
-          permission="grades"
-          what="시험과 평가 과목은"
-          lead={can(role, "scores") ? "반을 누르면 점수를 입력할 수 있습니다." : undefined}
-        />
-      )}
+      {!canEdit && !locked && <ViewOnly permission="grades" what="시험과 성적은" />}
 
       {exams.length > 0 && (
         <nav aria-label="시험" className="mb-7 flex flex-wrap gap-2">

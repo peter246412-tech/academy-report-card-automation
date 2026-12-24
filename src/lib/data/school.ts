@@ -1,6 +1,7 @@
 import "server-only";
 import { compareClasses, type ClassRow } from "@/lib/classes";
 import type { ClassKind, GuardianRelation, StudentStatus } from "@/lib/config/school";
+import type { StaffRole } from "@/lib/config/staff";
 import { getDb } from "@/lib/db";
 
 export type StudentRow = {
@@ -36,7 +37,7 @@ export type ClassFormOptions = {
   levels: { id: string; name: string }[];
   days: string[];
   timeSlots: string[];
-  teachers: { id: string; name: string }[];
+  teachers: TeacherRow[];
 };
 
 export const isUuid = (value: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
@@ -103,7 +104,7 @@ export async function getClassFormOptions(): Promise<ClassFormOptions> {
     levels: levels.sort((a, b) => a.sort_order - b.sort_order),
     days: setting("class_days"),
     timeSlots: setting("class_time_slots"),
-    teachers: teachers.map(({ id, name }) => ({ id, name })),
+    teachers,
   };
 }
 
@@ -113,10 +114,11 @@ export type TeacherRow = {
   email: string | null;
   is_active: boolean;
   has_account: boolean;
+  role: StaffRole | null;
   updated_at: string;
 };
 
-/** 목록에서 뺀 선생님은 제외한다. */
+/** 담당으로 고를 수 있는 사람. 목록에서 뺀 사람은 제외한다. */
 export async function listTeachers(): Promise<TeacherRow[]> {
   const rows = await (await getDb()).list<TeacherRow>("teacher_list");
   return rows

@@ -127,7 +127,9 @@ test("0점·결시·빈칸을 구분해 저장하고 평균과 미입력을 바�
   await expect(cell("입력둘 Writing\\(Alpha\\)")).toHaveValue("0");
   await expect(cell("입력셋 Writing\\(Alpha\\)")).toHaveValue("X");
   await expect(cell("입력셋 Reading")).toHaveValue("");
-  await expect(page.getByRole("row", { name: /^입력둘/ })).toContainText("미리보기");
+  // 칸을 누르면 마지막으로 고친 사람을 보여준다.
+  await cell("입력둘 Reading").click();
+  await expect(page.getByText(/^입력둘 마지막 수정 미리보기/)).toBeVisible();
 
   await page.getByLabel(/^미입력만 보기/).check();
   await expect(page.getByRole("row", { name: /^입력둘/ })).toBeHidden();

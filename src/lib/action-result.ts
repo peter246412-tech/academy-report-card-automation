@@ -15,10 +15,9 @@ const DB_MESSAGES: Record<string, string> = {
   date_overlaps_history: "그 날짜에는 이미 다른 반에 다닌 이력이 있습니다. 날짜를 확인해 주세요.",
   date_before_enrolled: "등록일보다 앞선 날짜입니다. 등록일 뒤의 날짜를 골라 주세요.",
   classes_active_name_key: "같은 이름의 반이 이미 있습니다. 다른 이름을 적어 주세요.",
-  teachers_active_name_key:
-    "같은 이름의 선생님이 이미 있습니다. 구분할 수 있게 적어 주세요.",
-  teachers_email_key: "다른 선생님이 이미 쓰고 있는 이메일입니다. 이메일을 확인해 주세요.",
-  teacher_not_active: "목록에서 뺀 선생님입니다. 새로고침한 뒤 다시 골라 주세요.",
+  teachers_active_name_key: "담당 목록에 같은 이름이 이미 있습니다. 구분할 수 있게 적어 주세요.",
+  teachers_email_key: "담당 목록에 이미 있는 이메일입니다. 목록에서 확인해 주세요.",
+  teacher_not_active: "담당 목록에서 뺀 사람입니다. 새로고침한 뒤 다시 골라 주세요.",
   teacher_has_classes: "담당하는 반이 남아 있습니다. 담당을 먼저 바꿔 주세요.",
   staff_allowlist_pkey: "이미 등록된 이메일입니다. 직원 목록에서 확인해 주세요.",
   last_admin: "원장 계정은 하나 이상 있어야 합니다. 다른 직원을 먼저 원장으로 바꿔 주세요.",
@@ -27,16 +26,17 @@ const DB_MESSAGES: Record<string, string> = {
   unlock_reason_required: "잠금을 푸는 이유를 적어 주세요.",
   term_locked: "잠긴 분기는 고칠 수 없습니다. 고치려면 원장님께 잠금 풀기를 요청해 주세요.",
   exams_one_kind_per_term: "이 분기에 같은 시험이 이미 있습니다. 새로고침한 뒤 확인해 주세요.",
-  student_in_other_class: "이 시험을 다른 반에서 본 학생입니다. 그 반의 성적 입력에서 확인해 주세요.",
+  student_in_other_class:
+    "이 시험을 다른 반에서 본 학생입니다. 그 반의 성적 입력에서 확인해 주세요.",
   subject_not_assessed: "이 반에서 평가하지 않는 과목입니다. [평가 과목]에서 먼저 추가해 주세요.",
   award_missing_scores: "미입력 학생이 있어 확정할 수 없습니다. 점수나 X를 먼저 입력해 주세요.",
   award_no_candidates: "순위에 넣을 학생이 없습니다. 점수를 먼저 입력해 주세요.",
   students_legacy_id_key: "이미 등록된 학생ID입니다. 새로고침한 뒤 파일을 다시 골라 주세요.",
-  role_not_allowed: "조교 계정은 점수만 입력할 수 있습니다. 선생님께 부탁해 주세요.",
   student_contacts_phone: "학생 전화번호를 확인해 주세요. 예: 010-1234-5678",
   student_guardians_phone: "보호자 전화번호를 확인해 주세요. 예: 010-1234-5678",
   student_contacts_care_phone: "돌봄교실 전화번호를 확인해 주세요. 예: 02-123-4567",
-  "row-level security": "이 계정으로는 할 수 없는 일입니다. 필요하면 원장님께 역할 변경을 요청해 주세요.",
+  "row-level security":
+    "이 계정으로는 할 수 없는 일입니다. 필요하면 원장님께 역할 변경을 요청해 주세요.",
   classes_regular_needs_level: "정규반은 레벨을 골라야 합니다.",
 };
 
