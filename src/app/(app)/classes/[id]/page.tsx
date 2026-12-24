@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { BookLists } from "@/components/app/book-lists";
 import { DataTable, EmptyRow, Td, Th } from "@/components/app/data-table";
 import { PageHeader, Section } from "@/components/app/page-layout";
 import { StudentStatusLabel } from "@/components/app/student-status";
@@ -16,6 +17,7 @@ import {
   listStudents,
   listTeacherChanges,
 } from "@/lib/data/school";
+import { listBookNames } from "@/lib/data/textbooks";
 import { formatDate, todayInSeoul } from "@/lib/dates";
 import { ClassForm } from "../class-form";
 import { ClassTeacher } from "../class-table";
@@ -29,13 +31,14 @@ export default async function ClassPage({ params }: PageProps<"/classes/[id]">) 
   const { id } = await params;
   const item = await getClass(id);
   if (!item) notFound();
-  const [options, enrollments, students, teacherChanges, role, records] = await Promise.all([
+  const [options, enrollments, students, teacherChanges, role, records, bookNames] = await Promise.all([
     getClassFormOptions(),
     listEnrollments({ class_id: id }),
     listStudents(),
     listTeacherChanges(id),
     getRole(),
     getClassRecords(id),
+    listBookNames(),
   ]);
   const canEdit = can(role, "classes");
   const current = enrollments
@@ -126,6 +129,7 @@ export default async function ClassPage({ params }: PageProps<"/classes/[id]">) 
         </DataTable>
       </Section>
 
+      <BookLists names={bookNames} />
       <ClassForm item={item} options={options} canEdit={canEdit} />
 
       {past.length > 0 && (

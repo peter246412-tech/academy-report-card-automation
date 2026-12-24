@@ -14,6 +14,8 @@ export type GridColumn = {
   className: string;
   /** 있으면 고르는 칸이다. */
   options?: { value: string; label: string }[];
+  /** 적을 때 고를 수 있게 보여줄 datalist의 id. */
+  list?: string;
   footer?: ReactNode;
   /** 고칠 권한이 없거나 잠긴 칸. */
   readOnly?: boolean;
@@ -217,6 +219,7 @@ export function CellGrid({
                         <input
                           {...props}
                           readOnly={readOnly}
+                          list={column.list}
                           autoComplete="off"
                           spellCheck={false}
                           maxLength={100}

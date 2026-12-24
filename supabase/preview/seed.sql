@@ -77,3 +77,25 @@ cross join (values
   (1, '공원을 걷는다', 'walks in the park'), (2, '노래를 부른다', 'sings a song'),
   (3, '창문을 닦는다', 'cleans the window'), (4, '그림을 그린다', 'draws a picture')
 ) v (no, ko, en);
+
+-- 가상 교재. 본문은 지어낸 글이다.
+insert into public.textbooks (area, name, template_id)
+select v.area, v.name, t.id
+from (values
+  ('reading', '가상 읽기 1', '알파리딩'), ('reading', '가상 읽기 2', null),
+  ('writing', '가상 쓰기 1', null), ('grammar', '가상 문법 1', '포인트그래머'),
+  ('listening', '가상 듣기 1', null), ('vocabulary', '가상 단어 1', null),
+  ('vocabulary', '가상 단어 2', null)
+) v (area, name, template)
+left join public.exam_templates t on t.name = v.template;
+
+insert into public.textbook_pages (textbook_id, page_no, unit_no, unit_title, body)
+select b.id, v.page_no, v.unit_no, v.unit_title, v.body
+from public.textbooks b
+join (values
+  ('가상 읽기 1', 1, 1, 'The Paper Boat', E'Unit 1 The Paper Boat\nMina folds a blue paper boat. She puts it in the pond. The wind pushes the boat to a duck. The duck follows the boat all afternoon.'),
+  ('가상 읽기 1', 2, 2, 'A Loud Clock', E'Unit 2 A Loud Clock\nGrandpa has a loud clock. It rings at six every morning. One day the clock stops. Grandpa wakes up at nine and laughs.'),
+  ('가상 읽기 1', 3, 3, 'The Lost Mitten', E'Unit 3 The Lost Mitten\nJoon drops a mitten in the snow. A small dog finds it. The dog carries it to his door. Joon gives the dog a warm hug.'),
+  ('가상 문법 1', 1, 1, 'be동사', E'Chapter 1 be동사\n1. She ( am / is ) my friend.\n2. They ( is / are ) in the park.'),
+  ('가상 문법 1', 2, 2, '일반동사', E'Chapter 2 일반동사\n1. He ( play / plays ) the drum.\n2. We ( like / likes ) noodles.')
+) v (name, page_no, unit_no, unit_title, body) on v.name = b.name;

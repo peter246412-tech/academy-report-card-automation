@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { bookListId } from "@/components/app/book-lists";
 import { Button } from "@/components/ui/button";
 import { RATINGS, SUBJECT_LABELS, type Subject } from "@/lib/config/report";
 import { gradeLabel, SCHOOL_GRADES } from "@/lib/config/school";
@@ -132,6 +133,7 @@ export function ClassWorkspace({
       field,
       label: fieldLabel(field),
       className: "w-44",
+      list: bookListId(field),
       readOnly: !canEdit,
     })),
   ];

@@ -37,6 +37,8 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
+// vendor는 공개된 라이브러리 파일이고, preview-files는 운영 빌드에서 항상 404다.
+// proxy를 거치면 요청 본문이 10MB에서 잘려 미리보기에 큰 PDF를 올릴 수 없다.
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|logo.jpg).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|logo.jpg|vendor/|preview-files/).*)"],
 };

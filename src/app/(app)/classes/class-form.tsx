@@ -2,6 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type SubmitEvent } from "react";
+import { bookListId } from "@/components/app/book-lists";
 import { Field, formValues, SaveButton, SaveMessage, useSave } from "@/components/app/form";
 import { Card, Section } from "@/components/app/page-layout";
 import { Button } from "@/components/ui/button";
@@ -161,14 +162,33 @@ export function ClassForm({
             <div className="max-lg:hidden" />
             <Field label="Vocabulary 교재">
               {(id) => (
-                <Input id={id} name="vocabBook" defaultValue={item?.default_vocab_book ?? ""} />
+                <Input
+                  id={id}
+                  name="vocabBook"
+                  list={bookListId("vocab_book")}
+                  defaultValue={item?.default_vocab_book ?? ""}
+                />
               )}
             </Field>
             <Field label="Writing·Grammar 교재">
-              {(id) => <Input id={id} name="wgBook" defaultValue={item?.default_wg_book ?? ""} />}
+              {(id) => (
+                <Input
+                  id={id}
+                  name="wgBook"
+                  list={bookListId("wg_book")}
+                  defaultValue={item?.default_wg_book ?? ""}
+                />
+              )}
             </Field>
             <Field label="Reading·Listening 교재">
-              {(id) => <Input id={id} name="rlBook" defaultValue={item?.default_rl_book ?? ""} />}
+              {(id) => (
+                <Input
+                  id={id}
+                  name="rlBook"
+                  list={bookListId("rl_book")}
+                  defaultValue={item?.default_rl_book ?? ""}
+                />
+              )}
             </Field>
           </fieldset>
           <div className="col-span-full has-[>:only-child:empty]:hidden">

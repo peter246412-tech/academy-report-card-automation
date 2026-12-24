@@ -154,8 +154,9 @@ WorldPrep은 대규모 상용 ERP가 아니라 소규모 영어학원 내부에�
 - 등록 항목: 이름, 영역. Reading과 Grammar는 본문 PDF와 기본 시험 양식도 넣는다. 목록에는 이름, 영역, 기본 양식, 저장된 시험지 수만 보인다.
 - 교재 한 권은 PDF 파일 하나를 통째로 올린다. Unit은 따로 등록·관리하지 않는다. 올릴 때 Unit(챕터) 제목과 시작 쪽을 자동으로 찾아 저장해 두며, 화면에는 보이지 않아도 된다.
 - PDF 없이 이름만 등록할 수 있다. Listening·Vocabulary 교재나 시험지를 만들지 않는 교재가 그렇다.
-- 본문 넣기: 텍스트 PDF·Word 올리기 / 교재 사진을 올려 AI가 글자를 읽고 선생님이 확인한 뒤 저장 / 직접 붙여넣기. HWP는 PDF로 저장해서 올리라고 안내한다.
-- 원문 파일은 비공개 Storage에 두고 로그인한 직원만 본다. 외부 공유 기능은 없다.
+- 본문 넣기: PDF·Word 올리기 / 교재 사진을 올려 글자를 읽고 선생님이 확인한 뒤 저장 / 직접 붙여넣기. PDF·Word는 본문을 통째로 바꾸고, 사진과 붙여넣은 글은 뒤에 더한다. HWP는 PDF로 저장해서 올리라고 안내한다.
+- 글자 읽기는 브라우저 안에서 한다(AI와 외부 전송 없음). 알파리딩처럼 영어 본문이 그림인 PDF도 같은 방법으로 읽는다. 드물게 틀린 글자가 있을 수 있어 상세에서 쪽마다 고칠 수 있고, 시험지를 만들 때 지문을 한 번 더 확인한다.
+- 원문 파일은 비공개 Storage에 두고 로그인한 직원만 본다. 외부 공유 기능은 없다. 파일 하나는 50MB까지다.
 - 등록과 수정은 원장, 선생님, 조교. 교재는 필요할 때 하나씩 등록한다.
 - 교재 목록은 반 기본 교재, 성적표 교재명, 학습계획표 교재의 선택지로도 쓴다. 목록에 없는 교재는 직접 적을 수 있다.
 - 영역이 쓰이는 곳을 정한다: Reading = 리딩 양식, Grammar = 문법 양식, Writing = 알파 문장 은행. Listening·Vocabulary는 시험지를 만들지 않는다.
@@ -314,9 +315,10 @@ WorldPrep은 대규모 상용 ERP가 아니라 소규모 영어학원 내부에�
 - `lesson_plans`(id, term_id, class_id, template_id, columns jsonb(스냅샷), monthly_notes jsonb), unique(term_id, class_id)
 - `lesson_plan_weeks`(id, lesson_plan_id, month, week_no, start_date, end_date, cells jsonb)
 - `lesson_plan_student_comments`(id, lesson_plan_id, student_id, comment)
-- `textbooks`, `textbook_units`, `exam_papers`는 교재관리와 시험지 보관함을 만들 때 다시 정한다(아래는 초안).
-- `textbooks`(id, title, level_id, file_path, status[uploaded | processing | ready], created_by, created_at)
-- `textbook_units`(id, textbook_id, sort_no, title, page_start, page_end, content_text)
+- `exam_templates`(id, area[reading | grammar], name, sort_no, question_count, question_language, choice_language, sections jsonb), unique(name). 시험 양식. 받은 기준표가 처음부터 들어 있다.
+- `textbooks`(id, area[reading | writing | grammar | listening | vocabulary], name, template_id, file_path, file_name), unique(area, 띄어쓰기를 뺀 name). 원본은 비공개 `textbooks` 버킷에 둔다.
+- `textbook_pages`(id, textbook_id, page_no, unit_no, unit_title, body), unique(textbook_id, page_no). `unit_no`는 자동으로 찾은 Unit(챕터) 번호.
+- `exam_papers`는 시험지 보관함을 만들 때 다시 정한다(아래는 초안).
 - `exam_papers`(id, term_id, class_id, student_id, textbook_id, unit_ids uuid[], difficulty, question_count, question_types text[], version_label, status[draft | final], content jsonb, created_by, created_at)
 - `writing_sentences`(id, unit, sort_no, korean, english, excluded)
 - `writing_tests`(id, term_id, title), unique(term_id, title)

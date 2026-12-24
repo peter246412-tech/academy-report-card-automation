@@ -41,6 +41,11 @@ const DB_MESSAGES: Record<string, string> = {
     "이 시험지에 이미 있는 학생이 들어 있습니다. 새로고침한 뒤 다시 확인해 주세요.",
   writing_questions_invalid:
     "학생마다 서로 다른 25문항이어야 하는데 맞지 않아 저장하지 않았습니다. 문장 은행을 확인한 뒤 다시 출제해 주세요.",
+  textbooks_name: "이 영역에 같은 이름의 교재가 이미 있습니다. 교재관리 목록에서 확인해 주세요.",
+  textbooks_template_area:
+    "교재의 영역에 맞지 않는 시험 양식입니다. 새로고침한 뒤 다시 골라 주세요.",
+  textbook_has_body:
+    "본문이 있는 교재는 Reading이나 Grammar로만 옮길 수 있습니다. 다른 영역으로 쓰려면 그 영역에 새로 추가해 주세요.",
   student_in_locked_term:
     "잠긴 분기에 기록이 있는 학생은 삭제할 수 없습니다. [퇴원 처리]를 해 주세요. 꼭 지워야 하면 원장님이 잠금을 먼저 풀어야 합니다.",
   student_records_admin_only:

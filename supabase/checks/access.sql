@@ -19,7 +19,7 @@ declare
     'award_results', 'exam_averages', 'report_card_list', 'exam_class_list', 'award_result_list',
     'student_contacts', 'student_guardians', 'student_contact_list',
     'writing_sentences', 'writing_tests', 'writing_test_classes', 'writing_test_students',
-    'writing_test_list'
+    'writing_test_list', 'exam_templates', 'textbooks', 'textbook_pages', 'textbook_list'
   ];
   teacher uuid;
   term uuid;
@@ -30,6 +30,7 @@ declare
   student uuid;
   card uuid;
   writing uuid;
+  book uuid;
   visible int;
   tbl text;
 begin
@@ -135,6 +136,18 @@ begin
   exception
     when insufficient_privilege then null;
   end;
+  begin
+    perform public.save_textbook(null, 'reading', 'access-check', null, null);
+    raise exception '데스크실장이 교재를 등록할 수 있습니다';
+  exception
+    when insufficient_privilege then null;
+  end;
+  begin
+    insert into storage.objects (bucket_id, name) values ('textbooks', 'access-check.pdf');
+    raise exception '데스크실장이 교재 원본을 올릴 수 있습니다';
+  exception
+    when insufficient_privilege then null;
+  end;
 
   -- 선생님: 성적은 고치고 학생, 반, 허용 이메일, 분기는 고치지 못한다.
   perform set_config('request.jwt.claims', json_build_object('sub', approved)::text, true);
@@ -206,6 +219,11 @@ begin
       jsonb_build_object('student_id', student, 'student_name', '가상', 'units', '["99-99"]'::jsonb)
     ))
   )) into writing;
+  select public.save_textbook(null, 'reading', 'access-check', null, null) into book;
+  perform public.save_textbook_body(
+    book, '[{"unit_no": 1, "unit_title": null, "text": "Fake."}]', false, null, null
+  );
+  insert into storage.objects (bucket_id, name) values ('textbooks', 'access-check.pdf');
   -- 분기를 잠가야 고정한 평균이 생긴다.
   reset role;
   update public.terms set status = 'locked' where id = open_term;
@@ -237,6 +255,9 @@ begin
     execute format('select count(*) from public.%I', tbl) into visible;
     if visible = 0 then raise exception '승인 계정에 % 표가 보이지 않습니다', tbl; end if;
   end loop;
+  if not exists (select 1 from storage.objects where bucket_id = 'textbooks') then
+    raise exception '승인 계정에 교재 원본이 보이지 않습니다';
+  end if;
   reset role;
 
   -- 미승인 계정
@@ -246,6 +267,9 @@ begin
     execute format('select count(*) from public.%I', tbl) into visible;
     if visible > 0 then raise exception '미승인 계정에 % 표가 보입니다', tbl; end if;
   end loop;
+  if exists (select 1 from storage.objects where bucket_id = 'textbooks') then
+    raise exception '미승인 계정에 교재 원본이 보입니다';
+  end if;
   begin
     perform public.approve_staff(stranger, '가상', 'admin');
     raise exception '미승인 계정이 자신을 승인할 수 있습니다';
@@ -272,6 +296,19 @@ begin
       when insufficient_privilege then null;
     end;
   end loop;
+  reset role;
+
+  -- 원본 파일은 공개 주소로 열리지 않고, 로그아웃 상태에서는 보이지 않는다.
+  if exists (select 1 from storage.buckets where id = 'textbooks' and public) then
+    raise exception '교재 보관함이 공개되어 있습니다';
+  end if;
+  begin
+    set local role anon;
+    select count(*) from storage.objects where bucket_id = 'textbooks' into visible;
+    if visible > 0 then raise exception '로그아웃 상태에서 교재 원본이 보입니다'; end if;
+  exception
+    when insufficient_privilege then null;
+  end;
   reset role;
 
   -- 잠긴 분기

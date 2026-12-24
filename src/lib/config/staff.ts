@@ -38,7 +38,7 @@ const PERMISSIONS = {
   students: ["admin", "desk"],
   /** 성적표 생성과 삭제, 점수, 평가, 코멘트, 시상, 성적 가져오기 */
   grades: ["admin", "teacher", "assistant"],
-  /** 문장 은행과 시험지 만들기 */
+  /** 교재, 문장 은행, 시험지 만들기 */
   papers: ["admin", "teacher", "assistant"],
 } as const satisfies Record<string, readonly StaffRole[]>;
 export type Permission = keyof typeof PERMISSIONS;

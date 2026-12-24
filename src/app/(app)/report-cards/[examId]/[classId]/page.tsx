@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { BookLists } from "@/components/app/book-lists";
 import { DeleteDialog } from "@/components/app/delete-dialog";
 import { MoreActions } from "@/components/app/more-actions";
 import { PageHeader } from "@/components/app/page-layout";
@@ -11,6 +12,7 @@ import { STUDENT_STATUS_LABELS } from "@/lib/config/school";
 import { can } from "@/lib/config/staff";
 import { getExamClass, listAverages, listReportCards } from "@/lib/data/reports";
 import { listClasses, listStudents } from "@/lib/data/school";
+import { listBookNames } from "@/lib/data/textbooks";
 import { isBlankCard } from "@/lib/report-cards";
 import { termLabel } from "@/lib/terms";
 import { deleteExamClass } from "../../actions";
@@ -36,12 +38,13 @@ export default async function ClassScoresPage({
   const canGrade = can(await getRole(), "grades");
   const canEdit = canGrade && !locked;
   const isRegular = item.kind === "regular";
-  const [row, examCards, averages, students, classes] = await Promise.all([
+  const [row, examCards, averages, students, classes, bookNames] = await Promise.all([
     isRegular ? getExamClass(exam.id, item.id) : undefined,
     listReportCards({ exam_id: exam.id }),
     listAverages(exam.id),
     listStudents(),
     listClasses(),
+    listBookNames(),
   ]);
   if (isRegular && !row) notFound();
 
@@ -99,6 +102,7 @@ export default async function ClassScoresPage({
         }
       />
       {!locked && !canGrade && <ViewOnly permission="grades" what="성적은" />}
+      <BookLists names={bookNames} />
       <ClassWorkspace
         kind={item.kind}
         classId={item.id}
