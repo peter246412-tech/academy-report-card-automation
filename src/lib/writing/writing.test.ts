@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readDocx } from "./docx";
 import { checkQuestions, drawQuestions, quotas, replaceQuestion, type Question } from "./paper";
 import { AS_WRITTEN, checkDraft, parseRequest, toDraft } from "./request";
-import { mixesEnglish, parseSentences, sentenceIssues, type Sentence } from "./sentences";
+import { leaksAnswer, parseSentences, sentenceIssues, type Sentence } from "./sentences";
 import { parseRange, rangeLabel, rangeProblem, sortUnits } from "./units";
 
 // 이름과 문장은 모두 지어낸 것이다.
@@ -133,16 +133,22 @@ describe("문장 원자료", () => {
     expect(issues("새가 난다.", "")).toEqual(["영어 정답이 없습니다"]);
   });
 
-  it("영어 이름이나 정답 표현이 섞이면 출제에서 빼고, 문법 힌트는 그대로 둔다", () => {
-    expect(mixesEnglish("Kim은 노래한다.")).toBe(true);
+  it("이름은 영어여도 내고, 정답에 쓸 표현이 그대로 있으면 뺀다", () => {
+    const leaks = (korean: string, english = "Kim will sing a song.") =>
+      leaksAnswer(korean, english);
+    expect(leaks("Kim은 노래한다.")).toBe(false);
+    expect(leaks("Kim은 노래할 것이다. (will)")).toBe(false);
+    expect(leaks("그는 노래할 것이다. (Kim)")).toBe(false);
     for (const hint of ["will", "be going to", "be able to", "have", "Will / be going to"]) {
-      expect(mixesEnglish(`그는 노래할 것이다. (${hint})`)).toBe(false);
+      expect(leaks(`그는 노래할 것이다. (${hint})`)).toBe(false);
     }
-    expect(mixesEnglish("그는 노래할 것이다. (Kim)")).toBe(true);
-    expect(mixesEnglish("그는 노래할 것이다. (sing a song)")).toBe(true);
-    expect(mixesEnglish("Kim은 노래할 것이다. (will)")).toBe(true);
-    expect(mixesEnglish("비가 올 때 그는 노래한다. (when을 뒤에 쓰기)")).toBe(false);
-    expect(mixesEnglish("비가 온다.")).toBe(false);
+    expect(leaks("비가 올 때 그는 노래한다. (when을 뒤에 쓰기)")).toBe(false);
+    expect(leaks("비가 온다.")).toBe(false);
+    // 정답에 쓸 낱말이 보인다.
+    expect(leaks("그는 노래할 것이다. (sing a song)")).toBe(true);
+    expect(leaks("Kim은 song을 부른다.")).toBe(true);
+    // 정답에 없는 영어는 답을 알려주지 않는다.
+    expect(leaks("그는 mp3를 듣는다.")).toBe(false);
   });
 
   it("압축된 docx에서 문단을 읽는다", async () => {

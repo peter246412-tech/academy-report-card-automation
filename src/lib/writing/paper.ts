@@ -1,4 +1,4 @@
-import { mixesEnglish, questionKey, UNIT_SIZE, type Sentence } from "./sentences";
+import { questionKey, UNIT_SIZE, type Sentence } from "./sentences";
 import { sortUnits } from "./units";
 
 export const QUESTION_COUNT = 25;
@@ -150,6 +150,3 @@ export function checkQuestions(
 }
 
 export const numbers = (list: readonly number[]) => `${list.join(", ")}번`;
-
-/** 처음 넣을 때 출제에서 뺄지. 문장마다 화면에서 바꿀 수 있다. */
-export const excludedByDefault = mixesEnglish;

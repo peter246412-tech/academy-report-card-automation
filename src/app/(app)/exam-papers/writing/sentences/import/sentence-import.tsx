@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import { readDocx } from "@/lib/writing/docx";
 import {
   findDuplicates,
-  mixesEnglish,
+  leaksAnswer,
   parseSentences,
   questionKey,
   sentenceIssues,
@@ -79,7 +79,7 @@ export function SentenceImport({
       setRows(
         fresh.map((item) => ({
           ...item,
-          excluded: mixesEnglish(item.korean),
+          excluded: leaksAnswer(item.korean, item.english),
           // 고치는 동안 줄이 사라지지 않게 처음 판단을 기억한다.
           flagged:
             item.note !== null ||
@@ -211,8 +211,8 @@ export function SentenceImport({
                   </NativeSelect>
                 </label>
                 <p className="text-sm">
-                  확인할 내용이 있어도 맞는 문장이면 그대로 저장할 수 있습니다. 문제에 영어 이름이나
-                  표현이 있는 문장은 처음부터 출제에서 뺍니다.
+                  확인할 내용이 있어도 맞는 문장이면 그대로 저장할 수 있습니다. 정답에 쓸 영어
+                  표현이 문제에 그대로 있는 문장은 처음부터 출제에서 뺍니다. 이름은 영어여도 냅니다.
                 </p>
               </div>
               <DataTable>

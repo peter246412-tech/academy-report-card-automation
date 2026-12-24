@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { DeleteDialog } from "@/components/app/delete-dialog";
 import { Field, SaveMessage, useSave } from "@/components/app/form";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,8 +14,8 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
-import { mixesEnglish, type Sentence } from "@/lib/writing/sentences";
-import { saveSentence } from "../actions";
+import { leaksAnswer, UNIT_SIZE, type Sentence } from "@/lib/writing/sentences";
+import { deleteSentence, saveSentence } from "../actions";
 
 /** 문장을 더하거나 고친다. */
 export function SentenceDialog({
@@ -61,7 +62,7 @@ export function SentenceDialog({
                   korean,
                   english,
                   // 새 문장은 규칙대로, 있던 문장은 지금 상태를 그대로 둔다.
-                  excluded: sentence?.excluded ?? mixesEnglish(korean),
+                  excluded: sentence?.excluded ?? leaksAnswer(korean, english),
                   updatedAt: sentence?.updated_at ?? null,
                 }),
               () => {
@@ -94,8 +95,8 @@ export function SentenceDialog({
           <Field
             label="한국어 문제"
             hint={
-              !sentence && mixesEnglish(korean)
-                ? "영어 이름이나 표현이 있어 출제에서 뺀 상태로 저장됩니다."
+              !sentence && leaksAnswer(korean, english)
+                ? "정답에 쓸 영어 표현이 문제에 있어 출제에서 뺀 상태로 저장됩니다."
                 : undefined
             }
           >
@@ -162,5 +163,21 @@ export function ExcludeButton({ sentence }: { sentence: Sentence }) {
       </Button>
       <SaveMessage error={error} />
     </div>
+  );
+}
+
+/** short는 지우고 나면 이 단원만으로 출제할 수 없게 된다는 뜻. */
+export function DeleteSentence({ sentence, short }: { sentence: Sentence; short: boolean }) {
+  return (
+    <DeleteDialog
+      ariaLabel={`${sentence.sort_no}번 문장 삭제`}
+      title={`${sentence.unit} 단원 ${sentence.sort_no}번 문장을 삭제할까요?`}
+      onDelete={() => deleteSentence(sentence.id, sentence.updated_at)}
+    >
+      문장 은행에서 “{sentence.korean}” 문장을 지웁니다. 이미 만든 시험지는 그대로 남습니다.{" "}
+      {short &&
+        `낼 수 있는 문장이 ${UNIT_SIZE}개보다 적어져, 범위가 ${sentence.unit} 하나뿐인 학생은 출제할 수 없게 됩니다. `}
+      되돌릴 수 없으니, 잠시 안 내려면 [출제에서 빼기]를 눌러 주세요.
+    </DeleteDialog>
   );
 }

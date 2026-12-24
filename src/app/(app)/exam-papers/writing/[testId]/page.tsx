@@ -73,7 +73,12 @@ export default async function WritingTestPage({
                 >
                   모든 학생의 문제가 새로 바뀝니다. 이미 인쇄한 시험지와 채점지는 맞지 않게 됩니다.
                 </ConfirmDialog>
-                <DeleteTest id={test.id} title={test.title} termId={term.id} />
+                <DeleteTest
+                  id={test.id}
+                  title={test.title}
+                  termId={term.id}
+                  students={test.student_count}
+                />
               </MoreActions>
             )}
             <TermLink

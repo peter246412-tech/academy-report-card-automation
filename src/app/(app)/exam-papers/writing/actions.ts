@@ -70,6 +70,18 @@ export async function saveSentence(input: z.input<typeof sentenceSchema>): Promi
   });
 }
 
+export async function deleteSentence(sentenceId: string, updatedAt: string): Promise<ActionResult> {
+  return toResult("papers", async () => {
+    await (
+      await getDb()
+    ).call("delete_writing_sentence", {
+      p_id: id.parse(sentenceId),
+      p_expected_updated_at: z.string().parse(updatedAt),
+    });
+    refresh();
+  });
+}
+
 // 시험지 ----------------------------------------------------------------------
 
 const testSchema = z.object({

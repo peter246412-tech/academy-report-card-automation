@@ -40,24 +40,27 @@ const BARE_NUMBER =
 /** 같은 문제인지 비교할 때 쓴다. 띄어쓰기와 끝의 문장부호 차이는 무시한다. */
 export const questionKey = (korean: string) => korean.replace(/\s+/g, "").replace(/[.?!]+$/, "");
 
-/** 괄호 안에 적어도 정답을 알려주지 않는 문법 낱말. 이름이나 다른 표현은 여기에 없다. */
+/** 문제에 적어도 정답을 알려주지 않는 문법 낱말. */
 const GRAMMAR_WORDS = new Set(
   (
-    "be am is are was were been being do does did have has had going to able will would shall should " +
-    "can could may might must ought need used let make get not never " +
+    "a an the be am is are was were been being do does did have has had going to able will would " +
+    "shall should can could may might must ought need used let make get not never " +
     "when while before after until since as soon if unless because although though so that than " +
     "who whom whose which what where why how and or but too enough"
   ).split(" "),
 );
 
-/** "(when을 뒤에 쓰기)"처럼 한국어로 설명했거나 "(be going to)"처럼 문법 조건만 적은 힌트. */
-const isGrammarHint = (hint: string) =>
-  HANGUL.test(hint) ||
-  (hint.toLowerCase().match(/[a-z]+/g) ?? []).every((word) => GRAMMAR_WORDS.has(word));
-
-/** 한국어 문제에 영어 이름이나 정답 표현이 섞였는지. 괄호 안의 문법 힌트는 괜찮다. */
-export const mixesEnglish = (korean: string) =>
-  /[A-Za-z]/.test(korean.replace(/\([^)]*\)/g, (hint) => (isGrammarHint(hint) ? "" : hint)));
+/**
+ * 한국어 문제에 정답에 쓸 영어 낱말이 그대로 있는지. 이런 문장은 처음부터 출제에서 뺀다.
+ * 대문자로 시작하는 이름(Tom, Joseon)과 "(when을 뒤에 쓰기)" 같은 한국어 설명은 괜찮다.
+ */
+export function leaksAnswer(korean: string, english: string): boolean {
+  const answer = new Set(english.toLowerCase().match(/[a-z]+/g) ?? []);
+  const question = korean.replace(/\([^)]*\)/g, (hint) => (HANGUL.test(hint) ? "" : hint));
+  return (question.match(/[A-Za-z]+/g) ?? []).some(
+    (word) => /^[a-z]/.test(word) && !GRAMMAR_WORDS.has(word) && answer.has(word),
+  );
+}
 
 /** 뒤에 말이 더 있어야 하는 낱말로 정답이 끝나면 덜 쓴 문장일 수 있다. */
 const UNFINISHED =

@@ -10,7 +10,7 @@ import { listSentences } from "@/lib/data/writing";
 import { cn } from "@/lib/utils";
 import { sentenceIssues, UNIT_SIZE } from "@/lib/writing/sentences";
 import { sortUnits } from "@/lib/writing/units";
-import { ExcludeButton, SentenceDialog } from "./sentence-dialog";
+import { DeleteSentence, ExcludeButton, SentenceDialog } from "./sentence-dialog";
 import { UnitPicker } from "./unit-picker";
 
 export const metadata: Metadata = { title: "문장 은행" };
@@ -130,6 +130,10 @@ export default async function SentencesPage({
                             sentence={sentence}
                             unit={sentence.unit}
                             units={units}
+                          />
+                          <DeleteSentence
+                            sentence={sentence}
+                            short={!sentence.excluded && usable <= UNIT_SIZE}
                           />
                         </div>
                       )}

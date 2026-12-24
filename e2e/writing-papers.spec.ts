@@ -103,6 +103,8 @@ test("문장 파일을 확인하고 고친 뒤 저장한다", async ({ page }) =
     "The rabbits like.",
     "그 꽃은 Kim을 위해 필 것이다. (will)",
     "The flower will bloom for Kim.",
+    "그 나비는 flower를 본다.",
+    "The butterfly sees the flower.",
   ];
   const xml = `<w:document><w:body>${lines.map((line) => `<w:p><w:r><w:t>${line}</w:t></w:r></w:p>`).join("")}</w:body></w:document>`;
   await visit(page, "/exam-papers/writing/sentences/import");
@@ -117,23 +119,27 @@ test("문장 파일을 확인하고 고친 뒤 저장한다", async ({ page }) =
   await answer.fill("The rabbits like carrots.");
   await page.getByLabel("볼 문장").selectOption("6-1");
   await expect(page.getByRole("checkbox", { name: /그 별은/ })).not.toBeChecked();
-  // 문법 힌트가 있는 문장은 내고, 영어 이름이 든 문장은 뺀다.
+  // 문법 힌트나 영어 이름이 있는 문장은 내고, 정답에 쓸 낱말이 보이는 문장은 뺀다.
   await expect(page.getByRole("checkbox", { name: /그 구름은/ })).not.toBeChecked();
-  await expect(page.getByRole("checkbox", { name: /그 꽃은/ })).toBeChecked();
-  await page.getByRole("button", { name: "4문장 저장하기" }).click();
-  await expect(page.getByText("4문장을 문장 은행에 넣었습니다")).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: /그 꽃은/ })).not.toBeChecked();
+  await expect(page.getByRole("checkbox", { name: /그 나비는/ })).toBeChecked();
+  await page.getByRole("button", { name: "5문장 저장하기" }).click();
+  await expect(page.getByText("5문장을 문장 은행에 넣었습니다")).toBeVisible();
 
   await visit(page, "/exam-papers/writing/sentences?unit=6-1");
   await expect(page.getByRole("cell", { name: "The rabbits like carrots." })).toBeVisible();
-  await page.getByRole("button", { name: "4번 문장 출제에 넣기" }).click();
-  await expect(page.getByRole("button", { name: "4번 문장 출제에서 빼기" })).toBeVisible();
+  await page.getByRole("button", { name: "5번 문장 출제에 넣기" }).click();
+  await expect(page.getByRole("button", { name: "5번 문장 출제에서 빼기" })).toBeVisible();
+  await page.getByRole("button", { name: "5번 문장 삭제" }).click();
+  await page.getByRole("button", { name: "삭제하기" }).click();
+  await expect(page.getByRole("cell", { name: "The butterfly sees the flower." })).toHaveCount(0);
 });
 
 test("데스크실장은 시험지를 볼 수만 있다", async ({ page, context, baseURL }) => {
   await context.addCookies([{ name: "preview_role", value: "desk", url: baseURL! }]);
   await visit(page, "/exam-papers/writing/sentences");
   await expect(page.getByText("1-1 단원")).toBeVisible();
-  await expect(page.getByRole("button", { name: /고치기|출제에서 빼기/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /고치기|출제에서 빼기|삭제/ })).toHaveCount(0);
   await visit(page, "/exam-papers/writing/new");
   await expect(page.getByLabel("시험명")).toHaveCount(0);
 });
