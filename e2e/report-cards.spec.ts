@@ -239,6 +239,15 @@ test("미입력이 있으면 시상을 확정할 수 없고, 공동 순위는 �
   await expect(page.getByText("시상 대상 3명")).toBeVisible();
   await expect(page.getByRole("cell", { name: /^\d위$/ })).toHaveText(["1위", "2위", "2위", "4위"]);
   await expect(page.getByRole("row", { name: /^결시 있음 시상라/ })).toBeVisible();
+
+  await page.getByRole("link", { name: "순위표 인쇄" }).click();
+  const sheet = page.getByRole("group", { name: "순위표 1쪽" });
+  await expect(sheet).toContainText("Inter76 총점 순위표");
+  await expect(sheet.getByRole("row", { name: /^2위 시상다 .*시상$/ })).toBeVisible();
+  await expect(sheet.getByRole("row", { name: /^– 시상라 .*결시 있음$/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "1장 인쇄하기" })).toBeEnabled();
+  await page.getByRole("link", { name: "← 시상" }).click();
+  await page.getByLabel("시상 순위").fill("2");
   await confirm.click();
   await expect(page.getByRole("dialog")).toContainText(
     "시상 대상은 3명입니다: 1위 시상가, 2위 시상나, 2위 시상다.",

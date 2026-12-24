@@ -15,25 +15,16 @@ import {
 } from "@/lib/config/report";
 import type { AwardResultRow } from "@/lib/data/reports";
 import { formatDateTime } from "@/lib/dates";
-import type { AwardPreview, AwardRank, AwardScore, AwardUnranked } from "@/lib/report-cards";
+import type { AwardPreview, AwardRank } from "@/lib/report-cards";
 import { cn } from "@/lib/utils";
 import { cancelAward, confirmAward } from "../../../actions";
+import { REASON_LABELS, scoreText } from "./labels";
 
 /** 점수가 같은지만 본다. 확정 뒤 이름을 고친 것은 바뀐 것으로 치지 않는다. */
 const signature = (ranking: AwardRank[]) =>
   JSON.stringify(
     ranking.map((item) => [item.student_id, item.rank, Object.entries(item.scores).sort()]).sort(),
   );
-
-const REASON_LABELS: Record<AwardUnranked["reason"], string> = {
-  withdrawn: "퇴원",
-  missing: "미입력 있음",
-  absent: "결시 있음",
-  na: "Grammar 해당 없음",
-};
-
-const scoreText = (score: AwardScore | undefined) =>
-  score === "na" ? "해당 없음" : (score ?? "–");
 
 export function AwardBoard({
   examId,
@@ -68,25 +59,34 @@ export function AwardBoard({
         title="순위표"
         aside={count > 0 ? `시상 대상 ${winners.length}명` : undefined}
         action={
-          !readOnly && (
-            <ConfirmDialog
-              trigger={
-                <Button size="lg" disabled={blocked}>
-                  {confirmed ? "시상 다시 확정하기" : "시상 확정하기"}
-                </Button>
-              }
-              title={`${AWARD_LABELS[criteria]} 시상을 확정할까요?`}
-              confirmLabel="확정하기"
-              onConfirm={() =>
-                confirmAward({ examId, classId, criteria, topN: count, ranking: preview.ranking })
-              }
+          <div className="flex flex-wrap gap-2">
+            <TermLink
+              plain
+              href={`/report-cards/${examId}/${classId}/awards/ranking?criteria=${criteria}&top=${count || 3}`}
+              className={buttonVariants({ variant: "outline", size: "lg" })}
             >
-              시상 대상은 {winners.length}명입니다: {winnerNames}.{" "}
-              {confirmed
-                ? "전에 확정한 명단은 이 명단으로 바뀝니다."
-                : "확정한 명단은 점수가 바뀌어도 그대로 남으며, 다시 확정하거나 취소할 수 있습니다."}
-            </ConfirmDialog>
-          )
+              순위표 인쇄
+            </TermLink>
+            {!readOnly && (
+              <ConfirmDialog
+                trigger={
+                  <Button size="lg" disabled={blocked}>
+                    {confirmed ? "시상 다시 확정하기" : "시상 확정하기"}
+                  </Button>
+                }
+                title={`${AWARD_LABELS[criteria]} 시상을 확정할까요?`}
+                confirmLabel="확정하기"
+                onConfirm={() =>
+                  confirmAward({ examId, classId, criteria, topN: count, ranking: preview.ranking })
+                }
+              >
+                시상 대상은 {winners.length}명입니다: {winnerNames}.{" "}
+                {confirmed
+                  ? "전에 확정한 명단은 이 명단으로 바뀝니다."
+                  : "확정한 명단은 점수가 바뀌어도 그대로 남으며, 다시 확정하거나 취소할 수 있습니다."}
+              </ConfirmDialog>
+            )}
+          </div>
         }
       >
         <div className="mb-5 flex flex-wrap items-center gap-x-5 gap-y-3">
