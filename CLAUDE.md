@@ -36,8 +36,8 @@
 1. **요구사항:** Matt Pocock Skills로 요구사항과 도메인 용어를 정리하고, 필요하면 spec과 ticket으로 나눈다.
 2. **설계:** 구조와 모듈 경계는 Matt Pocock Skills로, 새 화면의 디자인 시스템과 구성은 UI UX Pro Max로 정한다.
 3. **구현:** 라이브러리 API를 쓰기 전에 Context7로 현재 버전의 문서를 확인한다. 핵심 로직은 TDD로 작성하고, React 코드는 Vercel React Best Practices를 따른다.
-4. **화면 개선:** 화면이 동작한 뒤 Impeccable로 다듬는다. 이미 정한 디자인 시스템은 유지하고, 바꿔야 하면 먼저 사용자에게 확인한다.
-5. **검증:** Playwright MCP로 실제 동작과 화면을 확인하고, Web Design Guidelines로 접근성과 인터페이스를 점검한다.
+4. **화면 개선:** 화면이 동작한 뒤 Impeccable로 다듬는다. 이미 정한 디자인 시스템은 유지하고, 바꿔야 하면 먼저 사용자에게 확인한다. 검수 기준은 `DESIGN.md`이며, Impeccable의 일반 권장보다 우선한다.
+5. **검증:** Playwright MCP로 실제 동작과 화면을 확인하고, `DESIGN.md`와 Web Design Guidelines로 접근성과 인터페이스를 점검한다.
 6. **리뷰:** Matt Pocock Skills의 `code-review`로 변경 사항을 검토한 뒤 Git 규칙에 따라 커밋한다.
 
 ### 외부 전송 제한
