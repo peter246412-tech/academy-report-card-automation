@@ -6,7 +6,7 @@ import { can, permittedRoles } from "@/lib/config/staff";
 import { listExams, listReportCards } from "@/lib/data/reports";
 import { getClassFormOptions, listClasses, listStudents } from "@/lib/data/school";
 import { listTerms } from "@/lib/data/terms";
-import { resolveTerm, termLabel } from "@/lib/terms";
+import { followsStudents, resolveTerm, termLabel } from "@/lib/terms";
 import { ImportForm } from "./import-form";
 
 export const metadata: Metadata = { title: "기존 성적 가져오기" };
@@ -68,6 +68,7 @@ export default async function ImportPage({ searchParams }: PageProps<"/report-ca
         levels={options.levels}
         canRegister={can(role, "students") && can(role, "classes")}
         cards={cards}
+        followsStudents={followsStudents(terms, term)}
       />
     </>
   );

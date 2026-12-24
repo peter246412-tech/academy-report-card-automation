@@ -57,7 +57,7 @@ export type WritingClass = {
 export async function listWritingClasses(testId: string): Promise<WritingClass[]> {
   const db = await getDb();
   const [classes, students] = await Promise.all([
-    db.list<Omit<WritingClass, "students">>("writing_test_classes", { test_id: testId }),
+    db.list<Omit<WritingClass, "students">>("writing_test_class_list", { test_id: testId }),
     db.list<WritingStudentRow>("writing_test_students", { test_id: testId }),
   ]);
   students.sort((a, b) => a.sort_no - b.sort_no);

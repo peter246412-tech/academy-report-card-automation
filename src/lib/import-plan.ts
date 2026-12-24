@@ -67,6 +67,7 @@ export function planImport({
   classes,
   levels,
   cards,
+  followsStudents,
   choices = {},
 }: {
   rows: readonly ScoreImportRow[];
@@ -75,6 +76,8 @@ export function planImport({
   levels: readonly { id: string; name: string }[];
   /** 고른 중간·기말에 이미 있는 성적표. */
   cards: readonly ReportCardRow[];
+  /** 학년과 반을 학생관리에서 가져오는 성적표. 등록된 학생은 파일의 학년과 문법반을 쓰지 않는다. */
+  followsStudents: boolean;
   /** CSV 줄 번호별 선택. */
   choices?: Record<number, ImportChoice>;
 }): ImportPlan {
@@ -160,17 +163,18 @@ export function planImport({
     if (
       grammarScore !== null &&
       grammarScore !== "X" &&
-      !row.grammarClassName &&
-      !card?.grammar_class_id
+      !card?.grammar_class_id &&
+      (!row.grammarClassName || (card && followsStudents))
     ) {
       warnings.push(
-        "Grammar 점수가 있지만 문법반이 없어 Grammar 반 평균이 나오지 않습니다. 저장한 뒤 ‘학년 · 교재’에서 문법반을 골라 주세요",
+        `Grammar 점수가 있지만 문법반이 없어 Grammar 반 평균이 나오지 않습니다. 저장한 뒤 ${followsStudents ? "학생관리" : "‘학년 · 교재’"}에서 문법반을 골라 주세요`,
       );
     }
     // 아직 아무것도 입력하지 않은 성적표에 저절로 들어간 교재와 학년은 파일의 값으로 바꾼다.
     const differs =
       card && !isBlankCard(card)
         ? importedCells(row).filter(([field, value]) => {
+            if (field === "school_grade" && followsStudents) return false;
             const current = cellValue(card, field);
             return current !== "" && current !== value;
           }).length

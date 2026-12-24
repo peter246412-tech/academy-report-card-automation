@@ -12,6 +12,7 @@ import { formatDate } from "@/lib/dates";
 import { ClassOptionsDialog } from "./class-options-dialog";
 import { ClassTable } from "./class-table";
 import { TeacherDialog } from "./teacher-dialog";
+import { TeacherList } from "./teacher-list";
 
 export const metadata: Metadata = { title: "반 · 선생님 관리" };
 
@@ -32,7 +33,7 @@ export default async function ClassesPage() {
     <>
       <PageHeader
         title="반 · 선생님 관리"
-        description="반마다 담당을 적어두고, 담당별로 모아 볼 수 있어요."
+        description="반마다 담당을 정하고, 담당이 없는 반을 모아 볼 수 있어요."
         actions={
           canEdit && (
             <>
@@ -45,7 +46,7 @@ export default async function ClassesPage() {
               </MoreActions>
               <TeacherDialog />
               <TermLink plain href="/classes/new" className={buttonVariants({ size: "lg" })}>
-                반 추가
+                반 만들기
               </TermLink>
             </>
           )
@@ -57,6 +58,10 @@ export default async function ClassesPage() {
         반 이름을 누르면 학생 명단과 시간표를 볼 수 있습니다.
         {canEdit && " 담당을 바꿔도 이전 담당 기록은 남습니다."}
       </p>
+
+      <div className="mt-9">
+        <TeacherList teachers={teachers} classes={active} canEdit={canEdit} />
+      </div>
 
       {closed.length > 0 && (
         <details className="mt-8">

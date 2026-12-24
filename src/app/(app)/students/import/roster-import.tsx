@@ -84,7 +84,7 @@ export function RosterImport({
           없는 반: {missingClasses.join(", ")}.{" "}
           {canAddClass ? (
             <>
-              <TermLink href="/classes/new">반 추가</TermLink>에서 먼저 만든 뒤 다시 붙여넣어
+              <TermLink href="/classes/new">반 만들기</TermLink>에서 먼저 만든 뒤 다시 붙여넣어
               주세요.
             </>
           ) : (

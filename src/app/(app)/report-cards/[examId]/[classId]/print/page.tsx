@@ -15,7 +15,9 @@ import { StudentPicker } from "./student-picker";
 type Props = PageProps<"/report-cards/[examId]/[classId]/print">;
 
 const loadCards = async (examId: string, classId: string) =>
-  (await listReportCards({ exam_id: examId, class_id: classId })).filter((card) => card.is_target);
+  (await listReportCards({ exam_id: examId, class_id: classId })).filter(
+    (card) => card.is_target && card.is_listed,
+  );
 
 /** 브라우저는 문서 제목을 PDF 파일 이름으로 제안한다. */
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
@@ -93,6 +95,7 @@ export default async function PrintPage({ params, searchParams }: Props) {
           checks={printChecks(targets, settings.show)}
           awardsConfirmed={row.award_count > 0}
           path={path}
+          awardsHref={`/report-cards/${exam.id}/awards#${item.id}`}
           fileNames={Object.fromEntries(
             targets.map((card) => [
               card.id,

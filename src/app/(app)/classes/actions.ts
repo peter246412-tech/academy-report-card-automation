@@ -4,6 +4,13 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { toResult, type ActionResult } from "@/lib/action-result";
 import { getDb } from "@/lib/db";
+import {
+  DIFFICULTIES,
+  QUESTION_COUNTS,
+  QUESTION_LANGUAGES,
+  type Difficulty,
+  type QuestionLanguage,
+} from "@/lib/test-settings";
 import { id, optionalId, optionalText, requiredText } from "@/lib/validation";
 
 const classSchema = z.object({
@@ -17,6 +24,15 @@ const classSchema = z.object({
   vocabBook: optionalText,
   wgBook: optionalText,
   rlBook: optionalText,
+  questionCount: z.coerce
+    .number()
+    .refine((value) => (QUESTION_COUNTS as readonly number[]).includes(value), "문항 수를 골라 주세요."),
+  writtenCount: z.coerce
+    .number("서술형 개수를 숫자로 적어 주세요.")
+    .int("서술형 개수를 숫자로 적어 주세요.")
+    .min(0, "서술형 개수를 숫자로 적어 주세요."),
+  difficulty: z.enum(Object.keys(DIFFICULTIES) as Difficulty[]),
+  language: z.enum(Object.keys(QUESTION_LANGUAGES) as QuestionLanguage[]),
   updatedAt: z.string().nullable(),
 });
 
@@ -36,6 +52,10 @@ export async function saveClass(input: z.input<typeof classSchema>): Promise<Act
       p_vocab_book: item.vocabBook,
       p_wg_book: item.wgBook,
       p_rl_book: item.rlBook,
+      p_test_question_count: item.questionCount,
+      p_test_written_count: item.writtenCount,
+      p_test_difficulty: item.difficulty,
+      p_test_language: item.language,
       p_expected_updated_at: item.updatedAt,
     });
     revalidatePath("/", "layout");

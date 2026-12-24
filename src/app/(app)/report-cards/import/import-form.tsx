@@ -51,6 +51,7 @@ export function ImportForm({
   classes,
   levels,
   cards,
+  followsStudents,
   canRegister,
 }: {
   examId: string;
@@ -59,6 +60,7 @@ export function ImportForm({
   classes: ClassRow[];
   levels: { id: string; name: string }[];
   cards: ReportCardRow[];
+  followsStudents: boolean;
   /** 새 학생과 새 반까지 함께 만들 수 있는지. */
   canRegister: boolean;
 }) {
@@ -77,9 +79,10 @@ export function ImportForm({
         classes,
         levels,
         cards,
+        followsStudents,
         choices,
       }),
-    [file, students, classes, levels, cards, choices],
+    [file, students, classes, levels, cards, followsStudents, choices],
   );
   const count = (status: PlannedRow["status"]) =>
     plan.rows.filter((item) => item.status === status).length;

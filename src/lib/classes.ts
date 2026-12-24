@@ -1,5 +1,6 @@
 import type { ClassKind } from "@/lib/config/school";
 import type { StaffRole } from "@/lib/config/staff";
+import type { Difficulty, QuestionCount, QuestionLanguage } from "@/lib/test-settings";
 
 export type ClassRow = {
   id: string;
@@ -14,7 +15,7 @@ export type ClassRow = {
   time_slot: string | null;
   teacher_id: string | null;
   teacher_name: string | null;
-  /** 직원 계정이 없으면 null. */
+  /** 담당이 없으면 null. */
   teacher_role: StaffRole | null;
   default_vocab_book: string | null;
   default_wg_book: string | null;
@@ -24,6 +25,10 @@ export type ClassRow = {
   updated_at: string;
   enrolled_count: number;
   paused_count: number;
+  test_question_count: QuestionCount;
+  test_written_count: number;
+  test_difficulty: Difficulty;
+  test_language: QuestionLanguage;
 };
 
 /** DB의 classes.name_key와 같은 규칙. 공백, 하이픈, 대소문자만 다른 이름은 같은 반이다. */

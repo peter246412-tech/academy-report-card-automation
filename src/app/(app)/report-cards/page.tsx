@@ -47,7 +47,7 @@ export default async function ReportCardsPage({ searchParams }: PageProps<"/repo
   const rows = classes.flatMap((item) => examClasses.filter((row) => row.class_id === item.id));
   const regular = rows.filter((row) => !row.is_removed);
   const removed = rows.filter((row) => row.is_removed);
-  const targets = cards.filter((card) => card.is_target);
+  const targets = cards.filter((card) => card.is_target && card.is_listed);
   const grammar = classes.filter(
     (item) => item.kind === "grammar" && targets.some((card) => card.grammar_class_id === item.id),
   );
@@ -60,44 +60,51 @@ export default async function ReportCardsPage({ searchParams }: PageProps<"/repo
         title="성적표 작성"
         description="중간고사나 기말고사를 고르고 반 이름을 누르면 점수와 코멘트를 볼 수 있어요."
         actions={
-          canEdit && (
-            <>
-              {exam && (
-                <MoreActions>
-                  <TermLink
-                    plain
-                    href={`/report-cards/import?exam=${exam.id}`}
-                    className={buttonVariants({ variant: "outline", size: "lg" })}
-                  >
-                    기존 성적 가져오기
-                  </TermLink>
-                  <ExamDialog
-                    key={exam.updated_at}
-                    term={term}
-                    exam={exam}
-                    kinds={EXAM_KINDS.filter(
-                      (kind) => kind === exam.kind || unusedKinds.includes(kind),
-                    )}
-                  />
-                  <DeleteDialog
-                    label="성적표 삭제"
-                    size="lg"
-                    title={`${name}를 삭제할까요?`}
-                    onDelete={deleteExam.bind(null, exam.id)}
-                    next={`/report-cards?term=${term.id}`}
-                  >
-                    {written > 0
-                      ? `${name}를 삭제하면 점수·코멘트 ${written}명분이 함께 삭제됩니다. 확정한 시상도 지워집니다. `
-                      : `${name}를 삭제합니다. 아직 입력한 점수나 코멘트는 없습니다. `}
-                    학생과 반은 그대로 남습니다. 삭제하면 되돌릴 수 없습니다.
-                  </DeleteDialog>
-                </MoreActions>
-              )}
-              {unusedKinds.length > 0 && (
-                <ExamDialog key={unusedKinds.join()} term={term} kinds={unusedKinds} />
-              )}
-            </>
-          )
+          <>
+            {canEdit && exam && (
+              <MoreActions>
+                <TermLink
+                  plain
+                  href={`/report-cards/import?exam=${exam.id}`}
+                  className={buttonVariants({ variant: "outline", size: "lg" })}
+                >
+                  기존 성적 가져오기
+                </TermLink>
+                <ExamDialog
+                  key={exam.updated_at}
+                  term={term}
+                  exam={exam}
+                  kinds={EXAM_KINDS.filter(
+                    (kind) => kind === exam.kind || unusedKinds.includes(kind),
+                  )}
+                />
+                <DeleteDialog
+                  label="성적표 삭제"
+                  size="lg"
+                  title={`${name}를 삭제할까요?`}
+                  onDelete={deleteExam.bind(null, exam.id)}
+                  next={`/report-cards?term=${term.id}`}
+                >
+                  {written > 0
+                    ? `${name}를 삭제하면 점수·코멘트 ${written}명분이 함께 삭제됩니다. 확정한 시상도 지워집니다. `
+                    : `${name}를 삭제합니다. 아직 입력한 점수나 코멘트는 없습니다. `}
+                  학생과 반은 그대로 남습니다. 삭제하면 되돌릴 수 없습니다.
+                </DeleteDialog>
+              </MoreActions>
+            )}
+            {exam && (
+              <TermLink
+                plain
+                href={`/report-cards/${exam.id}/awards`}
+                className={buttonVariants({ variant: "outline", size: "lg" })}
+              >
+                시상
+              </TermLink>
+            )}
+            {canEdit && unusedKinds.length > 0 && (
+              <ExamDialog key={unusedKinds.join()} term={term} kinds={unusedKinds} />
+            )}
+          </>
         }
       />
       {!can(role, "grades") && !locked && <ViewOnly permission="grades" what="성적표와 성적은" />}
@@ -140,7 +147,6 @@ export default async function ReportCardsPage({ searchParams }: PageProps<"/repo
                   <Th>반</Th>
                   <Th className="text-right">학생</Th>
                   <Th className="pl-10">점수를 넣은 학생</Th>
-                  <Th>시상</Th>
                   <Th>성적표</Th>
                 </tr>
               </thead>
@@ -155,11 +161,6 @@ export default async function ReportCardsPage({ searchParams }: PageProps<"/repo
                     <Td className="text-right tabular-nums">{row.student_count}</Td>
                     <Td className="pl-10 tabular-nums">{row.entered_count}명</Td>
                     <Td>
-                      <TermLink href={`/report-cards/${exam.id}/${row.class_id}/awards`}>
-                        {row.award_count > 0 ? `확정 ${row.award_count}건` : "순위 보기"}
-                      </TermLink>
-                    </Td>
-                    <Td>
                       <TermLink
                         href={`/report-cards/${exam.id}/${row.class_id}/print`}
                         aria-label={`${row.class_name_snapshot} 성적표 인쇄`}
@@ -170,7 +171,7 @@ export default async function ReportCardsPage({ searchParams }: PageProps<"/repo
                   </tr>
                 ))}
                 {regular.length === 0 && (
-                  <EmptyRow colSpan={5}>
+                  <EmptyRow colSpan={4}>
                     {locked
                       ? "입력한 반이 없습니다."
                       : "정규반에 다니는 재원생이 없습니다. [학생관리]에서 학생을 등록하고 반을 정하면 저절로 들어옵니다."}
@@ -198,7 +199,7 @@ export default async function ReportCardsPage({ searchParams }: PageProps<"/repo
                       <tr key={item.id} className="hover:bg-muted/60">
                         <Td>
                           <TermLink href={`/report-cards/${exam.id}/${item.id}`}>
-                            {item.name}
+                            {members[0].grammar_class_name_snapshot}
                           </TermLink>
                         </Td>
                         <Td className="whitespace-normal">

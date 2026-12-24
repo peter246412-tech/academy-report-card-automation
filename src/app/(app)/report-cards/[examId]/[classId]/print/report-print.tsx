@@ -36,6 +36,7 @@ export function ReportPrint({
   checks,
   awardsConfirmed,
   path,
+  awardsHref,
   fileNames,
   zipName,
 }: {
@@ -46,6 +47,7 @@ export function ReportPrint({
   awardsConfirmed: boolean;
   /** 성적 입력 화면 주소. */
   path: string;
+  awardsHref: string;
   /** 성적표마다 PDF 파일 이름. */
   fileNames: Record<string, string>;
   zipName: string;
@@ -166,7 +168,7 @@ export function ReportPrint({
                     </TermLink>
                   )}
                   {!awardsConfirmed && (
-                    <TermLink href={`${path}/awards`} className="inline-flex min-h-10 items-center">
+                    <TermLink href={awardsHref} className="inline-flex min-h-10 items-center">
                       시상 확정하러 가기
                     </TermLink>
                   )}

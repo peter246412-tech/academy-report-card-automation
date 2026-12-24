@@ -95,7 +95,7 @@ describe("역할별 권한", () => {
     ).toEqual(who);
     expect(
       await whoCan(
-        "select save_student(id, '바꾼이름', 3, enrolled_at, updated_at) from students where id = $1",
+        "select save_student_cell(id, 'name', '바꾼이름', name) from students where id = $1",
         [ids.student],
       ),
     ).toEqual(who);
@@ -147,8 +147,8 @@ describe("역할별 권한", () => {
 
   it("반 만들기와 수정, 담당 지정, 요일·시간 선택지는 원장과 데스크실장이 한다", async () => {
     for (const sql of [
-      "select save_class(null, 'grammar', '새반', null, null, null, null, null, null, null, null)",
-      "select save_teacher(null, '새선생', null, true, null)",
+      "select save_class(null, 'grammar', '새반', null, null, null, null, null, null, null, 20, 4, 'basic', 'ko', null)",
+      "select save_teacher(null, '새선생', null, 'teacher', true, null)",
       `select set_class_teacher('${ids.regular}', null, (select teacher_id from classes where id = '${ids.regular}'))`,
       `select save_class_options('["월"]', '["1:00"]',
         (select value from settings where key = 'class_days'),
@@ -204,7 +204,7 @@ describe("역할별 권한", () => {
     const fresh = await value("select register_student('새학생', 1, '2026-10-01', null, null)");
     expect(await whoCan("select delete_student($1)", [fresh])).toEqual(["admin", "desk"]);
     const empty = await value(
-      "select save_class(null, 'grammar', '빈반', null, null, null, null, null, null, null, null)",
+      "select save_class(null, 'grammar', '빈반', null, null, null, null, null, null, null, 20, 4, 'basic', 'ko', null)",
     );
     expect(await whoCan("select delete_class($1)", [empty])).toEqual(["admin", "desk"]);
     const term = await value("select open_term(2027, 1, '2027-04-01', '2027-06-30')");
@@ -281,7 +281,9 @@ describe("담당 목록", () => {
     rows(`select name, email, role, is_active from teacher_list where ${where} order by name`);
 
   it("선생님과 조교는 저절로 들어가고 데스크실장은 들어가지 않는다", async () => {
-    expect(await listed("role is not null")).toEqual([
+    expect(await listed("true")).toEqual([
+      // 이름만 등록한 조교도 역할과 함께 나온다.
+      { name: "가상두리", email: null, role: "assistant", is_active: true },
       { name: "가상선생", email: "teacher-preview@example.com", role: "teacher", is_active: true },
       {
         name: "가상조교",
@@ -326,51 +328,105 @@ describe("담당 목록", () => {
 });
 
 describe("학생 연락처", () => {
-  const SAVE_CONTACT =
-    "select save_student_contact($1, $2, $3, true, '가상초', '02-000-0000', '3', $4)";
-  const guardians = JSON.stringify([
-    { relation: "mother", phone: "010-0000-0001" },
-    { relation: "other", phone: "010-0000-0002" },
-  ]);
-  const read = () =>
-    rows<{ updated_at: string; guardians: unknown[]; phone: string | null }>(
-      "select * from student_contact_list where id = $1",
-      [ids.student],
-    );
+  const SAVE = "select save_student_cell($1, $2, $3, $4)";
+  const cell = (field: string, to: string | null, from: string | null = null) =>
+    db.query(SAVE, [ids.student, field, to, from]);
+  const read = async () =>
+    (
+      await rows<Record<string, unknown>>(
+        `select phone, mother_phone, father_phone, parent_code, care_pickup, care_school
+         from student_list where id = $1`,
+        [ids.student],
+      )
+    )[0];
 
   it("원장과 데스크실장만 고치고, 승인된 직원은 모두 본다", async () => {
-    const params = [ids.student, "010-0000-0000", guardians, null];
-    expect(await whoCan(SAVE_CONTACT, params)).toEqual(["admin", "desk"]);
-    await db.query(SAVE_CONTACT, params);
-    const [saved] = await read();
-    expect(saved.guardians).toEqual(JSON.parse(guardians));
+    expect(await whoCan(SAVE, [ids.student, "mother_phone", "010-0000-0001", null])).toEqual([
+      "admin",
+      "desk",
+    ]);
+    await cell("mother_phone", "010-0000-0001");
     for (const role of ROLES) {
       await as(role);
-      expect((await read()).length, role).toBe(role === "waiting" ? 0 : 1);
-      expect((await rows("select 1 from student_guardians")).length, role).toBe(
-        role === "waiting" ? 0 : 2,
+      expect((await read())?.mother_phone, role).toBe(
+        role === "waiting" ? undefined : "010-0000-0001",
+      );
+      expect((await rows("select 1 from student_guardians")).length > 0, role).toBe(
+        role !== "waiting",
       );
     }
     await as("teacher");
     expect(await rows("delete from student_guardians returning 1")).toEqual([]);
-    await as("admin");
-    expect(await whoCan(SAVE_CONTACT, [ids.student, null, "[]", saved.updated_at])).toEqual([
-      "admin",
-      "desk",
+  });
+
+  it("학부모 코드는 엄마 번호 뒤 4자리이고, 직접 적으면 번호가 바뀌어도 그대로다", async () => {
+    await cell("mother_phone", "010-0000-1111");
+    expect((await read()).parent_code).toBe("1111");
+    await cell("mother_phone", "010-0000-2222", "010-0000-1111");
+    expect((await read()).parent_code).toBe("2222");
+    await cell("parent_code", "7777", "2222");
+    await cell("mother_phone", "010-0000-3333", "010-0000-2222");
+    expect((await read()).parent_code).toBe("7777");
+    // 비우면 기본값으로 돌아간다.
+    await cell("parent_code", null, "7777");
+    expect((await read()).parent_code).toBe("3333");
+    await expectRejected(db, SAVE, /student_contacts_parent_code/, [
+      ids.student,
+      "parent_code",
+      "12",
+      "3333",
     ]);
   });
 
-  it("다른 사람이 먼저 저장했으면 덮어쓰지 않고, 잘못된 번호는 막는다", async () => {
-    await db.query(SAVE_CONTACT, [ids.student, null, guardians, null]);
-    await expectRejected(db, SAVE_CONTACT, /stale_data/, [ids.student, null, "[]", null]);
-    await expectRejected(db, SAVE_CONTACT, /stale_data/, [ids.student, null, "[]", "2020-01-01"]);
-    const [{ updated_at }] = await read();
-    await expectRejected(db, SAVE_CONTACT, /student_contacts_phone/, [
+  it("칸마다 따로 저장하고, 다른 사람이 먼저 바꾼 칸은 덮어쓰지 않는다", async () => {
+    await cell("father_phone", "010-0000-0002");
+    await cell("mother_phone", "010-0000-0001");
+    await cell("care_pickup", "true", "false");
+    await cell("care_school", "가상초");
+    await cell("father_phone", null, "010-0000-0002");
+    expect(await read()).toEqual({
+      phone: null,
+      mother_phone: "010-0000-0001",
+      father_phone: null,
+      parent_code: "0001",
+      care_pickup: true,
+      care_school: "가상초",
+    });
+    await expectRejected(db, SAVE, /stale_data/, [ids.student, "care_school", "다른초", null]);
+    await expectRejected(db, SAVE, /student_contacts_phone/, [
       ids.student,
+      "phone",
       "전화없음",
-      "[]",
-      updated_at,
+      null,
     ]);
-    expect((await read())[0].guardians).toHaveLength(2);
+    await expectRejected(db, SAVE, /unknown_field|stale_data/, [ids.student, "status", "x", null]);
+  });
+
+  it("신입 등록 때 적은 연락처와 학부모 코드를 함께 저장한다", async () => {
+    const id = await value<string>(
+      "select register_new_student('상세입력', 2, private.today(), null, null, $1)",
+      [
+        JSON.stringify({
+          mother_phone: "010-0000-9999",
+          parent_code: "1234",
+          care_pickup: "true",
+          care_school: "가상초",
+          phone: null,
+        }),
+      ],
+    );
+    expect(
+      await rows(
+        "select mother_phone, parent_code, care_pickup, care_school from student_list where id = $1",
+        [id],
+      ),
+    ).toEqual([
+      {
+        mother_phone: "010-0000-9999",
+        parent_code: "1234",
+        care_pickup: true,
+        care_school: "가상초",
+      },
+    ]);
   });
 });

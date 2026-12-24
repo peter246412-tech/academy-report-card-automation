@@ -12,10 +12,12 @@ import { nameWithRole, STAFF_ROLE_LABELS } from "@/lib/config/staff";
 import type { TeacherRow } from "@/lib/data/school";
 import { cn } from "@/lib/utils";
 import { setClassTeacher } from "./teacher-actions";
-import { TeacherDialog } from "./teacher-dialog";
 
-const ALL = "";
-const NONE = "none";
+const VIEWS = [
+  { value: "regular", label: "정규반", matches: (item: ClassRow) => item.kind === "regular" },
+  { value: "grammar", label: "문법반", matches: (item: ClassRow) => item.kind === "grammar" },
+  { value: "none", label: "담당 미정", matches: (item: ClassRow) => !item.teacher_id },
+] as const;
 
 export function ClassTable({
   classes,
@@ -26,70 +28,46 @@ export function ClassTable({
   teachers: TeacherRow[];
   canEdit: boolean;
 }) {
-  const requested = useSearchParams().get("teacher") ?? ALL;
-  const [filter, setFilter] = useState(requested);
-  const selectedTeacher = teachers.find((teacher) => teacher.id === filter);
-  const active = selectedTeacher || filter === NONE ? filter : ALL;
+  const requested = useSearchParams().get("view");
+  const [selected, setSelected] = useState(requested);
+  const view = VIEWS.find((item) => item.value === selected) ?? VIEWS[0];
+  const visible = classes.filter(view.matches);
 
-  const matches = (item: ClassRow, value: string) =>
-    value === ALL || (item.teacher_id ?? NONE) === value;
-  const visible = classes.filter((item) => matches(item, active));
-  const chips = [
-    { value: ALL, label: "전체", role: null },
-    ...teachers.map(({ id, name, role }) => ({ value: id, label: name, role })),
-    { value: NONE, label: "담당 미정", role: null },
-  ];
-
-  // 상세 화면에 다녀와도 필터가 남도록 주소에 함께 적는다.
+  // 상세 화면에 다녀와도 고른 칩이 남도록 주소에 함께 적는다.
   function select(value: string) {
-    setFilter(value);
+    setSelected(value);
     const params = new URLSearchParams(window.location.search);
-    if (value) params.set("teacher", value);
-    else params.delete("teacher");
+    if (value === VIEWS[0].value) params.delete("view");
+    else params.set("view", value);
     const query = params.toString();
     window.history.replaceState(null, "", query ? `?${query}` : window.location.pathname);
   }
 
   return (
     <>
-      <div className="mb-7 flex flex-wrap items-center gap-2">
-        <div role="group" aria-label="담당별 보기" className="flex flex-wrap gap-2">
-          {chips.map((chip) => {
-            const count = classes.filter((item) => matches(item, chip.value)).length;
-            const pressed = chip.value === active;
-            return (
-              <button
-                key={chip.value}
-                type="button"
-                aria-pressed={pressed}
-                onClick={() => select(chip.value)}
-                className={cn(
-                  "h-11 rounded-full border px-4 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:h-10",
-                  pressed
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : chip.value === NONE && count > 0
-                      ? "border-notice-border bg-notice text-notice-foreground"
-                      : "bg-card text-secondary-foreground hover:border-gold",
-                )}
-              >
-                {chip.label}
-                {chip.role && (
-                  <span className="text-xs"> · {STAFF_ROLE_LABELS[chip.role]}</span>
-                )}{" "}
-                <span className="tabular-nums">{count}</span>
-              </button>
-            );
-          })}
-        </div>
-        {canEdit && selectedTeacher && (
-          <div className="ml-auto">
-            <TeacherDialog
-              key={selectedTeacher.updated_at}
-              teacher={selectedTeacher}
-              onRemoved={() => select(ALL)}
-            />
-          </div>
-        )}
+      <div role="group" aria-label="반 골라 보기" className="mb-7 flex flex-wrap gap-2">
+        {VIEWS.map((item) => {
+          const count = classes.filter(item.matches).length;
+          const pressed = item === view;
+          return (
+            <button
+              key={item.value}
+              type="button"
+              aria-pressed={pressed}
+              onClick={() => select(item.value)}
+              className={cn(
+                "h-11 rounded-full border px-4 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:h-10",
+                pressed
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : item.value === "none" && count > 0
+                    ? "border-notice-border bg-notice text-notice-foreground"
+                    : "bg-card text-secondary-foreground hover:border-gold",
+              )}
+            >
+              {item.label} <span className="tabular-nums">{count}</span>
+            </button>
+          );
+        })}
       </div>
 
       <DataTable>
@@ -128,9 +106,11 @@ export function ClassTable({
             <EmptyRow colSpan={5}>
               {classes.length === 0
                 ? canEdit
-                  ? "아직 반이 없습니다. 오른쪽 위 [반 추가]를 눌러 시작하세요."
+                  ? "아직 반이 없습니다. 오른쪽 위 [반 만들기]를 눌러 시작하세요."
                   : "아직 반이 없습니다. 원장님이나 데스크실장님이 반을 만들면 여기에 나옵니다."
-                : "해당하는 반이 없습니다. 위에서 [전체]를 눌러 보세요."}
+                : view.value === "none"
+                  ? "담당 미정인 반이 없습니다. 모든 반에 담당이 있습니다."
+                  : `아직 ${view.label}이 없습니다.${canEdit ? " 오른쪽 위 [반 만들기]를 눌러 주세요." : ""}`}
             </EmptyRow>
           )}
         </tbody>

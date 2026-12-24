@@ -13,19 +13,16 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
+import { STAFF_ROLE_LABELS, TEACHER_ROLES } from "@/lib/config/staff";
 import type { TeacherRow } from "@/lib/data/school";
 import { saveTeacher } from "./teacher-actions";
 
 /** teacher가 없으면 새로 추가한다. */
-export function TeacherDialog({
-  teacher,
-  onRemoved,
-}: {
-  teacher?: TeacherRow;
-  onRemoved?: () => void;
-}) {
+export function TeacherDialog({ teacher }: { teacher?: TeacherRow }) {
   const [open, setOpen] = useState(false);
   const { pending, error, save } = useSave();
+  const ownRole = teacher?.role === "assistant" ? "assistant" : "teacher";
 
   function onSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -36,6 +33,7 @@ export function TeacherDialog({
           id: teacher?.id ?? null,
           name: value("name"),
           email: value("email"),
+          role: teacher?.has_account ? ownRole : (value("role") as typeof ownRole),
           isActive: true,
           updatedAt: teacher?.updated_at ?? null,
         }),
@@ -46,8 +44,12 @@ export function TeacherDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size={teacher ? "default" : "lg"}>
-          {teacher ? "담당 정보 수정" : "담당 추가"}
+        <Button
+          variant="outline"
+          size={teacher ? "default" : "lg"}
+          aria-label={teacher && `${teacher.name} 수정`}
+        >
+          {teacher ? "수정" : "담당 추가"}
         </Button>
       </DialogTrigger>
       <DialogContent>
@@ -64,6 +66,24 @@ export function TeacherDialog({
               <Input id={id} name="name" defaultValue={teacher?.name} autoComplete="off" required />
             )}
           </Field>
+          {teacher?.has_account ? (
+            <p className="text-sm">
+              역할: {STAFF_ROLE_LABELS[teacher.role]}. 직원 계정의 역할이라 원장님이 직원 목록에서
+              바꿉니다.
+            </p>
+          ) : (
+            <Field label="역할">
+              {(id) => (
+                <NativeSelect id={id} name="role" defaultValue={ownRole} className="w-full">
+                  {TEACHER_ROLES.map((role) => (
+                    <option key={role} value={role}>
+                      {STAFF_ROLE_LABELS[role]}
+                    </option>
+                  ))}
+                </NativeSelect>
+              )}
+            </Field>
+          )}
           <Field label="이메일 (선택)">
             {(id) => (
               <Input
@@ -99,13 +119,11 @@ export function TeacherDialog({
                     id: teacher.id,
                     name: teacher.name,
                     email: teacher.email ?? "",
+                    role: ownRole,
                     isActive: false,
                     updatedAt: teacher.updated_at,
                   });
-                  if (result.ok) {
-                    setOpen(false);
-                    onRemoved?.();
-                  }
+                  if (result.ok) setOpen(false);
                   return result;
                 }}
               >

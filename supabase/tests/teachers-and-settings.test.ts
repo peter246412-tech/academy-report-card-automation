@@ -30,7 +30,7 @@ async function one<T>(sql: string, params: unknown[] = []) {
   return (await db.query<T>(sql, params)).rows[0];
 }
 const addTeacher = async (name: string, email: string | null = null) =>
-  (await one<{ id: string }>("select save_teacher(null, $1, $2, true, null) as id", [name, email]))
+  (await one<{ id: string }>("select save_teacher(null, $1, $2, 'assistant', true, null) as id", [name, email]))
     .id;
 const classId = async (name: string) =>
   (await one<{ id: string }>("select id from classes where name = $1", [name])).id;
@@ -45,11 +45,11 @@ describe("선생님", () => {
     );
     expect(rows).toEqual([
       { name: "가상 선생님", has_account: true, role: "teacher" },
-      { name: "이름만", has_account: false, role: null },
+      { name: "이름만", has_account: false, role: "assistant" },
     ]);
     await expectRejected(
       db,
-      "select save_teacher(null, '이름만', null, true, null)",
+      "select save_teacher(null, '이름만', null, 'teacher', true, null)",
       /teachers_active_name_key/,
     );
   });
@@ -93,7 +93,7 @@ describe("선생님", () => {
   it("반을 맡은 선생님은 뺄 수 없고, 뺀 선생님에게는 반을 맡길 수 없다", async () => {
     const teacher = await addTeacher("담당자");
     const target = await classId("A");
-    const remove = `select save_teacher(id, name, email, false, updated_at) from teachers where id = '${teacher}'`;
+    const remove = `select save_teacher(id, name, email, role, false, updated_at) from teachers where id = '${teacher}'`;
     await db.query("update classes set teacher_id = $2 where id = $1", [target, teacher]);
     await expectRejected(db, remove, /teacher_has_classes/);
     await db.query(ASSIGN, [target, null, teacher]);
@@ -157,7 +157,7 @@ it("미승인 계정과 로그아웃 상태에서는 새 표를 볼 수 없다",
   }
   await expectRejected(
     db,
-    "select save_teacher(null, '침입', null, true, null)",
+    "select save_teacher(null, '침입', null, 'teacher', true, null)",
     /row-level security/,
   );
   await db.exec("set local role anon");

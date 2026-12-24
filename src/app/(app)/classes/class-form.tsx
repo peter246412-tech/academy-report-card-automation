@@ -5,6 +5,7 @@ import { useState, type SubmitEvent } from "react";
 import { bookListId } from "@/components/app/book-lists";
 import { Field, formValues, SaveButton, SaveMessage, useSave } from "@/components/app/form";
 import { Card, Section } from "@/components/app/page-layout";
+import { TestSettingsFields } from "@/components/app/test-settings-fields";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -13,6 +14,11 @@ import { CLASS_KIND_LABELS, CLASS_KINDS, type ClassKind } from "@/lib/config/sch
 import { nameWithRole } from "@/lib/config/staff";
 import type { ClassFormOptions } from "@/lib/data/school";
 import { withTerm } from "@/lib/terms";
+import {
+  DEFAULT_TEST_SETTINGS,
+  type Difficulty,
+  type QuestionLanguage,
+} from "@/lib/test-settings";
 import { saveClass } from "./actions";
 
 const FORM_ID = "class-form";
@@ -48,6 +54,10 @@ export function ClassForm({
           vocabBook: value("vocabBook"),
           wgBook: value("wgBook"),
           rlBook: value("rlBook"),
+          questionCount: value("questionCount"),
+          writtenCount: value("writtenCount"),
+          difficulty: value("difficulty") as Difficulty,
+          language: value("language") as QuestionLanguage,
           updatedAt: item?.updated_at ?? null,
         }),
       (id) => {
@@ -133,7 +143,7 @@ export function ClassForm({
                   {/* 폐강한 반의 담당이 목록에서 빠졌어도 저장할 때 지워지지 않게 한다. */}
                   {item?.teacher_id && !options.teachers.some((t) => t.id === item.teacher_id) && (
                     <option value={item.teacher_id}>
-                      {nameWithRole(item.teacher_name ?? "", item.teacher_role)}
+                      {item.teacher_name}
                     </option>
                   )}
                   {options.teachers.map((teacher) => (
@@ -190,6 +200,24 @@ export function ClassForm({
                 />
               )}
             </Field>
+            <div className="col-span-full mt-2 border-t border-border-soft pt-5">
+              <h3 className="font-semibold">시험지 기본값</h3>
+              <p className="mt-0.5 text-sm">
+                이 반의 시험지를 새로 만들 때 처음부터 골라져 있습니다. 만들 때 바꿀 수 있습니다.
+              </p>
+            </div>
+            <TestSettingsFields
+              value={
+                item
+                  ? {
+                      questionCount: item.test_question_count,
+                      writtenCount: item.test_written_count,
+                      difficulty: item.test_difficulty,
+                      language: item.test_language,
+                    }
+                  : DEFAULT_TEST_SETTINGS
+              }
+            />
           </fieldset>
           <div className="col-span-full has-[>:only-child:empty]:hidden">
             <SaveMessage error={error} />

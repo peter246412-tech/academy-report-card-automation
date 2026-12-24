@@ -17,8 +17,9 @@ declare
     'class_teacher_history', 'class_teacher_changes', 'staff_allowlist',
     'exams', 'exam_classes', 'report_cards', 'report_card_subjects', 'exam_average_snapshots',
     'award_results', 'exam_averages', 'report_card_list', 'exam_class_list', 'award_result_list',
-    'student_contacts', 'student_guardians', 'student_contact_list',
+    'student_contacts', 'student_guardians',
     'writing_sentences', 'writing_tests', 'writing_test_classes', 'writing_test_students',
+    'writing_test_class_list',
     'writing_test_list', 'exam_templates', 'textbooks', 'textbook_pages', 'textbook_list',
     'exam_papers'
   ];
@@ -113,18 +114,18 @@ begin
       if sqlerrm <> 'stale_data' then raise; end if;
   end;
   select public.save_class(
-    null, 'grammar', 'access-check', null, null, null, teacher, null, null, null, null
+    null, 'grammar', 'access-check', null, null, null, teacher, null, null, null,
+    20, 4, 'basic', 'ko', null
   ) into class;
   select public.save_class(
     null, 'regular', 'access-check-regular', (select id from public.levels limit 1),
-    null, null, teacher, null, null, null, null
+    null, null, teacher, null, null, null, 20, 4, 'basic', 'ko', null
   ) into regular;
 
   -- 데스크실장: 학생과 연락처는 고치고 점수는 고치지 못한다.
   select public.register_student('가상 학생', null, '2026-01-01', regular, class) into student;
-  perform public.save_student_contact(
-    student, null, '[{"relation": "mother", "phone": "010-0000-0000"}]', false, null, null, null, null
-  );
+  perform public.save_student_cell(student, 'mother_phone', '010-0000-0000', null);
+  perform public.undo_withdraw(public.withdraw_students(array[student]));
   begin
     perform public.save_exam(null, open_term, 'midterm', '가상', '', '2099-04-01', null);
     raise exception '데스크실장이 시험을 만들 수 있습니다';
@@ -138,7 +139,7 @@ begin
     when insufficient_privilege then null;
   end;
   begin
-    perform public.save_textbook(null, 'reading', 'access-check', null, null);
+    perform public.save_textbook(null, 'reading', 'access-check', null);
     raise exception '데스크실장이 교재를 등록할 수 있습니다';
   exception
     when insufficient_privilege then null;
@@ -164,6 +165,19 @@ begin
     raise exception '선생님 계정이 학생을 등록할 수 있습니다';
   exception
     when insufficient_privilege then null;
+  end;
+  begin
+    perform public.save_student_cell(student, 'phone', '010-0000-0000', null);
+    raise exception '선생님 계정이 학생 연락처를 고칠 수 있습니다';
+  exception
+    when raise_exception then
+      if sqlerrm <> 'stale_data' then raise; end if;
+  end;
+  begin
+    perform public.withdraw_students(array[student]);
+    if exists (select 1 from public.student_list where id = student and status = 'withdrawn') then
+      raise exception '선생님 계정이 학생을 퇴원시킬 수 있습니다';
+    end if;
   end;
   begin
     perform public.add_staff('access-check-new@example.com', '가상 직원', 'admin');
@@ -227,7 +241,7 @@ begin
       jsonb_build_object('student_id', student, 'student_name', '가상', 'units', '["99-99"]'::jsonb)
     ))
   )) into writing;
-  select public.save_textbook(null, 'reading', 'access-check', null, null) into book;
+  select public.save_textbook(null, 'reading', 'access-check', null) into book;
   perform public.save_textbook_body(
     book, '[{"unit_no": 1, "unit_title": null, "text": "Fake."}]', false, null, null
   );

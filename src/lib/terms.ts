@@ -14,6 +14,14 @@ export function sortTerms(terms: readonly Term[]): Term[] {
 }
 
 /**
+ * 작성 중인 분기인지. 이 분기의 성적표는 학년과 반을 학생관리에서 그대로 가져온다.
+ * 고치려고 잠금을 푼 지난 분기는 시험 당시 값을 지킨다. DB의 private.follows_students와 같다.
+ */
+export function followsStudents(terms: readonly Term[], term: Term): boolean {
+  return term.status === "open" && sortTerms(terms)[0].id === term.id;
+}
+
+/**
  * 주소의 분기가 없거나 잘못되면 오늘이 속한 분기를 고른다. 아직 열지 않은 분기면 열려 있는
  * 최신 분기를, 그것도 없으면 가장 최근 분기를 고른다.
  */

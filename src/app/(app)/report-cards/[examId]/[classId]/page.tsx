@@ -30,7 +30,7 @@ export default async function ClassScoresPage({
 }: PageProps<"/report-cards/[examId]/[classId]">) {
   const { examId, classId } = await params;
   const path = `/report-cards/${examId}/${classId}`;
-  const { exam, item, term, locked } = await loadExamClass(
+  const { exam, item, term, locked, followsStudents } = await loadExamClass(
     { examId, classId },
     (await searchParams).term,
     path,
@@ -49,13 +49,16 @@ export default async function ClassScoresPage({
   if (isRegular && !row) notFound();
 
   // '응시 안 함'인 학생은 다시 넣을 수 있게 정규반 화면에만 남긴다.
-  const cards = examCards.filter((card) =>
+  const members = examCards.filter((card) =>
     isRegular ? card.class_id === item.id : card.is_target && card.grammar_class_id === item.id,
   );
+  const cards = members.filter((card) => card.is_listed);
+  const withdrawn = members.filter((card) => !card.is_listed && card.is_target);
   const absent = cards.filter((card) => !card.is_target).length;
-  const written = cards.filter((card) => !isBlankCard(card)).length;
+  const written = members.filter((card) => !isBlankCard(card)).length;
   const recorded = new Set(examCards.map((card) => card.student_id));
-  const name = row?.class_name_snapshot ?? `문법반 ${item.name}`;
+  const name =
+    row?.class_name_snapshot ?? `문법반 ${cards[0]?.grammar_class_name_snapshot ?? item.name}`;
   const report = `${termLabel(term)} ${EXAM_KIND_LABELS[exam.kind]}`;
 
   return (
@@ -117,16 +120,26 @@ export default async function ClassScoresPage({
           )
           .map(({ id, name }) => ({ id, name }))}
         canEdit={canEdit}
+        followsStudents={followsStudents}
         aiReady={getPolishProvider() !== null}
         links={
           isRegular
             ? [
-                { href: `${path}/awards?term=${term.id}`, label: "시상" },
+                {
+                  href: `/report-cards/${exam.id}/awards?term=${term.id}#${item.id}`,
+                  label: "시상",
+                },
                 { href: `${path}/print?term=${term.id}`, label: "성적표 인쇄 · PDF" },
               ]
             : []
         }
       />
+      {withdrawn.length > 0 && (
+        <p className="mt-4 text-sm">
+          퇴원한 학생({withdrawn.map((card) => card.student_name).join(", ")})은 이 화면과 성적표
+          인쇄에서 빠지고, 넣은 점수는 반 평균에만 남아 있습니다.
+        </p>
+      )}
     </>
   );
 }

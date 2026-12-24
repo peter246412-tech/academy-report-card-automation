@@ -160,32 +160,113 @@ describe("성적표 자동 구성", () => {
     ]);
   });
 
-  it("아직 입력하지 않은 성적표는 학생관리를 따라가고, 입력한 성적표는 그때 반을 지킨다", async () => {
+  /** 학생들의 성적표에 적힌 반, 교재, 학년. */
+  const info = (names: string[]) =>
+    rows(
+      `select student_name as name, class_name_snapshot as class, vocab_book as book,
+         grammar_class_name_snapshot as grammar, school_grade_snapshot as grade
+       from report_card_list where exam_id = $1 and student_name = any ($2) order by student_name`,
+      [exam, `{${names.join(",")}}`],
+    );
+  const setGrade = (student: string, grade: number | null) =>
+    db.query("update students set school_grade = $2 where id = $1", [student, grade]);
+
+  it("점수를 넣은 뒤에도 학년과 반은 학생관리를 바로 따라가고 점수와 교재는 남는다", async () => {
     const blank = await addStudent("빈성적", "Starter1", "A");
     const scored = await addStudent("입력함", "Starter1", "A");
-    await score(scored, { writing: "80" });
+    await score(scored, { writing: "80", grammar: "70" });
     for (const student of [blank, scored]) {
       await move(student, "Starter1", "Inter1");
       await move(student, "A", "B", "grammar");
+      await setGrade(student, 5);
     }
-    const read = () =>
-      rows(
-        `select student_name as name, class_name_snapshot as class, vocab_book as book,
-           grammar_class_name_snapshot as grammar
-         from report_card_list where exam_id = $1 and student_name in ('빈성적', '입력함')
-         order by student_name`,
-        [exam],
-      );
-    // 입력함도 Grammar 점수는 아직 없어 문법반은 따라간다.
-    expect(await read()).toEqual([
-      { name: "빈성적", class: "Inter1", book: "가상 단어 4", grammar: "B" },
-      { name: "입력함", class: "Starter1", book: "가상 단어 1", grammar: "B" },
+    expect(await info(["빈성적", "입력함"])).toEqual([
+      { name: "빈성적", class: "Inter1", book: "가상 단어 4", grammar: "B", grade: 5 },
+      { name: "입력함", class: "Inter1", book: "가상 단어 1", grammar: "B", grade: 5 },
     ]);
-    await score(scored, { grammar: "70" });
-    await move(scored, "B", "A", "grammar");
-    for (const student of [blank, scored]) await setStatus(student, "withdrawn");
-    expect(await read()).toEqual([
-      { name: "입력함", class: "Starter1", book: "가상 단어 1", grammar: "B" },
+    expect(await averages()).toEqual({ "Inter1 writing": 80, "B grammar": 70 });
+    await db.query("select assign_class($1, 'grammar', null, $2, private.today())", [
+      scored,
+      await classId("B", "grammar"),
+    ]);
+    await setGrade(scored, null);
+    expect(await info(["입력함"])).toMatchObject([{ grammar: null, grade: null }]);
+  });
+
+  it("퇴원하면 빈 성적표는 사라지고, 입력한 점수는 시험 당시 반 평균에 남으며 되돌리면 돌아온다", async () => {
+    const blank = await addStudent("빈성적", "Starter1", "A");
+    const scored = await addStudent("입력함", "Starter1", "A");
+    await score(scored, { writing: "80", grammar: "70" });
+    const before = await info(["빈성적", "입력함"]);
+    const undo = await value("select withdraw_students($1)", [`{${blank},${scored}}`]);
+    expect(await info(["빈성적", "입력함"])).toMatchObject([
+      { name: "입력함", class: "Starter1", grammar: "A" },
+    ]);
+    expect(await averages()).toEqual({ "Starter1 writing": 80, "A grammar": 70 });
+    const count = "select entered_count from exam_class_list where exam_id = $1 and class_id = $2";
+    expect(await value(count, [exam, await classId("Starter1")])).toBe(0);
+    await db.query("select undo_withdraw($1)", [JSON.stringify(undo)]);
+    expect(await info(["빈성적", "입력함"])).toEqual(before);
+    expect(await value(count, [exam, await classId("Starter1")])).toBe(1);
+  });
+
+  it("반 이름을 바꾸면 작성 중인 성적표와 평균에 바로 나온다", async () => {
+    const student = await addStudent("이름바뀜", "Starter1", "A");
+    await score(student, { writing: "80", grammar: "70" });
+    await db.query("update classes set name = 'Starter9' where name = 'Starter1'");
+    await db.query("update classes set name = '금요 문법' where name = 'A'");
+    expect(await info(["이름바뀜"])).toMatchObject([{ class: "Starter9", grammar: "금요 문법" }]);
+    expect(await averages()).toEqual({ "Starter9 writing": 80, "금요 문법 grammar": 70 });
+    expect(
+      await value("select class_name_snapshot from exam_class_list where class_id = $1 limit 1", [
+        await classId("Starter9"),
+      ]),
+    ).toBe("Starter9");
+  });
+
+  it("잠근 분기는 학생 이름만 따라가고 반, 학년, 반 이름은 시험 당시 그대로다", async () => {
+    const student = await addStudent("지난생", "Starter1", "A");
+    await score(student, { writing: "80", grammar: "70" });
+    await db.query("select lock_term(id) from terms where quarter = 2");
+    await move(student, "Starter1", "Inter1");
+    await move(student, "A", "B", "grammar");
+    await setGrade(student, 6);
+    await db.query("update students set name = '고친이름' where id = $1", [student]);
+    await db.query("update classes set name = 'Starter9' where name = 'Starter1'");
+    await db.query("update classes set name = '금요 문법' where name = 'A'");
+    const then = {
+      name: "고친이름",
+      class: "Starter1",
+      book: "가상 단어 1",
+      grammar: "A",
+      grade: 3,
+    };
+    expect(await info(["고친이름"])).toEqual([then]);
+    expect(await averages()).toEqual({ "Starter1 writing": 80, "A grammar": 70 });
+
+    // 새 분기를 연 뒤 지난 분기의 잠금을 풀어도 지금 반으로 바뀌지 않는다.
+    await db.query("select open_term(2027, 1, '2027-01-01', '2027-06-30')");
+    await db.query("select unlock_term(id, '점수 정정') from terms where year = 2026 and quarter = 2");
+    await setGrade(student, 4);
+    await move(student, "Inter1", "Beginner1");
+    expect(await info(["고친이름"])).toEqual([then]);
+  });
+
+  it("성적표에서는 학년과 문법반을 바꿀 수 없다", async () => {
+    const student = await addStudent("그대로", "Starter1", "A");
+    const card_id = await cardId(student);
+    await save([
+      { card_id, field: "school_grade", value: "6", expected: "3" },
+      {
+        card_id,
+        field: "grammar_class",
+        value: await classId("B", "grammar"),
+        expected: await classId("A", "grammar"),
+      },
+      { card_id, field: "vocab_book", value: "고친 교재", expected: "가상 단어 1" },
+    ]);
+    expect(await info(["그대로"])).toEqual([
+      { name: "그대로", class: "Starter1", book: "고친 교재", grammar: "A", grade: 3 },
     ]);
   });
 
@@ -303,7 +384,7 @@ describe("평균", () => {
     expect(await averages()).toEqual({ "Beginner2 writing": 56.3 });
   });
 
-  it("Grammar는 정규반이 달라도 시험 당시 같은 문법반끼리 낸다", async () => {
+  it("Grammar는 정규반이 달라도 같은 문법반끼리 낸다", async () => {
     const a1 = await addStudent("에이하나", "Starter1", "A");
     const a2 = await addStudent("에이둘", "Beginner2", "A");
     const b1 = await addStudent("비하나", "Starter1", "B");
@@ -314,13 +395,9 @@ describe("평균", () => {
     await score(none, { grammar: "100" });
     expect(await averages()).toEqual({ "A grammar": 80.5, "B grammar": 40 });
 
-    // 시험 후 문법반을 옮겨도 평균은 그대로다.
-    await db.query("select assign_class($1, 'grammar', $2, $3, private.today())", [
-      a1,
-      await classId("B", "grammar"),
-      await classId("A", "grammar"),
-    ]);
-    expect(await averages()).toEqual({ "A grammar": 80.5, "B grammar": 40 });
+    // 문법반을 옮기면 점수도 새 문법반의 평균에 들어간다.
+    await move(a1, "A", "B", "grammar");
+    expect(await averages()).toEqual({ "A grammar": 91, "B grammar": 55 });
   });
 
   it("점수나 결시를 넣은 학생 수를 센다. 빈칸은 미입력으로 세지 않는다", async () => {
@@ -558,6 +635,48 @@ describe("시상", () => {
   });
 });
 
+describe("시상 화면", () => {
+  it("정규반은 고른 기준으로, 문법반은 정규반이 달라도 Grammar 점수로 순위를 매긴다", async () => {
+    const [one, two, three] = [
+      await addStudent("하나", "Starter1", "A"),
+      await addStudent("둘", "Beginner2", "A"),
+      await addStudent("셋", "Beginner2", "A"),
+    ];
+    await score(one, { writing: "50", grammar: "90" });
+    await score(two, { writing: "80", grammar: "70" });
+    await score(three, { writing: "90", grammar: "X" });
+    const all = await value<
+      Record<string, { ranking: Ranking; unranked: { name: string; reason: string }[] }>
+    >("select exam_award_previews($1, 'total')", [exam]);
+    const grammar = await classId("A", "grammar");
+    expect(places(all[await classId("Starter1")].ranking)).toEqual(["1 하나"]);
+    expect(places(all[await classId("Beginner2")].ranking)).toEqual(["1 둘"]);
+    expect(places(all[grammar].ranking)).toEqual(["1 하나", "2 둘"]);
+    expect(all[grammar].unranked).toContainEqual(
+      expect.objectContaining({ name: "셋", reason: "absent" }),
+    );
+    // 학생이 없는 반은 나오지 않는다.
+    expect(Object.keys(all)).toHaveLength(
+      await value<number>(
+        `select count(distinct class_id)::int + count(distinct grammar_class_id)::int
+         from report_cards where exam_id = $1`,
+        [exam],
+      ),
+    );
+
+    await db.query("select confirm_award($1, $2, 'grammar', 1, $3)", [
+      exam,
+      grammar,
+      JSON.stringify(all[grammar].ranking),
+    ]);
+    expect(await value("select criteria from award_result_list where class_id = $1", [grammar])).toBe(
+      "grammar",
+    );
+    await expectRejected(db, "select award_preview($1, $2, 'total')", /stale_data/, [exam, grammar]);
+    await db.query("select delete_exam($1)", [exam]);
+  });
+});
+
 describe("AI가 다듬은 코멘트 저장", () => {
   it("원문을 남기고, 그 사이 고친 과목은 건너뛴다", async () => {
     const student = await addStudent("코멘트", "Starter1");
@@ -747,14 +866,12 @@ describe("삭제", () => {
   it("기록이 없는 학생은 데스크실장도 지우고, 기록이 있으면 원장만 지운다", async () => {
     await setClaims(db, DESK);
     const fresh = await addStudent("잘못등록", "Starter1", "A");
-    await db.query(
-      `select save_student_contact($1, null, '[{"relation": "mother", "phone": "010-0000-0000"}]',
-        false, null, null, null, null)`,
-      [fresh],
-    );
+    await db.query("select save_student_cell($1, 'mother_phone', '010-0000-0000', null)", [fresh]);
     const scored = await addStudent("기록있음", "Starter1");
     await db.query("select delete_student($1)", [fresh]);
-    expect(await count("student_contacts")).toBe(0);
+    expect(
+      await value("select count(*)::int from student_contacts where student_id = $1", [fresh]),
+    ).toBe(0);
     expect(await members("student_name = '잘못등록'")).toEqual([]);
 
     await setClaims(db, ADMIN);

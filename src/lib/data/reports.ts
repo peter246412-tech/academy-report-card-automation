@@ -55,6 +55,7 @@ export async function listAverages(examId: string): Promise<AverageRow[]> {
 
 export type AwardResultRow = {
   id: string;
+  class_id: string;
   criteria: AwardCriteria;
   top_n: number;
   result: AwardRank[];
@@ -62,21 +63,14 @@ export type AwardResultRow = {
   confirmed_by_name: string | null;
 };
 
-export async function listAwards(examId: string, classId: string): Promise<AwardResultRow[]> {
-  return (await getDb()).list<AwardResultRow>("award_result_list", {
-    exam_id: examId,
-    class_id: classId,
-  });
+export async function listAwards(examId: string): Promise<AwardResultRow[]> {
+  return (await getDb()).list<AwardResultRow>("award_result_list", { exam_id: examId });
 }
 
-export async function getAwardPreview(
+/** 반 id마다의 순위. 정규반은 고른 기준, 문법반은 Grammar 순위다. */
+export async function listAwardPreviews(
   examId: string,
-  classId: string,
   criteria: AwardCriteria,
-): Promise<AwardPreview> {
-  return (await getDb()).call<AwardPreview>("award_preview", {
-    p_exam_id: examId,
-    p_class_id: classId,
-    p_criteria: criteria,
-  });
+): Promise<Record<string, AwardPreview>> {
+  return (await getDb()).call("exam_award_previews", { p_exam_id: examId, p_criteria: criteria });
 }

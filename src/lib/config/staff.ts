@@ -16,10 +16,22 @@ export const STAFF_ROLE_DESCRIPTIONS: Record<StaffRole, string> = {
   assistant: "선생님과 같은 일을 할 수 있습니다.",
 };
 
-/** "홍길동 · 조교". 직원 계정이 없는 담당은 이름만 적는다. */
-export function nameWithRole(name: string, role: StaffRole | null): string {
-  return role ? `${name} · ${STAFF_ROLE_LABELS[role]}` : name;
-}
+/** "홍길동 · 조교" */
+export const nameWithRole = (name: string, role: StaffRole): string =>
+  `${name} · ${STAFF_ROLE_LABELS[role]}`;
+
+const HONORIFICS: Record<StaffRole, string> = {
+  admin: "원장님",
+  teacher: "선생님",
+  desk: "실장님",
+  assistant: "조교",
+};
+/** "홍길동 선생님", "홍길동 조교" */
+export const nameWithTitle = (name: string, role: StaffRole): string =>
+  `${name} ${HONORIFICS[role]}`;
+
+/** 이름만 등록한 담당에게 정할 수 있는 역할. */
+export const TEACHER_ROLES = ["teacher", "assistant"] as const satisfies readonly StaffRole[];
 
 /**
  * 일마다 할 수 있는 역할. 화면의 버튼과 서버에서 함께 쓴다.

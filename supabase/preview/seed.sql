@@ -29,8 +29,8 @@ join public.levels l on l.name = v.level;
 insert into public.classes (kind, name, days, time_slot)
 values ('grammar', 'A', '금', '3:30-5:30'), ('grammar', 'B', '금', '3:30-5:30');
 
-insert into public.teachers (name, email)
-values ('가상하나', 'preview@example.com'), ('가상두리', null);
+insert into public.teachers (name, email, role)
+values ('가상하나', 'preview@example.com', 'teacher'), ('가상두리', null, 'assistant');
 update public.classes set teacher_id = (select id from public.teachers where name = '가상하나')
 where name in ('Starter1', 'Beginner1');
 update public.classes set teacher_id = (select id from public.teachers where name = '가상두리')
@@ -51,6 +51,13 @@ from (values
   ('김가상', 5, 'Inter1', 'A'),
   ('한미정', 2, null, null)
 ) v (name, grade, regular, grammar);
+
+select public.save_student_cell(s.id, v.field, v.value, null)
+from public.students s
+join (values
+  ('이예시', 'mother_phone', '010-0000-1234'), ('이예시', 'phone', '010-0000-5678'),
+  ('정연습', 'mother_phone', '010-0000-4321'), ('정연습', 'father_phone', '010-0000-8765')
+) v (name, field, value) on v.name = s.name;
 
 select public.set_student_status(id, 'paused', 'enrolled', '2026-11-02')
 from public.students where name = '최보기';
@@ -79,20 +86,17 @@ cross join (values
 ) v (no, ko, en);
 
 -- 가상 교재. 본문은 지어낸 글이다.
-insert into public.textbooks (area, name, template_id)
-select v.area, v.name, t.id
-from (values
-  ('reading', '가상 읽기 1', '알파리딩'), ('reading', '가상 읽기 2', null),
-  ('writing', '가상 쓰기 1', null), ('grammar', '가상 문법 1', '포인트그래머'),
-  ('listening', '가상 듣기 1', null), ('vocabulary', '가상 단어 1', null),
-  ('vocabulary', '가상 단어 2', null)
-) v (area, name, template)
-left join public.exam_templates t on t.name = v.template;
+insert into public.textbooks (area, name)
+values
+  ('reading', '가상 읽기 1'), ('reading', '가상 읽기 2'), ('writing', '가상 쓰기 1'),
+  ('grammar', '가상 문법 1'), ('listening', '가상 듣기 1'), ('vocabulary', '가상 단어 1'),
+  ('vocabulary', '가상 단어 2');
 
 insert into public.textbook_pages (textbook_id, page_no, unit_no, unit_title, body)
 select b.id, v.page_no, v.unit_no, v.unit_title, v.body
 from public.textbooks b
 join (values
+  ('가상 읽기 1', 4, null, null, E'Answer Key\nUnit 1 a duck, Unit 2 at six'),
   ('가상 읽기 1', 1, 1, 'The Paper Boat', E'Unit 1 The Paper Boat\nMina folds a blue paper boat. She puts it in the pond. The wind pushes the boat to a duck. The duck follows the boat all afternoon.'),
   ('가상 읽기 1', 2, 2, 'A Loud Clock', E'Unit 2 A Loud Clock\nGrandpa has a loud clock. It rings at six every morning. One day the clock stops. Grandpa wakes up at nine and laughs.'),
   ('가상 읽기 1', 3, 3, 'The Lost Mitten', E'Unit 3 The Lost Mitten\nJoon drops a mitten in the snow. A small dog finds it. The dog carries it to his door. Joon gives the dog a warm hug.'),

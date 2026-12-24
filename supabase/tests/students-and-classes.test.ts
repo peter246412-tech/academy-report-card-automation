@@ -142,8 +142,62 @@ describe("재원 상태", () => {
   });
 });
 
+describe("여러 명 한꺼번에", () => {
+  const ids = (list: string[]) => `{${list.join(",")}}`;
+
+  it("고른 학생을 한 반으로 옮기고 이력을 남긴다. 이미 그 반이면 건너뛴다", async () => {
+    const a = await register("옮길하나", "Beginner1");
+    const b = await register("옮길둘", null);
+    const c = await register("그대로", "Beginner2");
+    const { rows } = await db.query("select move_students($1, $2) as moved", [
+      ids([a, b, c]),
+      await classId("Beginner2"),
+    ]);
+    expect(rows).toEqual([{ moved: 2 }]);
+    expect((await history(a)).map((row) => row.split(" ")[0])).toEqual(["Beginner1", "Beginner2"]);
+    expect(await history(c)).toEqual(["Beginner2 2026-09-01~"]);
+    // 문법반을 고르면 문법반만 바뀐다.
+    await db.query("select move_students($1, $2)", [ids([a]), await classId("A")]);
+    expect((await history(a)).at(-1)).toMatch(/^(A|Beginner2) .*~$/);
+    expect(await history(a)).toHaveLength(3);
+  });
+
+  it("퇴원을 되돌리면 상태와 반이 퇴원 전으로 돌아가고 이력도 남지 않는다", async () => {
+    const a = await register("되돌릴하나", "Beginner1");
+    const b = await register("되돌릴둘", "Beginner2");
+    await db.query("select assign_class($1, 'grammar', $2, null, private.today())", [
+      a,
+      await classId("A"),
+    ]);
+    await db.query("select set_student_status($1, 'paused', 'enrolled', '2026-10-01')", [b]);
+    const read = async () =>
+      (
+        await db.query(
+          `select status, paused_at::text, withdrawn_at::text, regular_class_name, grammar_class_name
+           from student_list where id = any ($1) order by name`,
+          [ids([a, b])],
+        )
+      ).rows;
+    const before = [await read(), await history(a), await history(b)];
+
+    const { rows } = await db.query<{ undo: unknown }>("select withdraw_students($1) as undo", [
+      ids([a, b]),
+    ]);
+    expect(await read()).toMatchObject([
+      { status: "withdrawn", regular_class_name: null },
+      { status: "withdrawn", regular_class_name: null, grammar_class_name: null },
+    ]);
+    await db.query("select undo_withdraw($1)", [JSON.stringify(rows[0].undo)]);
+    expect([await read(), await history(a), await history(b)]).toEqual(before);
+    // 이미 되돌렸거나 복귀한 학생은 다시 되돌리지 않는다.
+    await expectRejected(db, "select undo_withdraw($1)", /stale_data/, [
+      JSON.stringify(rows[0].undo),
+    ]);
+  });
+});
+
 describe("반", () => {
-  const CREATE = "select save_class(null, 'regular', $1, $2, null, null, null, null, null, null, null)";
+  const CREATE = "select save_class(null, 'regular', $1, $2, null, null, null, null, null, null, 20, 4, 'basic', 'ko', null)";
 
   it("표기만 다른 이름과 레벨 없는 정규반을 막는다", async () => {
     const { rows } = await db.query<{ id: string }>("select id from levels where name = 'Beginner'");
@@ -170,11 +224,31 @@ describe("반", () => {
   it("화면을 연 뒤 바뀐 반 정보를 덮어쓰지 않는다", async () => {
     await expectRejected(
       db,
-      "select save_class($1, 'grammar', 'A', null, null, null, null, null, null, null, '2020-01-01')",
+      "select save_class($1, 'grammar', 'A', null, null, null, null, null, null, null, 20, 4, 'basic', 'ko', '2020-01-01')",
       /stale_data/,
       [await classId("A")],
     );
   });
+});
+
+it("시험지 기본값은 반마다 정하고, 서술형이 문항 수보다 많으면 막는다", async () => {
+  const save = `select save_class(id, kind, name, level_id, days, time_slot, teacher_id, null, null,
+    null, $1, $2, 'hard', 'mixed', updated_at) from classes where name = 'A'`;
+  await db.query(save, [25, 5]);
+  const { rows } = await db.query(
+    `select test_question_count, test_written_count, test_difficulty, test_language
+     from class_list where name = 'A'`,
+  );
+  expect(rows).toEqual([
+    {
+      test_question_count: 25,
+      test_written_count: 5,
+      test_difficulty: "hard",
+      test_language: "mixed",
+    },
+  ]);
+  await expectRejected(db, save, /classes_test_written_count/, [15, 16]);
+  await expectRejected(db, save, /check constraint/, [18, 3]);
 });
 
 it("명단은 한 명이라도 실패하면 아무도 등록하지 않는다", async () => {

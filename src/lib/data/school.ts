@@ -1,6 +1,6 @@
 import "server-only";
 import { compareClasses, type ClassRow } from "@/lib/classes";
-import type { ClassKind, GuardianRelation, StudentStatus } from "@/lib/config/school";
+import type { ClassKind, StudentStatus } from "@/lib/config/school";
 import type { StaffRole } from "@/lib/config/staff";
 import { getDb } from "@/lib/db";
 
@@ -18,6 +18,15 @@ export type StudentRow = {
   grammar_class_id: string | null;
   grammar_class_name: string | null;
   legacy_id: string | null;
+  phone: string | null;
+  mother_phone: string | null;
+  father_phone: string | null;
+  /** 따로 적지 않았으면 엄마 번호 뒤 4자리. */
+  parent_code: string | null;
+  care_pickup: boolean;
+  care_school: string | null;
+  care_phone: string | null;
+  care_extension: string | null;
 };
 
 export type EnrollmentRow = {
@@ -73,23 +82,6 @@ export async function getClassRecords(id: string): Promise<ClassRecords> {
   return (await getDb()).call<ClassRecords>("class_records", { p_id: id });
 }
 
-export type StudentContactRow = {
-  id: string;
-  phone: string | null;
-  guardians: { relation: GuardianRelation; phone: string }[];
-  care_pickup: boolean;
-  care_school: string | null;
-  care_phone: string | null;
-  care_extension: string | null;
-  updated_at: string;
-  updated_by_name: string | null;
-};
-
-/** 아직 적은 연락처가 없으면 undefined. */
-export async function getStudentContact(id: string): Promise<StudentContactRow | undefined> {
-  return (await (await getDb()).list<StudentContactRow>("student_contact_list", { id }))[0];
-}
-
 /** 최근 배정부터. */
 export async function listEnrollments(
   filter: { student_id: string } | { class_id: string },
@@ -126,7 +118,8 @@ export type TeacherRow = {
   email: string | null;
   is_active: boolean;
   has_account: boolean;
-  role: StaffRole | null;
+  /** 직원 계정이 있으면 계정의 역할. */
+  role: StaffRole;
   updated_at: string;
 };
 

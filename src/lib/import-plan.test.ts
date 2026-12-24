@@ -54,6 +54,7 @@ const plan = (input: Partial<Parameters<typeof planImport>[0]>) =>
       { id: "l3", name: "Inter" },
     ],
     cards: [],
+    followsStudents: true,
     ...input,
   });
 
@@ -146,6 +147,36 @@ it("문법반 없이 Grammar 점수만 있으면 알려준다", () => {
     ],
   });
   expect(rows.map((item) => item.warnings.length)).toEqual([1, 0, 0]);
+});
+
+it("작성 중인 성적표는 파일의 학년과 문법반을 쓰지 않는다", () => {
+  const input = {
+    rows: [
+      row(2, "가", "Beginner1", {
+        scores: { grammar: "80" },
+        schoolGrade: 5,
+        grammarClassName: "A",
+      }),
+    ],
+    students: [student("s1", "가", "Beginner1", "WP-2")],
+    cards: [
+      {
+        student_id: "s1",
+        class_id: "c1",
+        school_grade_snapshot: 4,
+        grammar_class_id: null,
+        scores: { grammar: "80" },
+        comments: {},
+        is_target: true,
+      } as unknown as ReportCardRow,
+    ],
+  };
+  const result = (followsStudents: boolean) => {
+    const [item] = plan({ ...input, followsStudents }).rows;
+    return [item.differs, item.warnings.length];
+  };
+  expect(result(true)).toEqual([0, 1]);
+  expect(result(false)).toEqual([1, 0]);
 });
 
 it("이미 입력된 값과 다른 칸을 센다. 빈칸과 같은 값은 세지 않는다", () => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type SubmitEvent } from "react";
+import { useState, type ComponentProps, type SubmitEvent } from "react";
 import { ClassSelect } from "@/components/app/class-select";
 import { Field, formValues, SaveMessage, useSave } from "@/components/app/form";
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,12 @@ import {
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import type { ClassRow } from "@/lib/classes";
-import { gradeLabel, SCHOOL_GRADES } from "@/lib/config/school";
+import {
+  gradeLabel,
+  SCHOOL_GRADES,
+  STUDENT_FIELD_LABELS,
+  type StudentField,
+} from "@/lib/config/school";
 import type { StudentRow } from "@/lib/data/school";
 import { cleanText } from "@/lib/validation";
 import { registerStudent } from "./actions";
@@ -31,6 +36,7 @@ export function NewStudentDialog({
 }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
+  const [care, setCare] = useState(false);
   const { pending, error, save } = useSave();
   const namesakes = students.filter((student) => student.name === cleanText(name));
 
@@ -45,10 +51,21 @@ export function NewStudentDialog({
           enrolledAt: value("enrolledAt"),
           regularClassId: value("regular"),
           grammarClassId: value("grammar"),
+          details: {
+            phone: value("phone"),
+            mother_phone: value("mother_phone"),
+            father_phone: value("father_phone"),
+            parent_code: value("parent_code"),
+            care_pickup: care ? "true" : "false",
+            care_school: value("care_school"),
+            care_phone: value("care_phone"),
+            care_extension: value("care_extension"),
+          },
         }),
       () => {
         setOpen(false);
         setName("");
+        setCare(false);
       },
     );
   }
@@ -58,11 +75,11 @@ export function NewStudentDialog({
       <DialogTrigger asChild>
         <Button size="lg">신입 등록</Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>신입 등록</DialogTitle>
           <DialogDescription>
-            반은 나중에 배정해도 됩니다. 연락처는 등록한 뒤 학생 화면에서 적습니다.
+            이름과 등록일만 있으면 됩니다. 나머지는 나중에 목록에서 적을 수 있습니다.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-2">
@@ -106,6 +123,31 @@ export function NewStudentDialog({
           <Field label="문법반">
             {(id) => <ClassSelect id={id} name="grammar" classes={classes} kind="grammar" />}
           </Field>
+          {(["phone", "mother_phone", "father_phone"] as const).map((field) => (
+            <DetailField key={field} field={field} type="tel" placeholder="010-0000-0000" />
+          ))}
+          <DetailField
+            field="parent_code"
+            placeholder="비우면 엄마 번호 뒤 4자리"
+            inputMode="numeric"
+            maxLength={4}
+          />
+          <label className="flex min-h-11 w-fit cursor-pointer items-center gap-2.5 font-medium sm:col-span-2">
+            <input
+              type="checkbox"
+              checked={care}
+              onChange={(event) => setCare(event.target.checked)}
+              className="size-5 shrink-0 accent-primary"
+            />
+            학교 돌봄교실에서 픽업
+          </label>
+          {care && (
+            <>
+              <DetailField field="care_school" maxLength={100} />
+              <DetailField field="care_phone" type="tel" />
+              <DetailField field="care_extension" maxLength={20} />
+            </>
+          )}
           <div className="flex flex-wrap items-center justify-end gap-3 sm:col-span-2">
             <SaveMessage error={error} />
             <Button type="submit" disabled={pending}>
@@ -115,5 +157,13 @@ export function NewStudentDialog({
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function DetailField({ field, ...props }: { field: StudentField } & ComponentProps<typeof Input>) {
+  return (
+    <Field label={STUDENT_FIELD_LABELS[field]}>
+      {(id) => <Input id={id} name={field} autoComplete="off" className="tabular-nums" {...props} />}
+    </Field>
   );
 }

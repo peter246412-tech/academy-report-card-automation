@@ -263,19 +263,21 @@ test("본 과목이 다른 학생은 제외할지 고르고, 공동 순위는 �
   ]);
   await openClass(page, "Inter76");
   await page.getByRole("button", { name: "시상", exact: true }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Inter76 시상" })).toBeVisible();
-  const question = page.getByRole("list", { name: "본 과목이 다른 학생" });
+  await expect(page.getByRole("heading", { level: 1, name: "시상" })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  const card = page.getByRole("region", { name: "Inter76", exact: true });
+  const question = card.getByRole("list", { name: "본 과목이 다른 학생" });
   await expect(question).toContainText(
     "Inter76 시상마 학생은 Reading 성적이 없어 다른 학생과 비교할 수 없습니다. 시상에서 제외할까요?",
   );
-  const confirm = page.getByRole("button", { name: "시상 확정하기" });
+  const confirm = card.getByRole("button", { name: "Inter76 시상 확정하기" });
   await expect(confirm).toBeDisabled();
 
   // 포함하면 있는 점수 그대로 순위에 들어가고, 나중에 바꿀 수 있다.
   await question.getByRole("button", { name: "포함" }).click();
-  await expect(page.getByRole("row", { name: /^4위 시상마/ })).toBeVisible();
+  await expect(card.getByRole("row", { name: /^4위 시상마/ })).toBeVisible();
   await question.getByRole("button", { name: "제외" }).click();
-  await expect(page.getByRole("row", { name: /^– 시상마 .*제외$/ })).toBeVisible();
+  await expect(card.getByRole("row", { name: /^– 시상마 .*제외$/ })).toBeVisible();
   await page.reload({ waitUntil: "networkidle" });
   await expect(question.getByRole("button", { name: "제외" })).toHaveAttribute(
     "aria-pressed",
@@ -283,24 +285,70 @@ test("본 과목이 다른 학생은 제외할지 고르고, 공동 순위는 �
   );
 
   await page.getByLabel("시상 순위").fill("2");
-  await expect(page.getByText("시상 대상 3명")).toBeVisible();
-  await expect(page.getByRole("cell", { name: /^\d위$/ })).toHaveText(["1위", "2위", "2위"]);
-  await expect(page.getByRole("row", { name: /^– 시상라 .*결시 있음$/ })).toBeVisible();
+  await expect(card.getByText("시상 대상 3명")).toBeVisible();
+  await expect(card.getByRole("cell", { name: /^\d위$/ })).toHaveText(["1위", "2위", "2위"]);
+  await expect(card.getByRole("row", { name: /^– 시상라 .*결시 있음$/ })).toBeVisible();
   await confirm.click();
   await expect(page.getByRole("dialog")).toContainText(
     "시상 대상은 3명입니다: 1위 시상가, 2위 시상나, 2위 시상다.",
   );
   await page.getByRole("button", { name: "확정하기", exact: true }).click();
-  const list = page.getByRole("region", { name: "확정한 시상" });
+  const list = page.getByRole("list", { name: "Inter76 확정한 시상" });
   await expect(list).toContainText("1위 시상가 · 2위 시상나 · 2위 시상다");
 
-  await page.getByRole("link", { name: "성적 입력" }).click();
+  await openClass(page, "Inter76");
   await page.waitForLoadState("networkidle");
   await page.getByLabel("시상가 Reading").fill("10");
   // 저장을 기다리지 않고 넘어가도 저장한 뒤 이동한다.
   await page.getByRole("button", { name: "시상", exact: true }).click();
   await expect(list).toContainText("확정한 뒤 점수나 대상 학생이 바뀌었습니다");
   await expect(list).toContainText("1위 시상가 · 2위 시상나 · 2위 시상다");
+});
+
+test("[시상]을 누르면 모든 반의 순위가 정규반, 문법반 차례로 나온다", async ({ page }) => {
+  await importClass(page, "Inter80", [
+    { name: "순위가", writing: "90", grammar: "70", group: "순위문법" },
+    { name: "순위나", writing: "50", grammar: "80", group: "순위문법" },
+  ]);
+  await openMidterm(page);
+  await expect(page.getByRole("link", { name: "순위 보기" })).toHaveCount(0);
+  await page.getByRole("link", { name: "시상", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "시상" })).toBeVisible();
+  const kinds = page.getByRole("heading", { level: 2 });
+  await expect(kinds).toHaveText(["정규반", "문법반"]);
+  const ranks = (name: string) =>
+    page.getByRole("region", { name, exact: true }).getByRole("row", { name: /^\d위/ });
+  await expect(ranks("Inter80")).toHaveText([/^1위순위가/, /^2위순위나/]);
+  await expect(ranks("순위문법")).toHaveText([/^1위순위나/, /^2위순위가/]);
+});
+
+test("학생관리에서 고친 이름·학년·문법반·퇴원이 성적표에 바로 나온다", async ({ page }) => {
+  await importClass(page, "Inter81", [
+    { name: "연동가", writing: "90" },
+    { name: "연동나", writing: "70" },
+  ]);
+  await visit(page, "/students?q=연동");
+  await page.getByLabel("연동가 학년").selectOption("6");
+  await page.getByLabel("연동가 문법반").selectOption({ label: "B" });
+  await page.getByLabel("연동가 이름").fill("연동다");
+  await page.getByLabel("연동가 이름").press("Enter");
+  await expect(page.getByLabel("연동다 이름")).toBeVisible();
+  await saved(page);
+
+  await openClass(page, "Inter81");
+  await page.getByRole("button", { name: "학년 · 교재" }).click();
+  await expect(page.getByLabel("연동다 학년")).toHaveValue("6");
+  await expect(page.getByLabel("연동다 학년")).toBeDisabled();
+  await expect(page.getByLabel("연동다 문법반").locator("option:checked")).toHaveText("B");
+
+  await visit(page, "/students?q=연동나");
+  await page.getByLabel("연동나 상태").selectOption({ label: "퇴원" });
+  await expect(page.getByRole("button", { name: "되돌리기" })).toBeVisible();
+  await openClass(page, "Inter81");
+  await expect(page.getByLabel("연동나 Writing(Alpha)")).toHaveCount(0);
+  await expect(page.getByText(/^퇴원한 학생\(연동나\)/)).toBeVisible();
+  // 퇴원한 학생의 점수는 평균에 남는다. (90 + 70) / 2
+  await expect(page.getByRole("row", { name: /^평균/ })).toContainText("80.0");
 });
 
 test("‘응시 안 함’을 누르면 평균에서 빠지고 다시 누르면 점수가 돌아온다", async ({ page }) => {

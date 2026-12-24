@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { bookListId } from "@/components/app/book-lists";
+import { TermLink } from "@/components/app/term-link";
 import { Button } from "@/components/ui/button";
 import { RATINGS, SUBJECT_LABELS, type Subject } from "@/lib/config/report";
 import { gradeLabel, SCHOOL_GRADES } from "@/lib/config/school";
@@ -50,6 +51,7 @@ export function ClassWorkspace({
   averages,
   grammarClasses,
   canEdit,
+  followsStudents,
   aiReady,
   links,
 }: {
@@ -60,6 +62,8 @@ export function ClassWorkspace({
   averages: AverageRow[];
   grammarClasses: { id: string; name: string }[];
   canEdit: boolean;
+  /** 학년과 문법반을 학생관리에서 가져오는 성적표. 여기서는 고치지 않는다. */
+  followsStudents: boolean;
   aiReady: boolean;
   links: { href: string; label: string }[];
 }) {
@@ -117,13 +121,13 @@ export function ClassWorkspace({
       label: "학년",
       className: "w-22",
       options: GRADE_OPTIONS,
-      readOnly: !canEdit,
+      readOnly: !canEdit || followsStudents,
     },
     {
       field: "grammar_class",
       label: "문법반",
       className: "w-28",
-      readOnly: !canEdit,
+      readOnly: !canEdit || followsStudents,
       options: [
         { value: "", label: "–" },
         ...grammarClasses.map((item) => ({ value: item.id, label: item.name })),
@@ -249,10 +253,15 @@ export function ClassWorkspace({
             "점수는 0~100, 결시는 X로 적어 주세요. 엑셀에서 복사한 칸도 붙여넣을 수 있어요. "}
           보지 않은 과목은 비워 두세요. 빈칸은 평균과 성적표에서 빠집니다. 평균에 0점은 넣고 결시는
           뺍니다. Grammar는 문법반 평균입니다.
-          {kind === "regular" && " 문법반은 [학년 · 교재]에서 고칩니다."}
           {kind === "regular" &&
             canEdit &&
             " 시험을 보지 않은 학생은 [응시 안 함]을 누르면 평균, 시상, 성적표에서 빠지고, 다시 누르면 돌아옵니다."}
+        </p>
+      )}
+      {tab === "details" && followsStudents && (
+        <p className="mt-4 text-sm">
+          학년과 문법반은 <TermLink href="/students">학생관리</TermLink>에서 고치면 여기와 성적표에
+          바로 나옵니다.
         </p>
       )}
     </>

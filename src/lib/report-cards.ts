@@ -47,6 +47,8 @@ export type ReportCardRow = {
   rating_participation: string | null;
   /** false면 '응시 안 함'이다. 평균, 시상, 출력에서 빠진다. */
   is_target: boolean;
+  /** 작성 중인 성적표에서 퇴원한 학생은 false다. 점수는 평균에만 남고 화면과 인쇄에서 빠진다. */
+  is_listed: boolean;
   award_choice: AwardChoice | null;
   updated_at: string;
   updated_by_name: string | null;

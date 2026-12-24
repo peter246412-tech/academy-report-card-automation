@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { toResult, type ActionResult } from "@/lib/action-result";
+import { TEACHER_ROLES } from "@/lib/config/staff";
 import { getDb } from "@/lib/db";
 import { cleanText, id, optionalEmail, optionalId, requiredText } from "@/lib/validation";
 
@@ -10,6 +11,7 @@ const teacherSchema = z.object({
   id: id.nullable(),
   name: requiredText("이름을 입력해 주세요."),
   email: optionalEmail,
+  role: z.enum(TEACHER_ROLES),
   isActive: z.boolean(),
   updatedAt: z.string().nullable(),
 });
@@ -23,6 +25,7 @@ export async function saveTeacher(input: z.input<typeof teacherSchema>): Promise
       p_id: teacher.id,
       p_name: teacher.name,
       p_email: teacher.email,
+      p_role: teacher.role,
       p_is_active: teacher.isActive,
       p_expected_updated_at: teacher.updatedAt,
     });
