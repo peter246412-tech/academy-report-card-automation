@@ -100,6 +100,8 @@ export type DraftClass = {
   name: string;
   /** 시스템의 반. 아직 못 정했으면 null, 적힌 이름 그대로 쓰면 AS_WRITTEN. */
   classId: string | null;
+  /** 학생 대부분이 명단에서는 다른 반일 때, 글에 적힌 반(없으면 null)과 명단의 반. */
+  mismatch: { written: string | null; roster: string } | null;
   headcount: number | null;
   reading: string;
   students: DraftStudent[];
@@ -122,7 +124,7 @@ export type RosterStudent = {
 };
 export type RosterClass = { id: string; name: string };
 
-/** 누구인지 하나로 정해질 때만 시스템의 학생과 잇는다. */
+/** 누구인지 하나로 정해질 때만 시스템의 학생과 잇는다. 학생 대부분이 다른 반이면 명단의 반을 쓴다. */
 export function toDraft(
   classes: readonly RequestClass[],
   rosterClasses: readonly RosterClass[],
@@ -132,20 +134,51 @@ export function toDraft(
     const matched = rosterClasses.find(
       (candidate) => classNameKey(candidate.name) === classNameKey(currentClassName(item.name)),
     );
+    const written = matched?.id ?? null;
+    const roster = mostlyIn(item, written, rosterClasses, students);
+    const classId = roster ?? written;
     return {
       key: `${item.line}`,
       name: item.name,
-      classId: matched?.id ?? null,
+      classId,
+      mismatch: roster ? { written, roster } : null,
       headcount: item.headcount,
       reading: item.reading.join("\n"),
       students: item.students.map((student) => ({
         key: `${item.line}-${student.line}`,
         name: student.name,
-        studentId: findStudent(student.name, matched?.id ?? null, students),
+        studentId: findStudent(student.name, classId, students),
         range: student.range,
       })),
     };
   });
+}
+
+/** 글에 적힌 반이 아닌데 학생의 절반이 넘게 속한 반. 없으면 null. */
+function mostlyIn(
+  item: RequestClass,
+  written: string | null,
+  rosterClasses: readonly RosterClass[],
+  students: readonly RosterStudent[],
+): string | null {
+  const names = new Set(item.students.map((student) => student.name));
+  const count = (classId: string | null) =>
+    new Set(
+      students
+        .filter(
+          (known) =>
+            known.regular_class_id === classId &&
+            known.status !== "withdrawn" &&
+            names.has(known.name),
+        )
+        .map((known) => known.name),
+    ).size;
+  const inWritten = written ? count(written) : 0;
+  const found = rosterClasses.find(({ id }) => {
+    const size = id === written ? 0 : count(id);
+    return size > names.size / 2 && size > inWritten;
+  });
+  return found?.id ?? null;
 }
 
 /** 그 반에 한 명 있으면 그 학생, 그 반에는 없고 명단 전체에 한 명뿐이면 다른 반이어도 그 학생이다. */

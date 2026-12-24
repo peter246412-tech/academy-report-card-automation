@@ -254,11 +254,50 @@ Alpha reading 2-b unit1-4
 
   it("예전 반 이름은 지금 반으로 읽는다", () => {
     const [item] = toDraft(
-      parseRequest("<Pre-Inter4>\n가상하나 1-1").classes,
+      parseRequest("<Pre-Inter4>\n모르는이 1-1").classes,
       [...classes, { id: "i2", name: "Inter2" }],
       roster,
     );
     expect(item.classId).toBe("i2");
+  });
+
+  it("한 반의 학생 대부분이 명단에서 다른 반이면 명단의 반으로 바꾸고 알린다", () => {
+    const many = [...roster, student("8", "가상여섯", "b1"), student("9", "가상일곱", "b1")];
+    const text =
+      "<Starter3>\n가상네찌 1-1\n가상여섯 1-1\n가상하나 1-1\n" +
+      "<Beginner1>\n가상세찌 1-1\n가상다섯 1-1\n" +
+      "<Pre-inter3>\n가상두리 1-1\n" +
+      "<Beginner9>\n가상일곱 1-1";
+    const draft = toDraft(parseRequest(text).classes, classes, many);
+    expect(draft.map((item) => [item.classId, item.mismatch])).toEqual([
+      ["b1", { written: "s3", roster: "b1" }],
+      ["p3", { written: "b1", roster: "p3" }],
+      ["s3", { written: "p3", roster: "s3" }],
+      ["b1", { written: null, roster: "b1" }],
+    ]);
+    // 서로 자리만 바뀐 반은 같은 반이 두 번 있는 것으로 보지 않는다.
+    expect(checkDraft(draft.slice(0, 3), many, UNITS).classes.size).toBe(0);
+    expect(draft[0].students.map((item) => item.studentId)).toEqual(["4", "8", "1"]);
+  });
+
+  it("절반 이하만 다른 반이거나 그 반에도 있는 이름이면 요청 글의 반을 쓴다", () => {
+    const half = toDraft(
+      parseRequest("<Starter3>\n가상하나 1-1\n가상네찌 1-1").classes,
+      classes,
+      roster,
+    );
+    expect(half[0]).toMatchObject({ classId: "s3", mismatch: null });
+    const sameNames = [...roster, student("10", "가상하나", "b1"), student("11", "가상두리", "b1")];
+    const both = toDraft(
+      parseRequest("<Starter3>\n가상하나 1-1\n가상두리 1-1").classes,
+      classes,
+      sameNames,
+    );
+    expect(both[0]).toMatchObject({
+      classId: "s3",
+      mismatch: null,
+      students: [{ studentId: "1" }, { studentId: "2" }],
+    });
   });
 
   it("같은 반이 다른 내용으로 두 번 있거나 없는 반이면 고르게 한다", () => {

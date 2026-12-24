@@ -92,6 +92,26 @@ test("문항을 바꾸면 시험지와 채점지가 함께 바뀐다", async ({ 
   expect(changed.toSpliced(2, 1)).toEqual(answers.toSpliced(2, 1));
 });
 
+test("요청글의 학생들이 명단에서 다른 반이면 명단의 반으로 인쇄한다", async ({ page }) => {
+  await makeTest(page, "가상 반 확인 시험", "<Beginner2>\n박샘플 1-1\n최보기 1-2");
+  await expect(
+    page.getByText("요청글의 Beginner2 학생들이 명단에서는 Beginner1 학생입니다"),
+  ).toBeVisible();
+  const roster = page.getByRole("button", { name: "명단 반으로" });
+  const written = page.getByRole("button", { name: "요청글 그대로" });
+  await expect(roster).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("heading", { level: 3, name: "Beginner1 2명" })).toBeVisible();
+  await written.click();
+  await expect(page.getByRole("heading", { level: 3, name: "Beginner2 2명" })).toBeVisible();
+  await roster.click();
+  await page.getByRole("button", { name: "2명 출제하기" }).click();
+  await expect(page.getByText("2명 모두 25문항이고")).toBeVisible();
+  await openSheet(page, "채점지");
+  const sheet = page.getByRole("group", { name: "채점지 1쪽" });
+  await expect(sheet).toContainText("Beginner1");
+  await expect(sheet).not.toContainText("Beginner2");
+});
+
 test("문장 파일을 확인하고 고친 뒤 저장한다", async ({ page }) => {
   const lines = [
     "Alpha 6-1",

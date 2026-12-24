@@ -76,6 +76,7 @@ export function DraftForm({
         key,
         name: item.name,
         classId: item.id,
+        mismatch: null,
         headcount: null,
         reading: "",
         students: students
@@ -148,20 +149,9 @@ export function DraftForm({
         )}
         <div role="group" aria-label="넣는 방법" className="flex flex-wrap gap-2">
           {(Object.keys(MODES) as (keyof typeof MODES)[]).map((value) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={value === mode}
-              onClick={() => setMode(value)}
-              className={cn(
-                "flex h-11 items-center rounded-full border px-4 text-sm transition-colors md:h-10",
-                value === mode
-                  ? "border-gold bg-notice font-semibold"
-                  : "bg-card text-secondary-foreground hover:border-gold",
-              )}
-            >
+            <Choice key={value} pressed={value === mode} onClick={() => setMode(value)}>
               {MODES[value]}
-            </button>
+            </Choice>
           ))}
         </div>
         {mode === "paste" ? (
@@ -351,7 +341,8 @@ function ClassTable({
 }) {
   // 처음부터 반을 찾았으면 고를 칸을 보여주지 않는다. 한 번 보여준 칸은 고른 뒤에도 남긴다.
   const [asked] = useState(item.classId === null);
-  const name = classes.find((known) => known.id === item.classId)?.name ?? item.name;
+  const nameOf = (id: string | null) => classes.find((known) => known.id === id)?.name;
+  const name = nameOf(item.classId) ?? item.name;
   const wrongCount = item.headcount !== null && item.headcount !== item.students.length;
   return (
     <section aria-label={name}>
@@ -389,6 +380,34 @@ function ClassTable({
           반 빼기
         </Button>
       </div>
+      {item.mismatch && (
+        <div
+          role="group"
+          aria-label={`${item.name} 반 확인`}
+          className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-notice-border bg-notice px-5 py-3"
+        >
+          <p>
+            요청글의 <b>{nameOf(item.mismatch.written) ?? item.name}</b> 학생들이 명단에서는{" "}
+            <b>{nameOf(item.mismatch.roster)}</b> 학생입니다. 명단의 반으로 바꿀까요?
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {(
+              [
+                ["명단 반으로", item.mismatch.roster],
+                ["요청글 그대로", item.mismatch.written ?? AS_WRITTEN],
+              ] as const
+            ).map(([label, classId]) => (
+              <Choice
+                key={label}
+                pressed={item.classId === classId}
+                onClick={() => onLinkClass(classId)}
+              >
+                {label}
+              </Choice>
+            ))}
+          </div>
+        </div>
+      )}
       <DataTable>
         <thead>
           <tr>
@@ -506,6 +525,33 @@ function StudentLink({
       {others.map(option)}
       <option value={AS_WRITTEN}>명단에 없는 ‘{written}’ 그대로 쓰기</option>
     </NativeSelect>
+  );
+}
+
+/** 여럿 가운데 하나를 고르는 버튼. 고른 것은 금색 테두리로 표시한다. */
+function Choice({
+  pressed,
+  onClick,
+  children,
+}: {
+  pressed: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      onClick={onClick}
+      className={cn(
+        "flex h-11 items-center rounded-full border px-4 text-sm transition-colors md:h-10",
+        pressed
+          ? "border-gold bg-notice font-semibold"
+          : "bg-card text-secondary-foreground hover:border-gold",
+      )}
+    >
+      {children}
+    </button>
   );
 }
 
