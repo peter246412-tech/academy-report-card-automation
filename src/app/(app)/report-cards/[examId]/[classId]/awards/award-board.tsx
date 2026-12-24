@@ -5,7 +5,7 @@ import { DataTable, EmptyRow, Td, Th } from "@/components/app/data-table";
 import { ConfirmDialog } from "@/components/app/confirm-dialog";
 import { Section } from "@/components/app/page-layout";
 import { TermLink } from "@/components/app/term-link";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   AWARD_LABELS,
@@ -15,16 +15,44 @@ import {
 } from "@/lib/config/report";
 import type { AwardResultRow } from "@/lib/data/reports";
 import { formatDateTime } from "@/lib/dates";
-import type { AwardPreview, AwardRank } from "@/lib/report-cards";
+import type { AwardPreview, AwardRank, AwardScore, AwardUnranked } from "@/lib/report-cards";
 import { cn } from "@/lib/utils";
 import { cancelAward, confirmAward } from "../../../actions";
-import { REASON_LABELS, scoreText } from "./labels";
 
 /** 점수가 같은지만 본다. 확정 뒤 이름을 고친 것은 바뀐 것으로 치지 않는다. */
 const signature = (ranking: AwardRank[]) =>
   JSON.stringify(
     ranking.map((item) => [item.student_id, item.rank, Object.entries(item.scores).sort()]).sort(),
   );
+
+const REASON_LABELS: Record<AwardUnranked["reason"], string> = {
+  withdrawn: "퇴원",
+  missing: "미입력 있음",
+  absent: "결시 있음",
+  na: "Grammar 해당 없음",
+};
+
+/** 같은 열의 소수 자릿수를 맞춰 자리가 어긋나지 않게 한다. */
+function columnText(values: (AwardScore | undefined)[]) {
+  const digits = Math.max(
+    0,
+    ...values.map((value) => (typeof value === "number" ? decimals(value) : 0)),
+  );
+  return (value: AwardScore | undefined) =>
+    value === "na"
+      ? "해당 없음"
+      : typeof value === "number"
+        ? value.toFixed(digits)
+        : (value ?? "–");
+}
+const decimals = (value: number) => String(value).split(".")[1]?.length ?? 0;
+
+/** 1위는 금색으로 채우고 2위와 3위는 테두리로 구분한다. */
+const RANK_STYLES: Record<number, string> = {
+  1: "border-gold bg-gold",
+  2: "border-gold bg-card",
+  3: "border-notice-border bg-card",
+};
 
 export function AwardBoard({
   examId,
@@ -53,40 +81,40 @@ export function AwardBoard({
   const outdated = confirmed && signature(confirmed.result) !== signature(preview.ranking);
   const blocked = preview.missing.length > 0 || preview.ranking.length === 0 || count < 1;
 
+  const everyone = [...preview.ranking, ...preview.unranked];
+  const scoreTexts = Object.fromEntries(
+    subjects.map((subject) => [subject, columnText(everyone.map((item) => item.scores[subject]))]),
+  );
+  const totalText = columnText(preview.ranking.map((item) => item.total));
+  /** 순위를 정한 기준 열을 굵게 보여준다. */
+  const numberCell = (column: AwardCriteria) =>
+    cn("text-right tabular-nums", column === criteria && "text-base font-bold");
+
   return (
     <div className="flex flex-col gap-9">
       <Section
         title="순위표"
         aside={count > 0 ? `시상 대상 ${winners.length}명` : undefined}
         action={
-          <div className="flex flex-wrap gap-2">
-            <TermLink
-              plain
-              href={`/report-cards/${examId}/${classId}/awards/ranking?criteria=${criteria}&top=${count || 3}`}
-              className={buttonVariants({ variant: "outline", size: "lg" })}
+          !readOnly && (
+            <ConfirmDialog
+              trigger={
+                <Button size="lg" disabled={blocked}>
+                  {confirmed ? "시상 다시 확정하기" : "시상 확정하기"}
+                </Button>
+              }
+              title={`${AWARD_LABELS[criteria]} 시상을 확정할까요?`}
+              confirmLabel="확정하기"
+              onConfirm={() =>
+                confirmAward({ examId, classId, criteria, topN: count, ranking: preview.ranking })
+              }
             >
-              순위표 인쇄
-            </TermLink>
-            {!readOnly && (
-              <ConfirmDialog
-                trigger={
-                  <Button size="lg" disabled={blocked}>
-                    {confirmed ? "시상 다시 확정하기" : "시상 확정하기"}
-                  </Button>
-                }
-                title={`${AWARD_LABELS[criteria]} 시상을 확정할까요?`}
-                confirmLabel="확정하기"
-                onConfirm={() =>
-                  confirmAward({ examId, classId, criteria, topN: count, ranking: preview.ranking })
-                }
-              >
-                시상 대상은 {winners.length}명입니다: {winnerNames}.{" "}
-                {confirmed
-                  ? "전에 확정한 명단은 이 명단으로 바뀝니다."
-                  : "확정한 명단은 점수가 바뀌어도 그대로 남으며, 다시 확정하거나 취소할 수 있습니다."}
-              </ConfirmDialog>
-            )}
-          </div>
+              시상 대상은 {winners.length}명입니다: {winnerNames}.{" "}
+              {confirmed
+                ? "전에 확정한 명단은 이 명단으로 바뀝니다."
+                : "확정한 명단은 점수가 바뀌어도 그대로 남으며, 다시 확정하거나 취소할 수 있습니다."}
+            </ConfirmDialog>
+          )
         }
       >
         <div className="mb-5 flex flex-wrap items-center gap-x-5 gap-y-3">
@@ -137,65 +165,81 @@ export function AwardBoard({
         <DataTable>
           <thead>
             <tr>
-              <Th className="w-20">순위</Th>
-              <Th>이름</Th>
+              <Th className="w-20 text-center">순위</Th>
+              <Th className="min-w-28">이름</Th>
               {subjects.map((subject) => (
-                <Th key={subject} className="text-right">
+                <Th key={subject} className="w-32 text-right">
                   {SUBJECT_LABELS[subject]}
                 </Th>
               ))}
-              <Th className="text-right">총점</Th>
-              <Th className="text-right">평균</Th>
-              <Th className="pl-6">시상</Th>
+              <Th className="w-24 text-right">총점</Th>
+              <Th className="w-24 text-right">평균</Th>
+              <Th className="w-44 pl-8">시상</Th>
             </tr>
           </thead>
           <tbody>
             {preview.ranking.map((item) => {
               const wins = item.rank <= count;
               return (
-                <tr key={item.student_id} className={cn(wins && "bg-notice/60")}>
-                  <Td className="font-semibold tabular-nums">{item.rank}위</Td>
-                  <Td className="text-[0.9375rem] font-semibold">{item.name}</Td>
+                <tr key={item.student_id} className={cn(wins && "bg-notice")}>
+                  <Td className="text-center">
+                    <span
+                      className={cn(
+                        "inline-flex h-8 min-w-12 items-center justify-center rounded-full border px-2 tabular-nums",
+                        wins ? "font-bold" : "font-medium",
+                        (wins && RANK_STYLES[item.rank]) || "border-transparent",
+                      )}
+                    >
+                      {item.rank}위
+                    </span>
+                  </Td>
+                  <Td className={cn("text-base", wins ? "font-bold" : "font-medium")}>
+                    {item.name}
+                  </Td>
                   {subjects.map((subject) => (
-                    <Td key={subject} className="text-right tabular-nums">
-                      {scoreText(item.scores[subject])}
+                    <Td key={subject} className={numberCell(subject)}>
+                      {scoreTexts[subject](item.scores[subject])}
                     </Td>
                   ))}
-                  <Td className="text-right tabular-nums">{item.total}</Td>
-                  <Td className="text-right tabular-nums">{item.average.toFixed(1)}</Td>
-                  <Td className="pl-6 font-medium text-notice-foreground">{wins && "시상"}</Td>
+                  <Td className={numberCell("total")}>{totalText(item.total)}</Td>
+                  <Td className={numberCell("average")}>{item.average.toFixed(1)}</Td>
+                  <Td className="pl-8 font-semibold text-notice-foreground">{wins && "시상"}</Td>
                 </tr>
               );
             })}
-            {preview.unranked.map((item) => (
-              <tr key={item.student_id}>
-                <Td>
-                  <span
-                    className={cn(
-                      "rounded-sm px-1.5 py-0.5",
-                      item.reason === "missing" ? "bg-notice text-notice-foreground" : "bg-muted",
-                    )}
-                  >
-                    {REASON_LABELS[item.reason]}
-                  </span>
-                </Td>
-                <Td className="text-[0.9375rem]">{item.name}</Td>
-                {subjects.map((subject) => (
-                  <Td key={subject} className="text-right tabular-nums">
-                    {scoreText(item.scores[subject])}
-                  </Td>
-                ))}
-                <Td className="text-right">–</Td>
-                <Td className="text-right">–</Td>
-                <Td className="pl-6">순위 제외</Td>
-              </tr>
-            ))}
             {preview.ranking.length + preview.unranked.length === 0 && (
               <EmptyRow colSpan={subjects.length + 5}>
                 아직 학생이 없습니다. 성적 입력 화면의 [응시 학생]에서 학생을 넣어 주세요.
               </EmptyRow>
             )}
           </tbody>
+          {preview.unranked.length > 0 && (
+            <tbody className="text-muted-foreground">
+              <tr>
+                <th
+                  scope="rowgroup"
+                  colSpan={subjects.length + 5}
+                  className="h-13 border-t px-2 pt-4 text-left text-sm font-medium"
+                >
+                  순위에서 뺀 학생 {preview.unranked.length}명
+                </th>
+              </tr>
+              {preview.unranked.map((item) => (
+                <tr key={item.student_id} className="bg-muted">
+                  <Td className="text-center">–</Td>
+                  <Td>{item.name}</Td>
+                  {subjects.map((subject) => (
+                    <Td key={subject} className="text-right tabular-nums">
+                      {scoreTexts[subject](item.scores[subject])}
+                    </Td>
+                  ))}
+                  <Td className="text-right">–</Td>
+                  <Td className="text-right">–</Td>
+                  <Td className="pl-8">{REASON_LABELS[item.reason]}</Td>
+                </tr>
+              ))}
+            </tbody>
+          )}
         </DataTable>
         <p className="mt-4 text-sm">
           결시한 과목이 있거나 퇴원한 학생은 순위에서 뺍니다.{" "}
@@ -209,19 +253,7 @@ export function AwardBoard({
       </Section>
 
       {awards.length > 0 && (
-        <Section
-          title="확정한 시상"
-          aside={`${awards.length}건`}
-          action={
-            <TermLink
-              plain
-              href={`/report-cards/${examId}/${classId}/awards/print`}
-              className={buttonVariants({ variant: "outline", size: "lg" })}
-            >
-              상장 인쇄
-            </TermLink>
-          }
-        >
+        <Section title="확정한 시상" aside={`${awards.length}건`}>
           <ul className="flex flex-col gap-3">
             {available
               .flatMap((value) => awards.filter((award) => award.criteria === value))

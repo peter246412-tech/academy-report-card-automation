@@ -91,7 +91,6 @@ test("출력 설정을 저장하면 다시 열어도 남는다", async ({ page }
   await form.getByLabel("전화번호").fill("02-000-0000");
   await form.getByLabel("용지").selectOption("B5");
   await form.getByLabel("평균", { exact: true }).uncheck();
-  await form.getByLabel("본문").fill("첫 줄\n둘째 줄");
   await form.getByRole("button", { name: "저장하기" }).click();
   await expect(form.getByText("모두 저장됨")).toBeVisible();
 
@@ -99,7 +98,7 @@ test("출력 설정을 저장하면 다시 열어도 남는다", async ({ page }
   await expect(form.getByLabel("전화번호")).toHaveValue("02-000-0000");
   await expect(form.getByLabel("용지")).toHaveValue("B5");
   await expect(form.getByLabel("평균", { exact: true })).not.toBeChecked();
-  await expect(form.getByLabel("본문")).toHaveValue("첫 줄\n둘째 줄");
+  await expect(form.getByText("상장")).toHaveCount(0);
 });
 
 test("로고를 올리고 지울 수 있고 다른 형식은 거절한다", async ({ page }) => {

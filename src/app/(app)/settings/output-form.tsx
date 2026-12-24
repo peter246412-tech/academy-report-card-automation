@@ -39,8 +39,9 @@ export function OutputForm({
           address: value("address"),
           paper: value("paper") as OutputSettings["paper"],
           show: REPORT_ITEM_KEYS.filter((item) => checked.includes(item)),
-          awardTitle: value("awardTitle"),
-          awardBody: value("awardBody"),
+          // 상장은 학원에서 따로 만들어 화면에 없다. 전에 적은 값은 그대로 둔다.
+          awardTitle: saved.awardTitle,
+          awardBody: saved.awardBody,
         },
         updated_at,
       ),
@@ -119,33 +120,6 @@ export function OutputForm({
                 ))}
               </div>
             </fieldset>
-          </Card>
-        </Section>
-
-        <Section title="상장 양식">
-          <Card className="flex flex-col gap-4">
-            <Field label="제목">
-              {(id) => (
-                <Input
-                  id={id}
-                  name="awardTitle"
-                  defaultValue={saved.awardTitle}
-                  autoComplete="off"
-                />
-              )}
-            </Field>
-            <Field label="본문">
-              {(id) => (
-                <textarea
-                  id={id}
-                  name="awardBody"
-                  defaultValue={saved.awardBody}
-                  rows={5}
-                  maxLength={1000}
-                  className="w-full rounded-lg border border-input bg-card px-3.5 py-2 text-base outline-none disabled:bg-muted focus-visible:border-gold focus-visible:ring-3 focus-visible:ring-gold/30 md:text-sm"
-                />
-              )}
-            </Field>
           </Card>
         </Section>
       </fieldset>

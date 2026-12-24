@@ -238,16 +238,7 @@ test("미입력이 있으면 시상을 확정할 수 없고, 공동 순위는 �
   await page.getByLabel("시상 순위").fill("2");
   await expect(page.getByText("시상 대상 3명")).toBeVisible();
   await expect(page.getByRole("cell", { name: /^\d위$/ })).toHaveText(["1위", "2위", "2위", "4위"]);
-  await expect(page.getByRole("row", { name: /^결시 있음 시상라/ })).toBeVisible();
-
-  await page.getByRole("link", { name: "순위표 인쇄" }).click();
-  const sheet = page.getByRole("group", { name: "순위표 1쪽" });
-  await expect(sheet).toContainText("Inter76 총점 순위표");
-  await expect(sheet.getByRole("row", { name: /^2위 시상다 .*시상$/ })).toBeVisible();
-  await expect(sheet.getByRole("row", { name: /^– 시상라 .*결시 있음$/ })).toBeVisible();
-  await expect(page.getByRole("button", { name: "1장 인쇄하기" })).toBeEnabled();
-  await page.getByRole("link", { name: "← 시상" }).click();
-  await page.getByLabel("시상 순위").fill("2");
+  await expect(page.getByRole("row", { name: /^– 시상라 .*결시 있음$/ })).toBeVisible();
   await confirm.click();
   await expect(page.getByRole("dialog")).toContainText(
     "시상 대상은 3명입니다: 1위 시상가, 2위 시상나, 2위 시상다.",
@@ -273,7 +264,7 @@ test("문법반이 없는 학생의 Grammar는 해당 없음으로 두고 총점
   await expect(page.getByRole("row", { name: /^문법없는생/ })).toContainText("해당 없음");
   await expect(page.getByText("0명", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "시상" }).click();
-  await expect(page.getByRole("row", { name: /^Grammar 해당 없음 문법없는생/ })).toBeVisible();
+  await expect(page.getByRole("row", { name: /^– 문법없는생 .*Grammar 해당 없음$/ })).toBeVisible();
   await expect(page.getByRole("cell", { name: /^\d위$/ })).toHaveText(["1위"]);
   await page.getByRole("link", { name: "평균" }).click();
   await expect(page.getByRole("row", { name: /^1위 문법없는생/ })).toContainText("95.0");
@@ -375,27 +366,6 @@ test("성적표는 한 명에 한 장씩 인쇄되고, 빠진 내용을 먼저 �
   await page.getByLabel("인쇄할 학생").selectOption({ label: "인쇄하나" });
   await expect(page.getByRole("button", { name: "1장 인쇄하기" })).toBeEnabled();
   await expect(page).toHaveTitle("2026년 10월_Beginner31_인쇄하나_영어성적표");
-  expect(await pdfPages(page)).toBe(1);
-});
-
-test("확정한 시상만 상장으로 인쇄한다", async ({ page }) => {
-  await importClass(page, "Beginner32", [
-    { name: "상장하나", writing: "90", grammar: "90", reading: "90", group: "A" },
-    { name: "상장둘", writing: "80", grammar: "80", reading: "80", group: "A" },
-  ]);
-  await openClass(page, "Beginner32");
-  await page.getByRole("button", { name: "시상" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Beginner32 시상" })).toBeVisible();
-  await visit(page, page.url().replace("/awards", "/awards/print"));
-  await expect(page.getByText("아직 확정한 시상이 없습니다")).toBeVisible();
-
-  await page.getByRole("link", { name: "← 시상" }).click();
-  await page.getByLabel("시상 순위").fill("1");
-  await page.getByRole("button", { name: "시상 확정하기" }).click();
-  await page.getByRole("button", { name: "확정하기", exact: true }).click();
-  await page.getByRole("link", { name: "상장 인쇄" }).click();
-  await expect(page.getByRole("button", { name: "1장 인쇄하기" })).toBeEnabled();
-  await expect(page.getByRole("group", { name: "상장하나 총점 상장" })).toContainText("총점 1위");
   expect(await pdfPages(page)).toBe(1);
 });
 
