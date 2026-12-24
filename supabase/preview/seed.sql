@@ -44,3 +44,7 @@ from (values
 
 select public.set_student_status(id, 'paused', 'enrolled', '2026-11-02')
 from public.students where name = '최보기';
+
+insert into public.exams (term_id, kind, report_title, output_month)
+select id, 'midterm', 'English Achievement Report – 2nd Semester Midterm 2026', '2026-10-01'
+from public.terms where year = 2026 and quarter = 4;

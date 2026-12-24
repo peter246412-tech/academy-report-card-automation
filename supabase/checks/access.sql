@@ -11,11 +11,18 @@ declare
   staff_tables constant text[] := array[
     'terms', 'profiles', 'levels', 'settings', 'classes', 'students', 'class_enrollments',
     'class_list', 'student_list', 'enrollment_history', 'teachers', 'teacher_list',
-    'class_teacher_history', 'class_teacher_changes', 'staff_allowlist'
+    'class_teacher_history', 'class_teacher_changes', 'staff_allowlist',
+    'exams', 'exam_classes', 'report_cards', 'report_card_subjects', 'exam_average_snapshots',
+    'award_results', 'exam_averages', 'report_card_list', 'exam_class_list', 'award_result_list'
   ];
   teacher uuid;
   term uuid;
   class uuid;
+  open_term uuid;
+  exam uuid;
+  regular uuid;
+  student uuid;
+  card uuid;
   visible int;
   tbl text;
 begin
@@ -62,6 +69,9 @@ begin
   insert into public.terms (year, quarter, start_date, end_date, status)
   values (2099, 1, '2099-01-01', '2099-03-31', 'locked')
   returning id into term;
+  insert into public.terms (year, quarter, start_date, end_date)
+  values (2099, 2, '2099-04-01', '2099-06-30')
+  returning id into open_term;
 
   -- 승인 계정
   perform set_config('request.jwt.claims', json_build_object('sub', approved)::text, true);
@@ -84,7 +94,33 @@ begin
     when raise_exception then
       if sqlerrm <> 'admin_only' then raise; end if;
   end;
-  perform public.register_student('가상 학생', null, '2026-01-01', null, class);
+  select public.save_class(
+    null, 'regular', 'access-check-regular', (select id from public.levels limit 1),
+    null, null, teacher, null, null, null, null
+  ) into regular;
+  select public.register_student('가상 학생', null, '2026-01-01', regular, class) into student;
+  select public.save_exam(null, open_term, 'midterm', '가상', '', '2099-04-01', null) into exam;
+  perform public.start_exam_class(exam, regular, array['writing']);
+  select id into card from public.report_cards where exam_id = exam;
+  perform public.save_report_cells(jsonb_build_array(jsonb_build_object(
+    'card_id', card, 'field', 'score.writing', 'value', '0'
+  )));
+  perform public.confirm_award(
+    exam, regular, 'total', 1, public.award_preview(exam, regular, 'total') -> 'ranking'
+  );
+  -- 분기를 잠가야 고정한 평균이 생긴다.
+  reset role;
+  update public.terms set status = 'locked' where id = open_term;
+  set local role authenticated;
+  begin
+    perform public.save_report_cells(jsonb_build_array(jsonb_build_object(
+      'card_id', card, 'field', 'score.writing', 'value', '1', 'expected', '0'
+    )));
+    raise exception '잠긴 분기의 점수를 고칠 수 있습니다';
+  exception
+    when raise_exception then
+      if sqlerrm <> 'term_locked' then raise; end if;
+  end;
   foreach tbl in array staff_tables loop
     execute format('select count(*) from public.%I', tbl) into visible;
     if visible = 0 then raise exception '승인 계정에 % 표가 보이지 않습니다', tbl; end if;
