@@ -108,7 +108,7 @@ describe("허용 이메일", () => {
 
   it("선생님 계정은 볼 수만 있다", async () => {
     await setClaims(db, TEACHER);
-    expect((await db.query("select * from staff_allowlist")).rows).toHaveLength(2);
+    expect((await db.query("select * from staff_allowlist")).rows).toHaveLength(5);
     await expectRejected(
       db,
       "select add_staff('x@example.com', '침입', 'admin')",

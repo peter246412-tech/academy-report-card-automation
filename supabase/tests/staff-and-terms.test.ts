@@ -60,19 +60,15 @@ it("public의 모든 표에 RLS가 켜져 있다", async () => {
 });
 
 describe("가입 차단 hook", () => {
-  it("승인된 구글 계정만 허용한다", async () => {
-    await approve(" Teacher@Example.com ");
-    expect(await runHook("teacher@example.com")).toEqual({});
-    expect((await runHook("stranger@example.com")).error?.message).toBe("staff_not_approved");
-    expect((await runHook("teacher@example.com", "email")).error?.message).toBe(
-      "staff_not_approved",
-    );
+  it("구글 계정만 허용한다", async () => {
+    expect(await runHook("stranger@example.com")).toEqual({});
+    expect((await runHook("teacher@example.com", "email")).error?.message).toBe("google_only");
   });
 });
 
 describe("직원 승인과 데이터 접근", () => {
   it("승인된 직원은 분기를 볼 수 있다", async () => {
-    await approve("teacher@example.com");
+    await approve(" Teacher@Example.com ");
     const id = await signUp("teacher@example.com");
     expect(await countAs("authenticated", id, "terms")).toBe(2);
   });

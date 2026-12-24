@@ -1,8 +1,18 @@
 -- 미리보기와 브라우저 테스트용 가상 데이터. 실제 Supabase에는 실행하지 않는다.
 insert into public.staff_allowlist (email, name, role)
-values ('preview@example.com', '미리보기', 'admin');
-insert into auth.users (id, email)
-values ('00000000-0000-4000-8000-000000000000', 'preview@example.com');
+values
+  ('preview@example.com', '미리보기', 'admin'),
+  ('teacher-preview@example.com', '가상선생', 'teacher'),
+  ('desk-preview@example.com', '가상데스크', 'desk'),
+  ('assistant-preview@example.com', '가상조교', 'assistant');
+-- 마지막 계정은 허용 이메일에 없어 승인 대기로 들어간다. id는 src/lib/preview-user.ts와 같다.
+insert into auth.users (id, email, raw_user_meta_data)
+values
+  ('00000000-0000-4000-8000-000000000000', 'preview@example.com', null),
+  ('00000000-0000-4000-8000-0000000000a1', 'teacher-preview@example.com', null),
+  ('00000000-0000-4000-8000-0000000000a2', 'desk-preview@example.com', null),
+  ('00000000-0000-4000-8000-0000000000a3', 'assistant-preview@example.com', null),
+  ('00000000-0000-4000-8000-0000000000a4', 'waiting-preview@example.com', '{"full_name": "가상대기"}');
 
 insert into public.classes (
   kind, name, level_id, days, time_slot, default_vocab_book, default_wg_book, default_rl_book

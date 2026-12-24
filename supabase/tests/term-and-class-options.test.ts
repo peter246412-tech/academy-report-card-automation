@@ -91,8 +91,7 @@ describe("요일·시간 선택지", () => {
     `select save_class_options('["월수금"]', '["4:00-5:30"]', '${expectedDays}',
        (select value from settings where key = 'class_time_slots'))`;
 
-  it("선생님도 바꿀 수 있고, 먼저 바뀐 내용은 덮어쓰지 않는다", async () => {
-    await setClaims(db, TEACHER);
+  it("바꿀 수 있고, 먼저 바뀐 내용은 덮어쓰지 않는다", async () => {
     await db.query(save('["월수", "화목", "금"]'));
     await expectRejected(db, save('["월수", "화목", "금"]'), /stale_data/);
     const { rows } = await db.query(
@@ -101,8 +100,10 @@ describe("요일·시간 선택지", () => {
     expect(rows).toEqual([{ value: ["월수금"] }, { value: ["4:00-5:30"] }]);
   });
 
-  it("미승인 계정은 바꿀 수 없다", async () => {
-    await setClaims(db, STRANGER);
-    await expectRejected(db, save('["월수", "화목", "금"]'), /stale_data/);
+  it("원장이 아니면 바꿀 수 없다", async () => {
+    for (const uid of [TEACHER, STRANGER]) {
+      await setClaims(db, uid);
+      await expectRejected(db, save('["월수", "화목", "금"]'), /stale_data/);
+    }
   });
 });
