@@ -116,7 +116,7 @@ describe("역할별 권한", () => {
     const who = GRADERS;
     expect(
       await whoCan(
-        "select save_exam(null, id, 'final', '가상', '', '2026-12-01', null) from terms where quarter = 4",
+        "select save_exam(null, id, 'final', '가상', '', '2026-12-01', null) from terms where quarter = 2",
       ),
     ).toEqual(who);
     expect(await whoCan("select set_report_card_target($1, false)", [ids.card])).toEqual(who);
@@ -174,7 +174,7 @@ describe("역할별 권한", () => {
   });
 
   it("문장 은행과 Writing 시험지는 원장, 선생님, 조교가 고친다", async () => {
-    const add = `select save_writing_test(null, (select id from terms where quarter = 4), '가상', '[]')`;
+    const add = `select save_writing_test(null, (select id from terms where quarter = 2), '가상', '[]')`;
     for (const sql of [
       add,
       "select save_writing_sentence(null, '9-1', '가상.', 'Fake.', false, null)",
@@ -207,7 +207,7 @@ describe("역할별 권한", () => {
       "select save_class(null, 'grammar', '빈반', null, null, null, null, null, null, null, null)",
     );
     expect(await whoCan("select delete_class($1)", [empty])).toEqual(["admin", "desk"]);
-    const term = await value("select open_term(2027, 1, '2027-01-01', '2027-03-31')");
+    const term = await value("select open_term(2027, 1, '2027-04-01', '2027-06-30')");
     expect(await whoCan("select delete_term($1)", [term])).toEqual(["admin"]);
     for (const table of ["students", "classes", "exams", "report_cards", "writing_sentences"]) {
       expect(await whoCan(`delete from ${table} returning 1`), table).toEqual([]);

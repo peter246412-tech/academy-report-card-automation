@@ -81,10 +81,10 @@ begin
     (assistant, 'access-check-assistant@example.com'),
     (stranger, 'access-check-stranger@example.com');
   insert into public.terms (year, quarter, start_date, end_date, status)
-  values (2099, 1, '2099-01-01', '2099-03-31', 'locked')
+  values (2099, 1, '2099-04-01', '2099-06-30', 'locked')
   returning id into term;
   insert into public.terms (year, quarter, start_date, end_date)
-  values (2099, 2, '2099-04-01', '2099-06-30')
+  values (2099, 2, '2099-10-01', '2099-12-31')
   returning id into open_term;
 
   -- 원장과 데스크실장: 반을 만들고 담당을 정한다. 출력 설정은 원장만 바꾼다.
@@ -276,7 +276,7 @@ begin
 
   -- 잠긴 분기
   begin
-    update public.terms set end_date = '2099-03-30' where id = term;
+    update public.terms set end_date = '2099-06-29' where id = term;
     raise exception '잠긴 분기를 고칠 수 있습니다';
   exception
     when raise_exception then

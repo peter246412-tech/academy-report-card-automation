@@ -37,15 +37,14 @@ it("점수, 코멘트, 평가를 하나라도 넣으면 빈 성적표가 아니�
   }
 });
 
-it("시험 주기에 맞춰 출력월과 제목을 제안한다", () => {
-  expect(examDefaults({ year: 2026, quarter: 2 }, "midterm")).toEqual({
-    outputMonth: "2026-04",
-    reportTitle: "English Achievement Report – 1st Semester Midterm 2026",
+it.each([
+  [1, "midterm", "2026-04", "1st Semester Midterm"],
+  [1, "final", "2026-06", "1st Semester Finalterm"],
+  [2, "midterm", "2026-10", "2nd Semester Midterm"],
+  [2, "final", "2026-12", "2nd Semester Finalterm"],
+] as const)("%i분기 %s의 출력월과 제목을 제안한다", (quarter, kind, outputMonth, label) => {
+  expect(examDefaults({ year: 2026, quarter }, kind)).toEqual({
+    outputMonth,
+    reportTitle: `English Achievement Report – ${label} 2026`,
   });
-  expect(examDefaults({ year: 2026, quarter: 4 }, "final")).toEqual({
-    outputMonth: "2026-12",
-    reportTitle: "English Achievement Report – 2nd Semester Finalterm 2026",
-  });
-  expect(examDefaults({ year: 2027, quarter: 1 }, "midterm").outputMonth).toBe("2027-01");
-  expect(examDefaults({ year: 2027, quarter: 3 }, "final").outputMonth).toBe("2027-09");
 });

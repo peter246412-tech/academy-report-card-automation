@@ -14,7 +14,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { deleteTerm, lockTerm, openTerm, unlockTerm } from "@/lib/term-actions";
-import { nextTerm, quarterDates, termLabel, type Term } from "@/lib/terms";
+import { nextTerm, QUARTERS, quarterDates, termLabel, type Term } from "@/lib/terms";
 import { Field, formValues, SaveMessage, useSave } from "./form";
 
 const LOCK_WARNING =
@@ -142,7 +142,7 @@ function OpenTerm({ terms, today, onDone }: { terms: Term[]; today: string; onDo
               onChange={(event) => changeQuarter(value.year, event.target.value)}
               className="w-full"
             >
-              {[1, 2, 3, 4].map((quarter) => (
+              {QUARTERS.map((quarter) => (
                 <option key={quarter} value={quarter}>
                   {quarter}분기
                 </option>

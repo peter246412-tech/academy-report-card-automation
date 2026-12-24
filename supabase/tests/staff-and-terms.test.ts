@@ -113,16 +113,16 @@ describe("직원 승인과 데이터 접근", () => {
 
 describe("잠긴 분기", () => {
   it("고치거나 지울 수 없고 잠금 해제만 된다", async () => {
-    await expectRejected(db, "update terms set end_date = '2026-09-29' where quarter = 3", /term_locked/);
+    await expectRejected(db, "update terms set end_date = '2026-06-29' where quarter = 1", /term_locked/);
     await expectRejected(
       db,
-      "update terms set status = 'open', end_date = '2026-09-29' where quarter = 3",
+      "update terms set status = 'open', end_date = '2026-06-29' where quarter = 1",
       /term_locked/,
     );
-    await expectRejected(db, "delete from terms where quarter = 3", /term_locked/);
+    await expectRejected(db, "delete from terms where quarter = 1", /term_locked/);
 
-    await db.exec("update terms set status = 'open' where quarter = 3");
-    await db.exec("update terms set end_date = '2026-09-29' where quarter = 3");
+    await db.exec("update terms set status = 'open' where quarter = 1");
+    await db.exec("update terms set end_date = '2026-06-29' where quarter = 1");
   });
 
   it("공용 트리거를 붙인 표의 추가, 수정, 삭제, 분기 이동을 막는다", async () => {
@@ -132,22 +132,22 @@ describe("잠긴 분기", () => {
       create trigger sample_reject_locked_term before insert or update or delete on sample
       for each row execute function private.reject_locked_term();
     `);
-    const locked = "(select id from terms where quarter = 3)";
-    const open = "(select id from terms where quarter = 4)";
+    const locked = "(select id from terms where quarter = 1)";
+    const open = "(select id from terms where quarter = 2)";
 
     await expectRejected(db, `insert into sample values (9, ${locked})`, /term_locked/);
-    await expectRejected(db, "update sample set memo = '수정' where id = 3", /term_locked/);
-    await expectRejected(db, "delete from sample where id = 3", /term_locked/);
-    await expectRejected(db, `update sample set term_id = ${open} where id = 3`, /term_locked/);
-    await expectRejected(db, `update sample set term_id = ${locked} where id = 4`, /term_locked/);
+    await expectRejected(db, "update sample set memo = '수정' where id = 1", /term_locked/);
+    await expectRejected(db, "delete from sample where id = 1", /term_locked/);
+    await expectRejected(db, `update sample set term_id = ${open} where id = 1`, /term_locked/);
+    await expectRejected(db, `update sample set term_id = ${locked} where id = 2`, /term_locked/);
 
     await db.exec(`insert into sample values (9, ${open})`);
-    await db.exec("update sample set memo = '수정' where id = 4");
+    await db.exec("update sample set memo = '수정' where id = 2");
     await db.exec("delete from sample where id = 9");
     const { rows } = await db.query("select id, memo from sample order by id");
     expect(rows).toEqual([
-      { id: 3, memo: "원본" },
-      { id: 4, memo: "수정" },
+      { id: 1, memo: "원본" },
+      { id: 2, memo: "수정" },
     ]);
   });
 });

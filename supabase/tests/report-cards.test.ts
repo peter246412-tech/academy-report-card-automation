@@ -103,7 +103,7 @@ beforeEach(async () => {
   await db.exec("set local role authenticated");
   exam = await value(`
     select save_exam(null, id, 'final', '가상 성적표', 'Report cards for', '2026-12-01', null)
-    from terms where quarter = 4`);
+    from terms where quarter = 2`);
 });
 afterEach(async () => {
   await db.exec("rollback");
@@ -131,7 +131,7 @@ describe("성적표 자동 구성", () => {
     ]);
     await expectRejected(
       db,
-      `select save_exam(null, id, 'final', '제목', '', '2026-12-01', null) from terms where quarter = 4`,
+      `select save_exam(null, id, 'final', '제목', '', '2026-12-01', null) from terms where quarter = 2`,
       /exams_one_kind_per_term/,
     );
   });
@@ -200,7 +200,7 @@ describe("성적표 자동 구성", () => {
   });
 
   it("잠긴 분기의 성적표에는 새 학생이 들어가지 않는다", async () => {
-    await db.query("select lock_term(id) from terms where quarter = 4");
+    await db.query("select lock_term(id) from terms where quarter = 2");
     await addStudent("늦은생", "Starter1");
     expect(await members("student_name = '늦은생'")).toEqual([]);
   });
@@ -365,7 +365,7 @@ describe("평균", () => {
     const student = await addStudent("잠금", "Beginner2");
     await score(student, { writing: "80" });
     const card = await cardId(student);
-    await db.query("select lock_term(id) from terms where quarter = 4");
+    await db.query("select lock_term(id) from terms where quarter = 2");
     expect(await rows("select average::float, score_count from exam_average_snapshots")).toEqual([
       { average: 80, score_count: 1 },
     ]);
@@ -387,10 +387,10 @@ describe("평균", () => {
       /term_locked/,
     );
 
-    await db.query("select unlock_term(id, '정정') from terms where quarter = 4");
+    await db.query("select unlock_term(id, '정정') from terms where quarter = 2");
     await db.query("select save_report_cells($1)", [change]);
     expect(await averages()).toEqual({ "Beginner2 writing": 90 });
-    await db.query("select lock_term(id) from terms where quarter = 4");
+    await db.query("select lock_term(id) from terms where quarter = 2");
     expect(await averages()).toEqual({ "Beginner2 writing": 90 });
   });
 });
@@ -531,7 +531,7 @@ describe("시상", () => {
 
   it("분기를 잠근 뒤에 퇴원한 학생은 그 분기의 순위표에 그대로 있다", async () => {
     const students = await setup({ 가: { writing: "80", grammar: "80" } });
-    await db.query("select lock_term(id) from terms where quarter = 4");
+    await db.query("select lock_term(id) from terms where quarter = 2");
     await db.query("reset role");
     // 분기를 잠근 다음 날 퇴원한 것으로 만든다.
     await db.query(
@@ -717,9 +717,9 @@ describe("삭제", () => {
       "select confirm_award($1, $2, 'total', 1, award_preview($1, $2, 'total') -> 'ranking')",
       [exam, await classId("Starter1")],
     );
-    await db.query("select lock_term(id) from terms where quarter = 4");
+    await db.query("select lock_term(id) from terms where quarter = 2");
     await expectRejected(db, "select delete_exam($1)", /term_locked/, [exam]);
-    await db.query("select unlock_term(id, '정정') from terms where quarter = 4");
+    await db.query("select unlock_term(id, '정정') from terms where quarter = 2");
     const students = await count("students");
     await db.query("select delete_exam($1)", [exam]);
     expect(await members()).toEqual([]);
@@ -780,7 +780,7 @@ describe("삭제", () => {
   it("잠긴 분기에 기록이 있는 학생과 반은 지울 수 없다", async () => {
     const student = await addStudent("잠긴기록", "Beginner2");
     await score(student, { writing: "80" });
-    await db.query("select lock_term(id) from terms where quarter = 4");
+    await db.query("select lock_term(id) from terms where quarter = 2");
     await expectRejected(db, "select delete_student($1)", /student_in_locked_term/, [student]);
     await db.exec("reset role");
     await db.exec("update class_enrollments set end_date = private.today() where end_date is null");
@@ -812,10 +812,10 @@ describe("삭제", () => {
   it("비어 있는 분기만 지운다", async () => {
     await expectRejected(
       db,
-      "select delete_term(id) from terms where quarter = 4",
+      "select delete_term(id) from terms where quarter = 2",
       /term_has_records/,
     );
-    const added = await value("select open_term(2027, 1, '2027-01-01', '2027-03-31')");
+    const added = await value("select open_term(2027, 1, '2027-04-01', '2027-06-30')");
     await db.query("select delete_term($1)", [added]);
     expect(await count("terms where year = 2027")).toBe(0);
   });

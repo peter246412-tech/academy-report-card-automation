@@ -32,18 +32,16 @@ export function nextTerm(
 ): Pick<Term, "year" | "quarter" | "startDate" | "endDate"> {
   const latest = sortTerms(terms)[0];
   const [todayYear, todayMonth] = today.split("-").map(Number);
-  const quarter = latest ? (latest.quarter % 4) + 1 : Math.ceil(todayMonth / 3);
-  const year = latest ? latest.year + (latest.quarter === 4 ? 1 : 0) : todayYear;
+  const quarter = latest ? (latest.quarter % 2) + 1 : todayMonth <= 6 ? 1 : 2;
+  const year = latest ? latest.year + (latest.quarter === 2 ? 1 : 0) : todayYear;
   return { year, quarter, ...quarterDates(year, quarter) };
 }
 
+/** 분기는 1년에 2개다. 1분기는 4월 중간·6월 기말, 2분기는 10월 중간·12월 기말을 치른다. */
+export const QUARTERS = [1, 2] as const;
+
 export function quarterDates(year: number, quarter: number) {
-  const [start, end] = [
-    ["01-01", "03-31"],
-    ["04-01", "06-30"],
-    ["07-01", "09-30"],
-    ["10-01", "12-31"],
-  ][quarter - 1];
+  const [start, end] = quarter === 1 ? ["04-01", "06-30"] : ["10-01", "12-31"];
   return { startDate: `${year}-${start}`, endDate: `${year}-${end}` };
 }
 

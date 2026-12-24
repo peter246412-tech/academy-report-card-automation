@@ -146,19 +146,15 @@ export function isBlankCard(card: ReportCardRow): boolean {
   );
 }
 
-const CYCLE: Record<string, { month: string; label: string }> = {
-  "2 midterm": { month: "04", label: "1st Semester Midterm" },
-  "2 final": { month: "06", label: "1st Semester Finalterm" },
-  "4 midterm": { month: "10", label: "2nd Semester Midterm" },
-  "4 final": { month: "12", label: "2nd Semester Finalterm" },
+const EXAM_MONTHS: Record<ExamKind, [string, string]> = {
+  midterm: ["04", "10"],
+  final: ["06", "12"],
 };
 
-/** 새 성적표의 기본값. 학교 시험 주기에 없는 1·3분기는 분기 이름으로 제안한다. */
+/** 새 성적표의 기본값. 출력월은 시험을 치르는 달이다. */
 export function examDefaults(term: Pick<Term, "year" | "quarter">, kind: ExamKind) {
-  const { month, label } = CYCLE[`${term.quarter} ${kind}`] ?? {
-    month: String(term.quarter * 3 - (kind === "midterm" ? 2 : 0)).padStart(2, "0"),
-    label: `${term.quarter === 1 ? "1st" : "3rd"} Quarter ${kind === "midterm" ? "Midterm" : "Finalterm"}`,
-  };
+  const month = EXAM_MONTHS[kind][term.quarter - 1];
+  const label = `${term.quarter === 1 ? "1st" : "2nd"} Semester ${kind === "midterm" ? "Midterm" : "Finalterm"}`;
   return {
     outputMonth: `${term.year}-${month}`,
     reportTitle: `English Achievement Report – ${label} ${term.year}`,

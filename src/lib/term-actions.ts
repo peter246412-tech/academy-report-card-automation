@@ -12,7 +12,7 @@ const termSchema = z
       .string()
       .regex(/^20[2-9]\d$/, "연도를 확인해 주세요.")
       .transform(Number),
-    quarter: z.coerce.number().int().min(1).max(4),
+    quarter: z.coerce.number().int().min(1).max(2),
     startDate: date,
     endDate: date,
   })

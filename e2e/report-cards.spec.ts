@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { unzipSync } from "fflate";
 import { PDFDocument } from "pdf-lib";
 
-// 미리보기 DB 하나를 함께 쓰므로 테스트마다 다른 반을 만든다. 성적표는 미리 있는 2026년 4분기 중간을 쓴다.
+// 미리보기 DB 하나를 함께 쓰므로 테스트마다 다른 반을 만든다. 성적표는 미리 있는 2026년 2분기 중간을 쓴다.
 const visit = (page: Page, path: string) => page.goto(path, { waitUntil: "networkidle" });
 
 const HEADER =
@@ -422,7 +422,7 @@ test("성적표는 한 명에 한 장씩 인쇄되고, 빠진 내용을 먼저 �
 
 test("잠긴 분기에서는 성적표를 만들 수 없다", async ({ page }) => {
   await visit(page, "/report-cards");
-  await page.getByRole("combobox", { name: "분기" }).selectOption({ label: "2026년 3분기 (잠김)" });
+  await page.getByRole("combobox", { name: "분기" }).selectOption({ label: "2026년 1분기 (잠김)" });
   await expect(page.getByText("이 분기에는 성적표가 없습니다.")).toBeVisible();
   await expect(page.getByRole("button", { name: "성적표 생성" })).toHaveCount(0);
 });

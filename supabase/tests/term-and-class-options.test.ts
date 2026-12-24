@@ -5,9 +5,9 @@ import { createDatabase, expectRejected, runFile, setClaims } from "./database";
 const ADMIN = "00000000-0000-4000-8000-000000000000";
 const TEACHER = "00000000-0000-4000-8000-000000000007";
 const STRANGER = "00000000-0000-4000-8000-000000000008";
-const OPEN = "select open_term(2027, 1, '2027-01-01', '2027-03-31')";
-const LOCK = "select lock_term(id) from terms where quarter = 4";
-const UNLOCK = "select unlock_term(id, '점수 정정') from terms where quarter = 3";
+const OPEN = "select open_term(2027, 1, '2027-04-01', '2027-06-30')";
+const LOCK = "select lock_term(id) from terms where quarter = 2";
+const UNLOCK = "select unlock_term(id, '점수 정정') from terms where quarter = 1";
 
 let db: PGlite;
 
@@ -38,14 +38,74 @@ const statuses = async () =>
     )
   ).rows.map((row) => `${row.term} ${row.status}`);
 
+describe("1년을 4개 분기로 나누던 자료", () => {
+  const MIGRATION = "20261227000000_two_terms_a_year.sql";
+  async function oldDatabase(examQuarter: number) {
+    const old = await createDatabase(MIGRATION);
+    await old.exec(`
+      alter table terms disable trigger terms_protect_locked;
+      delete from terms;
+      alter table terms enable trigger terms_protect_locked;
+      insert into terms (year, quarter, start_date, end_date, status) values
+        (2026, 2, '2026-04-01', '2026-06-30', 'locked'),
+        (2026, 3, '2026-07-01', '2026-09-30', 'open'),
+        (2026, 4, '2026-10-01', '2026-12-31', 'open');
+      insert into exams (term_id, kind, report_title, output_month)
+      select id, 'midterm', '가상 제목', '2026-12-01' from terms where quarter = ${examQuarter};
+      update terms set status = 'locked' where quarter = 3;
+    `);
+    return old;
+  }
+  const read = async (old: PGlite) =>
+    (
+      await old.query(`
+        select t.quarter, t.start_date::text as start, t.status, e.report_title as title,
+          e.output_month::text as month
+        from terms t left join exams e on e.term_id = t.id order by t.start_date`)
+    ).rows;
+
+  it("2·4분기는 1·2분기가 되고, 빈 3분기는 없어지고, 출력월은 시험 달이 된다", async () => {
+    const old = await oldDatabase(4);
+    await runFile(old, `migrations/${MIGRATION}`);
+    expect(await read(old)).toEqual([
+      { quarter: 1, start: "2026-04-01", status: "locked", title: null, month: null },
+      {
+        quarter: 2,
+        start: "2026-10-01",
+        status: "open",
+        title: "가상 제목",
+        month: "2026-10-01",
+      },
+    ]);
+    // 잠긴 분기 보호는 다시 켜져 있다.
+    await expect(old.query("delete from terms where quarter = 1")).rejects.toThrow(/term_locked/);
+    await old.close();
+  }, 30_000);
+
+  it("3분기에 기록이 있으면 지우지 않고 멈춘다", async () => {
+    const old = await oldDatabase(3);
+    await expect(runFile(old, `migrations/${MIGRATION}`)).rejects.toThrow(/old_term_has_records/);
+    expect(await read(old)).toHaveLength(3);
+    await old.close();
+  }, 30_000);
+});
+
 describe("분기 열기와 잠금", () => {
+  it("분기는 1분기와 2분기만 열 수 있다", async () => {
+    await expectRejected(
+      db,
+      "select open_term(2027, 3, '2027-07-01', '2027-09-30')",
+      /check constraint/,
+    );
+  });
+
   it("새 분기를 열면 열려 있던 분기가 잠긴다", async () => {
     await db.query(OPEN);
-    expect(await statuses()).toEqual(["2026-3 locked", "2026-4 locked", "2027-1 open"]);
+    expect(await statuses()).toEqual(["2026-1 locked", "2026-2 locked", "2027-1 open"]);
   });
 
   it("이미 있거나 지난 분기는 새로 열 수 없고, 기존 분기도 그대로다", async () => {
-    for (const quarter of [2, 4]) {
+    for (const quarter of [1, 2]) {
       await expectRejected(
         db,
         `select open_term(2026, ${quarter}, '2026-10-01', '2026-12-31')`,
@@ -54,10 +114,10 @@ describe("분기 열기와 잠금", () => {
     }
     await expectRejected(
       db,
-      "select open_term(2027, 1, '2027-03-31', '2027-01-01')",
+      "select open_term(2027, 1, '2027-06-30', '2027-04-01')",
       /check constraint/,
     );
-    expect(await statuses()).toEqual(["2026-3 locked", "2026-4 open"]);
+    expect(await statuses()).toEqual(["2026-1 locked", "2026-2 open"]);
   });
 
   it("잠금을 풀려면 사유가 필요하고, 푼 사람과 함께 남는다", async () => {
@@ -65,12 +125,12 @@ describe("분기 열기와 잠금", () => {
     await expectRejected(db, LOCK, /stale_data/);
     await expectRejected(
       db,
-      "select unlock_term(id, ' ') from terms where quarter = 3",
+      "select unlock_term(id, ' ') from terms where quarter = 1",
       /unlock_reason_required/,
     );
     await db.query(UNLOCK);
     const { rows } = await db.query(
-      "select status, unlock_reason, unlocked_by from terms where quarter = 3",
+      "select status, unlock_reason, unlocked_by from terms where quarter = 1",
     );
     expect(rows).toEqual([{ status: "open", unlock_reason: "점수 정정", unlocked_by: ADMIN }]);
   });

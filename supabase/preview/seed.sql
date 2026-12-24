@@ -57,7 +57,7 @@ from public.students where name = '최보기';
 
 insert into public.exams (term_id, kind, report_title, output_month)
 select id, 'midterm', 'English Achievement Report – 2nd Semester Midterm 2026', '2026-10-01'
-from public.terms where year = 2026 and quarter = 4;
+from public.terms where year = 2026 and quarter = 2;
 
 -- 가상 문장 은행. 단원 5개에 20문장씩이고 1-4의 첫 문장은 출제에서 뺀다.
 insert into public.writing_sentences (unit, sort_no, korean, english, excluded)
