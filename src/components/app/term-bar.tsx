@@ -24,7 +24,7 @@ export function TermBar({
   if (!isTermScoped(pathname)) return null;
 
   return (
-    <div className="mb-8 flex flex-col gap-3">
+    <div className="mb-8 flex flex-col gap-3 print:hidden">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-1.5">
           <TermSelect terms={terms} />

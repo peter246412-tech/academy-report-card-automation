@@ -17,6 +17,13 @@ export function formatLongDate(date: Date): string {
   return longDate.format(date);
 }
 
+const fullDate = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", dateStyle: "long" });
+
+/** 2026년 12월 22일 */
+export function formatFullDate(timestamp: string): string {
+  return fullDate.format(new Date(timestamp));
+}
+
 const shortDateTime = new Intl.DateTimeFormat("ko-KR", {
   timeZone: "Asia/Seoul",
   month: "numeric",

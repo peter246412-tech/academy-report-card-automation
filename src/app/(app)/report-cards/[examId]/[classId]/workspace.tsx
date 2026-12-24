@@ -49,7 +49,7 @@ export function ClassWorkspace({
   grammarClasses,
   canEdit,
   aiReady,
-  awardsHref,
+  links,
 }: {
   kind: "regular" | "grammar";
   classId: string;
@@ -59,7 +59,7 @@ export function ClassWorkspace({
   grammarClasses: { id: string; name: string }[];
   canEdit: boolean;
   aiReady: boolean;
-  awardsHref: string | null;
+  links: { href: string; label: string }[];
 }) {
   const router = useRouter();
   const cells = useCells(cards);
@@ -161,15 +161,17 @@ export function ClassWorkspace({
               {TABS[item]}
             </button>
           ))}
-          {awardsHref && (
+          {/* 문법반 화면에는 없다. 남은 입력을 저장한 뒤 옮겨 간다. */}
+          {links.map((link) => (
             <button
+              key={link.href}
               type="button"
-              onClick={() => cells.saveThen(() => router.push(awardsHref))}
+              onClick={() => cells.saveThen(() => router.push(link.href))}
               className="h-11 rounded-full border bg-card px-4 text-sm text-secondary-foreground transition-colors hover:border-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:h-10"
             >
-              시상
+              {link.label}
             </button>
-          )}
+          ))}
         </div>
         <label className="flex h-11 cursor-pointer items-center gap-2 text-sm md:h-10">
           <input

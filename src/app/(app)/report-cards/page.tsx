@@ -154,6 +154,7 @@ export default async function ReportCardsPage({ searchParams }: PageProps<"/repo
                   <Th className="text-right">학생</Th>
                   <Th className="pl-6">점수</Th>
                   <Th>시상</Th>
+                  <Th>성적표</Th>
                 </tr>
               </thead>
               <tbody>
@@ -166,7 +167,7 @@ export default async function ReportCardsPage({ searchParams }: PageProps<"/repo
                         <Td className="text-base font-semibold">{item.name}</Td>
                         <Td>시작 전</Td>
                         <Td className="text-right tabular-nums">{item.enrolled_count}</Td>
-                        <Td colSpan={2} className="pl-6">
+                        <Td colSpan={3} className="pl-6">
                           {canEdit && (
                             <StartClassDialog
                               examId={exam.id}
@@ -203,11 +204,19 @@ export default async function ReportCardsPage({ searchParams }: PageProps<"/repo
                           {row.award_count > 0 ? `확정 ${row.award_count}건` : "순위 보기"}
                         </TermLink>
                       </Td>
+                      <Td>
+                        <TermLink
+                          href={`/report-cards/${exam.id}/${item.id}/print`}
+                          aria-label={`${row.class_name_snapshot} 성적표 인쇄`}
+                        >
+                          인쇄
+                        </TermLink>
+                      </Td>
                     </tr>
                   );
                 })}
                 {regular.length === 0 && (
-                  <EmptyRow colSpan={5}>
+                  <EmptyRow colSpan={6}>
                     {locked
                       ? "입력한 반이 없습니다."
                       : "아직 정규반이 없습니다. [반 · 선생님 관리]에서 반을 먼저 만들어 주세요."}

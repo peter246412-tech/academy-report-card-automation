@@ -1,0 +1,217 @@
+/*
+ * 성적표 양식. legacy/apps-script/ReportTemplate.html의 글꼴·색·선을 옮기되,
+ * 두 쪽이던 내용을 한 장에 넣으려고 표와 차트를 나란히 둔다.
+ * 치수는 A4 기준이고, B5는 같은 모양을 줄여서 인쇄한다.
+ */
+.report {
+  --comment-size: 11pt;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 210mm;
+  height: 297mm;
+  padding: 32pt 42pt 26pt;
+  color: #000;
+  font-family: Arial, Helvetica, "Pretendard Variable", "Malgun Gothic", sans-serif;
+  font-size: 11pt;
+  line-height: 1.25;
+}
+.report-body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.report-logo {
+  display: block;
+  width: 233.65px;
+  height: 60px;
+  margin: 0 auto;
+  object-fit: contain;
+}
+.report-title {
+  margin: 12pt 0 8pt;
+  padding-bottom: 8pt;
+  border-bottom: 1px solid #999;
+  color: #073763;
+  font-family: "Times New Roman", Times, "Noto Serif KR", serif;
+  font-size: 19pt;
+  font-weight: 700;
+  text-align: center;
+}
+.report-student {
+  display: flex;
+  justify-content: center;
+  gap: 12pt;
+  margin-bottom: 14pt;
+  padding: 2pt 0 9pt;
+  border-bottom: 1px solid #aaa;
+}
+
+.report table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.report td,
+.report th {
+  border: 1pt solid #000;
+  padding: 3.5pt 5pt;
+  text-align: left;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+.report-summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16pt;
+}
+.report-tables {
+  display: flex;
+  flex: 0 0 232.6pt;
+  flex-direction: column;
+  gap: 12pt;
+  font-size: 10pt;
+}
+.report-tables th:first-child {
+  width: 92pt;
+  font-weight: 400;
+  white-space: nowrap;
+}
+.report-tables .report-head th {
+  font-weight: 700;
+}
+.report-tables .report-head th + th {
+  font-size: 8pt;
+}
+.report-tables .report-books {
+  text-align: center;
+  font-weight: 700;
+}
+
+/* 막대 차트 */
+.report-chart {
+  flex: 0 1 430px;
+  min-width: 0;
+}
+.report-chart-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 9px;
+  color: #777;
+  font-size: 18px;
+}
+.report-legend {
+  display: flex;
+  gap: 10px;
+  color: #555;
+  font-size: 8pt;
+}
+.report-legend i {
+  display: inline-block;
+  width: 12px;
+  height: 9px;
+  margin-left: 4px;
+}
+.report-plot {
+  position: relative;
+  display: flex;
+  height: 184px;
+  margin-left: 28px;
+  border-bottom: 1px solid #333;
+}
+.report-axis {
+  position: absolute;
+  right: 100%;
+  margin-right: 8px;
+  font-size: 7pt;
+  line-height: 1;
+  transform: translateY(50%);
+}
+.report-bars {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 6px;
+}
+.report-bars i {
+  width: 20px;
+}
+.report-wide .report-bars i {
+  width: 30px;
+}
+.report i.report-average {
+  background: #9fc5d8;
+}
+.report i.report-score {
+  background: #0b4f65;
+}
+.report-labels {
+  display: flex;
+  margin: 4px 0 0 28px;
+  font-size: 7.5pt;
+  text-align: center;
+  white-space: nowrap;
+}
+.report-labels span {
+  flex: 1 1 0;
+}
+
+/* 코멘트 */
+.report-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 14pt 0 8pt;
+  font-size: 15pt;
+  font-weight: 700;
+}
+.report-heading svg {
+  flex: none;
+}
+.report .report-comments th,
+.report .report-comments td {
+  border-width: 1.2pt;
+  padding: 5pt 8pt;
+}
+.report .report-comments thead th {
+  background: #f4f4f4;
+  text-align: center;
+}
+.report .report-comments tbody th {
+  width: 95pt;
+  font-size: min(12pt, var(--comment-size) + 1pt);
+  font-weight: 700;
+  overflow-wrap: normal;
+  text-align: center;
+}
+.report-comments tbody td {
+  height: 42pt;
+  font-size: var(--comment-size);
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+
+.report-school {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 10pt;
+  min-height: 34pt;
+  padding-top: 6pt;
+  color: #333;
+  font-size: 9pt;
+}
+.report-school b {
+  position: relative;
+  font-size: 11pt;
+}
+.report-school img {
+  width: 32pt;
+  height: 32pt;
+  margin-left: -6pt;
+  object-fit: contain;
+}

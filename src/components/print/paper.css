@@ -1,0 +1,25 @@
+/* 인쇄할 종이 한 장. 화면에서는 미리보기, 인쇄할 때는 한 쪽이 된다. */
+.paper {
+  overflow: hidden;
+  background: #fff;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+@media screen {
+  .paper {
+    border: 1px solid var(--border);
+  }
+}
+@media print {
+  body {
+    background: #fff;
+  }
+  .paper {
+    break-after: page;
+    break-inside: avoid;
+  }
+  .paper:last-child {
+    break-after: auto;
+  }
+}

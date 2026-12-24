@@ -324,6 +324,72 @@ test("동명이인은 직접 골라야 저장된다", async ({ page }) => {
   await expect(page.getByRole("button", { name: "1명 저장" })).toBeEnabled();
 });
 
+/** 인쇄 버튼이 부르는 브라우저 인쇄와 같은 방식으로 PDF를 만들어 쪽수를 센다. */
+async function pdfPages(page: Page) {
+  const pdf = (await page.pdf({ preferCSSPageSize: true })).toString("latin1");
+  return pdf.match(/\/Type\s*\/Page\b/g)?.length;
+}
+
+test("성적표는 한 명에 한 장씩 인쇄되고, 빠진 내용을 먼저 알려준다", async ({ page }) => {
+  await importClass(page, "Beginner31", [
+    { name: "인쇄하나", writing: "80", grammar: "70", reading: "90", group: "A", comment: "잘함" },
+    {
+      name: "인쇄둘",
+      writing: "60",
+      grammar: "X",
+      reading: "X",
+      group: "A",
+      comment: "가".repeat(600),
+    },
+    {
+      name: "인쇄길다",
+      writing: "60",
+      grammar: "X",
+      reading: "X",
+      group: "A",
+      comment: "가".repeat(4000),
+    },
+    { name: "인쇄없음", writing: "X", grammar: "X", reading: "X", group: "A" },
+  ]);
+  await openMidterm(page);
+  await page.getByRole("link", { name: "Beginner31 성적표 인쇄" }).click();
+  const checks = page.getByRole("status").filter({ hasText: "인쇄에서 빠지는" });
+  await expect(checks).toContainText("한 장에 들어가지 않아 인쇄에서 빠지는 학생 1명인쇄길다");
+  await expect(checks).toContainText("점수가 하나도 없어 인쇄에서 빠지는 학생 1명인쇄없음");
+  await expect(checks).toContainText("코멘트가 빈 학생 1명인쇄하나(Grammar, Reading)");
+  await expect(checks).toContainText("시상 미확정");
+  await expect(page.getByRole("button", { name: "2장 인쇄하기" })).toBeEnabled();
+  expect(await pdfPages(page)).toBe(2);
+  // PDF 파일 이름은 문서 제목을 따른다.
+  await expect(page).toHaveTitle("2026년 10월_Beginner31_영어성적표");
+
+  await page.getByLabel("인쇄할 학생").selectOption({ label: "인쇄하나" });
+  await expect(page.getByRole("button", { name: "1장 인쇄하기" })).toBeEnabled();
+  await expect(page).toHaveTitle("2026년 10월_Beginner31_인쇄하나_영어성적표");
+  expect(await pdfPages(page)).toBe(1);
+});
+
+test("확정한 시상만 상장으로 인쇄한다", async ({ page }) => {
+  await importClass(page, "Beginner32", [
+    { name: "상장하나", writing: "90", grammar: "90", reading: "90", group: "A" },
+    { name: "상장둘", writing: "80", grammar: "80", reading: "80", group: "A" },
+  ]);
+  await openClass(page, "Beginner32");
+  await page.getByRole("button", { name: "시상" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Beginner32 시상" })).toBeVisible();
+  await visit(page, page.url().replace("/awards", "/awards/print"));
+  await expect(page.getByText("아직 확정한 시상이 없습니다")).toBeVisible();
+
+  await page.getByRole("link", { name: "← 시상" }).click();
+  await page.getByLabel("시상 순위").fill("1");
+  await page.getByRole("button", { name: "시상 확정하기" }).click();
+  await page.getByRole("button", { name: "확정하기", exact: true }).click();
+  await page.getByRole("link", { name: "상장 인쇄" }).click();
+  await expect(page.getByRole("button", { name: "1장 인쇄하기" })).toBeEnabled();
+  await expect(page.getByRole("group", { name: "상장하나 총점 상장" })).toContainText("총점 1위");
+  expect(await pdfPages(page)).toBe(1);
+});
+
 test("잠긴 분기에서는 시험을 만들 수 없다", async ({ page }) => {
   await visit(page, "/report-cards");
   await page.getByRole("combobox", { name: "분기" }).selectOption({ label: "2026년 3분기 (잠김)" });

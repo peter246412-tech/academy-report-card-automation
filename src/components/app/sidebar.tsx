@@ -15,7 +15,7 @@ export function Sidebar({
   waiting: number;
 }) {
   return (
-    <header className="flex flex-col bg-sidebar text-sidebar-foreground md:sticky md:top-0 md:h-dvh md:w-62 md:shrink-0 md:overflow-y-auto">
+    <header className="flex flex-col print:hidden bg-sidebar text-sidebar-foreground md:sticky md:top-0 md:h-dvh md:w-62 md:shrink-0 md:overflow-y-auto">
       <div className="px-4 pt-4 pb-3 md:px-7 md:pt-5 md:pb-8">
         <HomeLink />
       </div>

@@ -5,7 +5,7 @@ import { DataTable, EmptyRow, Td, Th } from "@/components/app/data-table";
 import { ConfirmDialog } from "@/components/app/confirm-dialog";
 import { Section } from "@/components/app/page-layout";
 import { TermLink } from "@/components/app/term-link";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   AWARD_LABELS,
@@ -209,7 +209,19 @@ export function AwardBoard({
       </Section>
 
       {awards.length > 0 && (
-        <Section title="확정한 시상" aside={`${awards.length}건`}>
+        <Section
+          title="확정한 시상"
+          aside={`${awards.length}건`}
+          action={
+            <TermLink
+              plain
+              href={`/report-cards/${examId}/${classId}/awards/print`}
+              className={buttonVariants({ variant: "outline", size: "lg" })}
+            >
+              상장 인쇄
+            </TermLink>
+          }
+        >
           <ul className="flex flex-col gap-3">
             {available
               .flatMap((value) => awards.filter((award) => award.criteria === value))

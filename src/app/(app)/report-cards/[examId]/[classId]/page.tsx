@@ -121,7 +121,14 @@ export default async function ClassScoresPage({
           .map(({ id, name }) => ({ id, name }))}
         canEdit={canEdit && !locked}
         aiReady={getPolishProvider() !== null}
-        awardsHref={isRegular ? `${path}/awards?term=${term.id}` : null}
+        links={
+          isRegular
+            ? [
+                { href: `${path}/awards?term=${term.id}`, label: "시상" },
+                { href: `${path}/print?term=${term.id}`, label: "성적표 인쇄" },
+              ]
+            : []
+        }
       />
     </>
   );

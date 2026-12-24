@@ -20,10 +20,10 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   ]);
 
   return (
-    <div className="min-h-dvh md:flex">
+    <div className="min-h-dvh md:flex print:block print:min-h-0">
       <a
         href="#main"
-        className="sr-only z-50 rounded-md bg-card px-3 py-2 text-sm text-foreground focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+        className="sr-only z-50 print:hidden rounded-md bg-card px-3 py-2 text-sm text-foreground focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
       >
         본문으로 건너뛰기
       </a>
@@ -31,9 +31,9 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       <main
         id="main"
         tabIndex={-1}
-        className="min-w-0 flex-1 px-4 py-6 outline-none md:px-8 md:py-10 xl:px-14"
+        className="min-w-0 flex-1 px-4 py-6 outline-none md:px-8 md:py-10 xl:px-14 print:p-0"
       >
-        <div className="max-w-[1180px]">
+        <div className="max-w-[1180px] print:max-w-none">
           <TermBar
             terms={terms}
             today={todayInSeoul()}
