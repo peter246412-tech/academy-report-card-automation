@@ -1,0 +1,277 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { RATINGS, SUBJECT_LABELS, type Subject } from "@/lib/config/report";
+import { gradeLabel, SCHOOL_GRADES } from "@/lib/config/school";
+import type { AverageRow, CellField, ReportCardRow } from "@/lib/report-cards";
+import { missingSubjects } from "@/lib/report-cards";
+import { cn } from "@/lib/utils";
+import { CellGrid, type GridColumn } from "./cell-grid";
+import { CommentList } from "./comment-list";
+import { useCells, type CellIssue } from "./use-cells";
+
+const TABS = { scores: "점수 · 평가", comments: "코멘트", details: "학년 · 교재" } as const;
+type Tab = keyof typeof TABS;
+
+const RATING_OPTIONS = [
+  { value: "", label: "–" },
+  ...RATINGS.map((rating) => ({ value: rating, label: rating })),
+];
+const GRADE_OPTIONS = [
+  { value: "", label: "–" },
+  ...SCHOOL_GRADES.map((grade) => ({ value: String(grade), label: gradeLabel(grade) })),
+];
+const FIELD_LABELS: Partial<Record<CellField, string>> = {
+  rating_vocabulary: "Vocabulary",
+  rating_homework: "Homework",
+  rating_participation: "Participation",
+  vocab_book: "Vocabulary 교재",
+  wg_book: "Writing/Grammar 교재",
+  rl_book: "Reading/Listening 교재",
+  school_grade: "학년",
+  grammar_class: "문법반",
+};
+
+function fieldLabel(field: CellField): string {
+  const [kind, subject] = field.split(".") as [string, Subject | undefined];
+  if (!subject) return FIELD_LABELS[field] ?? "";
+  return `${SUBJECT_LABELS[subject]}${kind === "comment" ? " 코멘트" : ""}`;
+}
+
+export function ClassWorkspace({
+  kind,
+  classId,
+  cards,
+  subjects,
+  averages,
+  grammarClasses,
+  readOnly,
+  aiReady,
+  awardsHref,
+}: {
+  kind: "regular" | "grammar";
+  classId: string;
+  cards: ReportCardRow[];
+  subjects: Subject[];
+  averages: AverageRow[];
+  grammarClasses: { id: string; name: string }[];
+  readOnly: boolean;
+  aiReady: boolean;
+  awardsHref: string | null;
+}) {
+  const router = useRouter();
+  const cells = useCells(cards);
+  const [tab, setTab] = useState<Tab>("scores");
+  // 점수를 넣는 순간 줄이 사라지지 않도록, 필터를 켠 때의 미입력 학생을 기억한다.
+  const [onlyMissing, setOnlyMissing] = useState<string[] | null>(null);
+
+  const missing = cards.filter((card) => missingSubjects(card, subjects).length > 0);
+  const visible = onlyMissing ? cards.filter((card) => onlyMissing.includes(card.id)) : cards;
+  const tabs: Tab[] = kind === "regular" ? ["scores", "comments", "details"] : ["scores", "comments"];
+
+  function average(subject: Subject) {
+    const shown = averages.filter(
+      (row) =>
+        row.subject === subject &&
+        (subject === "grammar"
+          ? kind === "grammar"
+            ? row.class_id === classId
+            : cards.some((card) => card.grammar_class_id === row.class_id)
+          : row.class_id === classId),
+    );
+    // Grammar는 정규반이 아니라 문법반 평균이므로 반 이름을 함께 적는다.
+    return shown.map((row) => (
+      <span key={row.class_id} className="block">
+        {subject === "grammar" && kind === "regular" && (
+          <span className="font-normal text-muted-foreground">{row.class_name} </span>
+        )}
+        {row.average.toFixed(1)}
+      </span>
+    ));
+  }
+
+  const scoreColumns: GridColumn[] = [
+    ...subjects.map((subject): GridColumn => ({
+      field: `score.${subject}`,
+      label: SUBJECT_LABELS[subject],
+      className: "w-24",
+      footer: average(subject),
+      required: () => true,
+    })),
+    ...(kind === "regular"
+      ? (["rating_vocabulary", "rating_homework", "rating_participation"] as const).map(
+          (field): GridColumn => ({
+            field,
+            label: fieldLabel(field),
+            className: "w-34",
+            options: RATING_OPTIONS,
+          }),
+        )
+      : []),
+  ];
+  const detailColumns: GridColumn[] = [
+    { field: "school_grade", label: "학년", className: "w-22", options: GRADE_OPTIONS },
+    {
+      field: "grammar_class",
+      label: "문법반",
+      className: "w-28",
+      options: [
+        { value: "", label: "–" },
+        ...grammarClasses.map((item) => ({ value: item.id, label: item.name })),
+      ],
+    },
+    ...(["vocab_book", "wg_book", "rl_book"] as const).map((field): GridColumn => ({
+      field,
+      label: fieldLabel(field),
+      className: "w-44",
+    })),
+  ];
+
+  return (
+    <>
+      <div className="mb-5 flex flex-wrap items-center gap-x-5 gap-y-3">
+        <div role="group" aria-label="입력 화면" className="flex flex-wrap gap-2">
+          {tabs.map((item) => (
+            <button
+              key={item}
+              type="button"
+              aria-pressed={item === tab}
+              onClick={() => setTab(item)}
+              className={cn(
+                "h-11 rounded-full border px-4 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:h-9",
+                item === tab
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "bg-card text-secondary-foreground hover:border-gold",
+              )}
+            >
+              {TABS[item]}
+            </button>
+          ))}
+          {awardsHref && (
+            <button
+              type="button"
+              onClick={() => cells.saveThen(() => router.push(awardsHref))}
+              className="h-11 rounded-full border bg-card px-4 text-sm text-secondary-foreground transition-colors hover:border-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:h-9"
+            >
+              시상
+            </button>
+          )}
+        </div>
+        <label className="flex h-11 cursor-pointer items-center gap-2 text-sm md:h-9">
+          <input
+            type="checkbox"
+            checked={onlyMissing !== null}
+            onChange={(event) =>
+              setOnlyMissing(event.target.checked ? missing.map((card) => card.id) : null)
+            }
+            className="size-4 accent-primary"
+          />
+          미입력만 보기
+          <span className="text-muted-foreground tabular-nums">{missing.length}명</span>
+        </label>
+        {!readOnly && (
+          <p role="status" className="ml-auto text-sm text-muted-foreground">
+            {cells.failure
+              ? "저장하지 못했습니다"
+              : cells.busy
+                ? "저장하는 중"
+                : cells.issues.length > 0
+                  ? `저장하지 않은 칸 ${cells.issues.length}개`
+                  : "모두 저장됨"}
+          </p>
+        )}
+      </div>
+
+      {cells.failure && (
+        <div
+          role="alert"
+          className="mb-4 flex flex-wrap items-center gap-3 rounded-lg bg-notice px-3 py-2 text-sm text-notice-foreground"
+        >
+          {cells.failure}
+          <Button variant="outline" onClick={cells.retry}>
+            다시 저장
+          </Button>
+        </div>
+      )}
+      <Issues issues={cells.issues} cards={cards} cells={cells} />
+
+      {tab === "comments" ? (
+        <CommentList
+          cards={visible}
+          subjects={subjects}
+          cells={cells}
+          readOnly={readOnly}
+          aiReady={aiReady}
+          showClass={kind === "grammar"}
+        />
+      ) : (
+        <CellGrid
+          key={tab}
+          cards={visible}
+          columns={tab === "scores" ? scoreColumns : detailColumns}
+          cells={cells}
+          readOnly={readOnly}
+          extra={
+            kind === "grammar"
+              ? { label: "정규반", render: (card) => card.class_name_snapshot }
+              : undefined
+          }
+        />
+      )}
+      {tab === "scores" && (
+        <p className="mt-4 text-[0.8125rem] text-muted-foreground">
+          {!readOnly && "점수는 0~100, 결시는 X로 적어 주세요. 엑셀에서 복사한 칸도 붙여넣을 수 있어요. "}
+          평균에 0점은 넣고 결시와 빈칸은 뺍니다. Grammar는 문법반 평균입니다.
+        </p>
+      )}
+    </>
+  );
+}
+
+function Issues({
+  issues,
+  cards,
+  cells,
+}: {
+  issues: CellIssue[];
+  cards: ReportCardRow[];
+  cells: ReturnType<typeof useCells>;
+}) {
+  if (issues.length === 0) return null;
+  const short = (text: string) => (text.length > 40 ? `${text.slice(0, 40)}…` : text || "빈칸");
+  return (
+    <ul
+      role="alert"
+      className="mb-4 flex flex-col gap-2 rounded-lg bg-notice px-3 py-2 text-sm text-notice-foreground"
+    >
+      {issues.map((issue) => (
+        <li
+          key={`${issue.cardId}|${issue.field}`}
+          className="flex flex-wrap items-center gap-x-3 gap-y-1"
+        >
+          <span>
+            <strong className="font-semibold">
+              {cards.find((card) => card.id === issue.cardId)?.student_name}{" "}
+              {fieldLabel(issue.field)}
+            </strong>
+            {issue.kind === "invalid"
+              ? ` “${short(issue.text)}”은(는) 저장하지 않았습니다. 0~100 또는 X로 적어 주세요.`
+              : ` 다른 곳에서 먼저 “${short(issue.current)}”(으)로 바뀌었습니다. 내 입력 “${short(issue.text)}”`}
+          </span>
+          {issue.kind === "conflict" && (
+            <span className="flex gap-2">
+              <Button variant="outline" onClick={() => cells.acceptTheirs(issue)}>
+                바뀐 값 쓰기
+              </Button>
+              <Button variant="outline" onClick={() => cells.keepMine(issue)}>
+                내 입력 저장
+              </Button>
+            </span>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}

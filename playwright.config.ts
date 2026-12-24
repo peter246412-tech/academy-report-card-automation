@@ -16,7 +16,11 @@ export default defineConfig({
     {
       command: "npm run dev -- --port 3100",
       url: `${PREVIEW_URL}/login`,
-      env: { NEXT_PUBLIC_SUPABASE_URL: "", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "" },
+      env: {
+        NEXT_PUBLIC_SUPABASE_URL: "",
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "",
+        OPENAI_API_KEY: "",
+      },
     },
     {
       command: "npm run build && npm run start -- --port 3101",

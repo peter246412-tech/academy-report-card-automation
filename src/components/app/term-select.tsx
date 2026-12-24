@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { NativeSelect } from "@/components/ui/native-select";
-import { resolveTerm, termLabel, type Term } from "@/lib/terms";
+import { resolveTerm, termLabel, withTerm, type Term } from "@/lib/terms";
 
 export function TermSelect({ terms }: { terms: Term[] }) {
   const router = useRouter();
@@ -15,9 +15,8 @@ export function TermSelect({ terms }: { terms: Term[] }) {
   }
 
   function changeTerm(termId: string) {
-    const params = new URLSearchParams(searchParams);
-    params.set("term", termId);
-    router.push(`${pathname}?${params}`);
+    // 시험이나 반은 분기마다 다르므로 안쪽 화면에서는 그 기능의 첫 화면으로 간다.
+    router.push(withTerm(`/${pathname.split("/")[1]}`, termId));
   }
 
   return (
