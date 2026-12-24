@@ -67,6 +67,7 @@ create index report_cards_grammar_class on public.report_cards (exam_id, grammar
 create index report_cards_student on public.report_cards (student_id);
 
 -- 0점은 score = 0, 결시(X)는 absent, 미입력은 둘 다 비어 있거나 행이 없는 상태다.
+-- 문법반이 없는 학생의 Grammar는 '해당 없음'이다. 저장하지 않고 private.assessed_scores에서 판단한다.
 create table public.report_card_subjects (
   id uuid primary key default gen_random_uuid(),
   report_card_id uuid not null,
@@ -178,14 +179,15 @@ for each row execute function private.reject_locked_exam();
 create view private.assessed_scores with (security_invoker = true) as
 select
   c.exam_id, c.id as report_card_id, c.class_id, c.grammar_class_id, a.subject,
-  s.score, coalesce(s.absent, false) as absent
+  s.score, coalesce(s.absent, false) as absent,
+  a.subject = 'grammar' and c.grammar_class_id is null as not_applicable
 from public.report_cards c
 join public.exam_classes ec on ec.exam_id = c.exam_id and ec.class_id = c.class_id
 cross join lateral unnest(ec.subjects) a (subject)
 left join public.report_card_subjects s on s.report_card_id = c.id and s.subject = a.subject
 where c.is_target;
 
--- Grammar는 시험 당시 문법반, 나머지는 정규반 기준. 0점은 넣고 결시와 미입력은 뺀다.
+-- Grammar는 시험 당시 문법반, 나머지는 정규반 기준. 0점은 넣고 결시, 미입력, 해당 없음은 뺀다.
 create view private.live_averages with (security_invoker = true) as
 select
   b.exam_id, b.subject, b.class_id,
@@ -195,9 +197,8 @@ from (
     s.exam_id, s.subject, s.score,
     case when s.subject = 'grammar' then s.grammar_class_id else s.class_id end as class_id
   from private.assessed_scores s
-  where s.score is not null
+  where s.score is not null and not s.not_applicable
 ) b
-where b.class_id is not null
 group by b.exam_id, b.subject, b.class_id;
 
 create function private.freeze_exam_averages()
@@ -279,7 +280,8 @@ select
   )::int as student_count,
   (
     select count(distinct s.report_card_id) from private.assessed_scores s
-    where s.exam_id = ec.exam_id and s.class_id = ec.class_id and s.score is null and not s.absent
+    where s.exam_id = ec.exam_id and s.class_id = ec.class_id
+      and s.score is null and not s.absent and not s.not_applicable
   )::int as missing_count,
   (
     select count(*) from public.award_results a
@@ -585,8 +587,12 @@ $$;
 
 -- 시상 -----------------------------------------------------------------------
 
--- 한 정규반의 순위표. 평가 과목을 모두 응시한 학생만 넣고, 동점은 같은 순위(1, 2, 2, 4)로 매긴다.
--- 순위는 반올림하지 않은 점수로 정한다.
+-- 한 정규반의 순위표. 동점은 같은 순위(1, 2, 2, 4)로 매기고, 순위는 반올림하지 않은 점수로 정한다.
+--   결시가 있는 학생은 모든 시상에서 뺀다.
+--   '해당 없음'이 있는 학생은 총점에서만 빼고, 평균은 응시한 과목으로 낸다.
+--   시험 후 퇴원한 학생은 빼되, 분기를 잠근 뒤에 퇴원한 학생은 그 분기의 순위에 남긴다.
+--   반환: missing(미입력 학생 이름), ranking(순위), unranked(순위에 넣지 않은 학생과 이유)
+--   scores의 값: 점수, 결시 'X', 해당 없음 'na', 미입력 null
 create function public.award_preview(p_exam_id uuid, p_class_id uuid, p_criteria text)
 returns jsonb
 language plpgsql
@@ -595,8 +601,7 @@ set search_path = ''
 as $$
 declare
   assessed text[];
-  missing jsonb;
-  ranking jsonb;
+  preview jsonb;
 begin
   select ec.subjects into assessed from public.exam_classes ec
   where ec.exam_id = p_exam_id and ec.class_id = p_class_id;
@@ -607,45 +612,79 @@ begin
     raise exception 'subject_not_assessed';
   end if;
 
-  with students as (
+  with cards as (
     select
-      s.report_card_id, c.student_id, st.name,
-      bool_or(s.score is null and not s.absent) as is_missing,
-      bool_or(s.absent) as is_absent,
-      sum(s.score) as total,
-      avg(s.score) as average,
-      max(s.score) filter (where s.subject = p_criteria) as subject_score,
-      jsonb_object_agg(s.subject, s.score) as scores
-    from private.assessed_scores s
-    join public.report_cards c on c.id = s.report_card_id
+      c.id, c.student_id, st.name,
+      st.status = 'withdrawn' and (
+        t.status = 'open' or st.withdrawn_at <= (t.updated_at at time zone 'Asia/Seoul')::date
+      ) as is_withdrawn
+    from public.report_cards c
     join public.students st on st.id = c.student_id
+    join public.exams e on e.id = c.exam_id
+    join public.terms t on t.id = e.term_id
+    where c.exam_id = p_exam_id and c.class_id = p_class_id and c.is_target
+  ),
+  totals as (
+    select
+      s.report_card_id,
+      bool_or(s.score is null and not s.absent and not s.not_applicable) as is_missing,
+      bool_or(s.absent and not s.not_applicable) as is_absent,
+      bool_or(s.not_applicable) as is_partial,
+      sum(s.score) filter (where not s.not_applicable) as total,
+      avg(s.score) filter (where not s.not_applicable) as average,
+      max(s.score) filter (where s.subject = p_criteria and not s.not_applicable) as subject_score,
+      jsonb_object_agg(s.subject, case
+        when s.not_applicable then to_jsonb('na'::text)
+        when s.absent then to_jsonb('X'::text)
+        else to_jsonb(s.score)
+      end) as scores
+    from private.assessed_scores s
     where s.exam_id = p_exam_id and s.class_id = p_class_id
-    group by s.report_card_id, c.student_id, st.name
+    group by s.report_card_id
+  ),
+  students as (
+    select
+      c.student_id, c.name, t.total, t.average, t.scores,
+      case p_criteria
+        when 'total' then t.total
+        when 'average' then t.average
+        else t.subject_score
+      end as points,
+      case
+        when c.is_withdrawn then 'withdrawn'
+        when t.is_missing then 'missing'
+        when t.is_absent then 'absent'
+        when (t.is_partial and p_criteria = 'total')
+          or t.average is null
+          or (p_criteria not in ('total', 'average') and t.subject_score is null) then 'na'
+      end as reason
+    from cards c
+    join totals t on t.report_card_id = c.id
   ),
   ranked as (
-    select s.*,
-      rank() over (
-        order by case
-          when p_criteria in ('total', 'average') then s.total else s.subject_score
-        end desc
-      ) as place
-    from students s
-    where not s.is_missing and not s.is_absent
+    select s.*, rank() over (order by s.points desc) as place from students s where s.reason is null
   )
-  select
-    (
+  select jsonb_build_object(
+    'missing', (
       select coalesce(jsonb_agg(s.name order by s.name, s.student_id), '[]')
-      from students s where s.is_missing
+      from students s where s.reason = 'missing'
     ),
-    (
+    'ranking', (
       select coalesce(jsonb_agg(jsonb_build_object(
         'student_id', r.student_id, 'name', r.name, 'rank', r.place,
         'total', r.total, 'average', round(r.average, 1), 'scores', r.scores
       ) order by r.place, r.name, r.student_id), '[]')
       from ranked r
+    ),
+    'unranked', (
+      select coalesce(jsonb_agg(jsonb_build_object(
+        'student_id', s.student_id, 'name', s.name, 'reason', s.reason,
+        'total', s.total, 'average', round(s.average, 1), 'scores', s.scores
+      ) order by s.name, s.student_id), '[]')
+      from students s where s.reason is not null
     )
-  into missing, ranking;
-  return jsonb_build_object('missing', missing, 'ranking', ranking);
+  ) into preview;
+  return preview;
 end;
 $$;
 

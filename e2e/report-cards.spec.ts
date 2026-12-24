@@ -191,7 +191,7 @@ test("미입력이 있으면 시상을 확정할 수 없고, 공동 순위는 �
   await page.getByRole("button", { name: "시상" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Inter76 시상" })).toBeVisible();
   await expect(page.getByText(/확정할 수 없습니다: 시상마/)).toBeVisible();
-  const confirm = page.getByRole("button", { name: "시상 확정" });
+  const confirm = page.getByRole("button", { name: "시상 확정하기" });
   await expect(confirm).toBeDisabled();
 
   await page.getByRole("link", { name: "성적 입력" }).click();
@@ -202,7 +202,12 @@ test("미입력이 있으면 시상을 확정할 수 없고, 공동 순위는 �
   await page.getByLabel("시상 순위").fill("2");
   await expect(page.getByText("시상 대상 3명")).toBeVisible();
   await expect(page.getByRole("cell", { name: /^\d위$/ })).toHaveText(["1위", "2위", "2위", "4위"]);
+  await expect(page.getByRole("row", { name: /^결시 있음 시상라/ })).toBeVisible();
   await confirm.click();
+  await expect(page.getByRole("dialog")).toContainText(
+    "시상 대상은 3명입니다: 1위 시상가, 2위 시상나, 2위 시상다.",
+  );
+  await page.getByRole("button", { name: "확정하기", exact: true }).click();
   const list = page.getByRole("region", { name: "확정한 시상" });
   await expect(list).toContainText("1위 시상가 · 2위 시상나 · 2위 시상다");
 
@@ -210,8 +215,23 @@ test("미입력이 있으면 시상을 확정할 수 없고, 공동 순위는 �
   await page.waitForLoadState("networkidle");
   await page.getByLabel("시상마 Reading").fill("100");
   await page.getByRole("button", { name: "시상" }).click();
-  await expect(list).toContainText("확정한 뒤 점수가 바뀌었습니다");
+  await expect(list).toContainText("확정한 뒤 점수나 대상 학생이 바뀌었습니다");
   await expect(list).toContainText("1위 시상가 · 2위 시상나 · 2위 시상다");
+});
+
+test("문법반이 없는 학생의 Grammar는 해당 없음으로 두고 총점 시상에서만 뺀다", async ({ page }) => {
+  await importClass(page, "Inter80", [
+    { name: "문법듣는생", writing: "80", grammar: "80", group: "해당문법" },
+    { name: "문법없는생", writing: "95" },
+  ]);
+  await openClass(page, "Inter80");
+  await expect(page.getByRole("row", { name: /^문법없는생/ })).toContainText("해당 없음");
+  await expect(page.getByText("0명", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "시상" }).click();
+  await expect(page.getByRole("row", { name: /^Grammar 해당 없음 문법없는생/ })).toBeVisible();
+  await expect(page.getByRole("cell", { name: /^\d위$/ })).toHaveText(["1위"]);
+  await page.getByRole("link", { name: "평균" }).click();
+  await expect(page.getByRole("row", { name: /^1위 문법없는생/ })).toContainText("95.0");
 });
 
 test("학생을 대상에서 뺐다가 다시 넣어도 점수가 남는다", async ({ page }) => {

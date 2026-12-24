@@ -141,6 +141,17 @@ describe("반과 평가 과목", () => {
   });
 });
 
+it("문법반 없이 Grammar 점수만 있으면 알려준다", () => {
+  const { rows } = plan({
+    rows: [
+      row(2, "가", "Beginner1", { scores: { grammar: "80" } }),
+      row(3, "나", "Beginner1", { scores: { grammar: "X" } }),
+      row(4, "다", "Beginner1", { scores: { grammar: "80" }, grammarClassName: "A" }),
+    ],
+  });
+  expect(rows.map((item) => item.warnings.length)).toEqual([1, 0, 0]);
+});
+
 it("이미 입력된 값과 다른 칸을 센다. 빈칸과 같은 값은 세지 않는다", () => {
   const card = {
     student_id: "s1",

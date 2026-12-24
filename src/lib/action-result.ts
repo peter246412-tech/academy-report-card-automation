@@ -28,7 +28,7 @@ const DB_MESSAGES: Record<string, string> = {
   student_in_other_class: "이 시험을 다른 반에서 본 학생입니다.",
   subject_not_assessed: "이 반에서 평가하지 않는 과목입니다.",
   award_missing_scores: "미입력 학생이 있어 확정할 수 없습니다. 점수나 X를 먼저 입력해 주세요.",
-  award_no_candidates: "평가 과목을 모두 응시한 학생이 없습니다.",
+  award_no_candidates: "순위에 넣을 학생이 없습니다. 점수를 먼저 입력해 주세요.",
   students_legacy_id_key: "이미 등록된 학생ID입니다. 새로고침한 뒤 파일을 다시 골라 주세요.",
   "row-level security": "이 계정으로는 바꿀 수 없습니다.",
   classes_regular_needs_level: "정규반은 레벨을 골라야 합니다.",

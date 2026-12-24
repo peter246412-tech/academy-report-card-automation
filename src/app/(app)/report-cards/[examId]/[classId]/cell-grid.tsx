@@ -16,7 +16,9 @@ export type GridColumn = {
   options?: { value: string; label: string }[];
   footer?: ReactNode;
   /** 비어 있으면 미입력으로 표시한다. */
-  required?: (card: ReportCardRow) => boolean;
+  required?: boolean;
+  /** 이 학생에게는 해당하지 않는 칸. 입력하지 않는다. */
+  notApplicable?: (card: ReportCardRow) => boolean;
 };
 
 const CONTROL =
@@ -73,7 +75,12 @@ export function CellGrid({
                 : null;
     if (!step) return;
     event.preventDefault();
-    focusCell(at.row + step[0], at.col + step[1]);
+    // '해당 없음'처럼 입력하지 않는 칸은 건너뛴다.
+    let [row, col] = [at.row + step[0], at.col + step[1]];
+    while (cards[row] && columns[col] && !focusCell(row, col)) {
+      row += step[0];
+      col += step[1];
+    }
   }
 
   function onPaste(event: ClipboardEvent<HTMLElement>) {
@@ -91,6 +98,7 @@ export function CellGrid({
           const card = cards[at.row + i];
           const column = columns[at.col + j];
           if (!card || !column) return [];
+          if (column.notApplicable?.(card)) return [];
           if (!column.options) return [{ card, field: column.field, text: value.trim() }];
           const option = column.options.find(
             (item) =>
@@ -141,9 +149,16 @@ export function CellGrid({
               </Td>
               {extra && <Td className="text-muted-foreground">{extra.render(card)}</Td>}
               {columns.map((column, col) => {
+                if (column.notApplicable?.(card)) {
+                  return (
+                    <Td key={column.field} className="px-1 text-center">
+                      해당 없음
+                    </Td>
+                  );
+                }
                 const text = cells.text(card, column.field);
                 const issue = cells.issue(card, column.field);
-                const missing = !text.trim() && column.required?.(card);
+                const missing = !text.trim() && column.required;
                 const props = {
                   "aria-label": `${card.student_name} ${column.label}${missing ? " 미입력" : ""}`,
                   "aria-invalid": issue ? true : undefined,

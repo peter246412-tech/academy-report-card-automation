@@ -161,6 +161,12 @@ export function planImport({
     if (card && card.class_id !== regular?.id) {
       warnings.push(`이 시험에 이미 ${card.class_name_snapshot} 반으로 기록되어 있어 반은 그대로 둡니다`);
     }
+    const grammarScore = row.subjects.grammar.score;
+    if (grammarScore !== null && grammarScore !== "X" && !row.grammarClassName && !card?.grammar_class_id) {
+      warnings.push(
+        "Grammar 점수가 있지만 문법반이 없어 ‘해당 없음’이 됩니다. 저장한 뒤 ‘학년 · 교재’에서 문법반을 골라 주세요",
+      );
+    }
     const differs = card
       ? importedCells(row).filter(([field, value]) => {
           const current = cellValue(card, field);

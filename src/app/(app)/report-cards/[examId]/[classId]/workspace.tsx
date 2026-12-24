@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { RATINGS, SUBJECT_LABELS, type Subject } from "@/lib/config/report";
 import { gradeLabel, SCHOOL_GRADES } from "@/lib/config/school";
 import type { AverageRow, CellField, ReportCardRow } from "@/lib/report-cards";
-import { missingSubjects } from "@/lib/report-cards";
+import { isNotApplicable, missingSubjects } from "@/lib/report-cards";
 import { cn } from "@/lib/utils";
 import { CellGrid, type GridColumn } from "./cell-grid";
 import { CommentList } from "./comment-list";
@@ -98,7 +98,8 @@ export function ClassWorkspace({
       label: SUBJECT_LABELS[subject],
       className: "w-24",
       footer: average(subject),
-      required: () => true,
+      required: true,
+      notApplicable: (card) => isNotApplicable(card, subject),
     })),
     ...(kind === "regular"
       ? (["rating_vocabulary", "rating_homework", "rating_participation"] as const).map(
@@ -223,7 +224,8 @@ export function ClassWorkspace({
       {tab === "scores" && (
         <p className="mt-4 text-[0.8125rem] text-muted-foreground">
           {!readOnly && "점수는 0~100, 결시는 X로 적어 주세요. 엑셀에서 복사한 칸도 붙여넣을 수 있어요. "}
-          평균에 0점은 넣고 결시와 빈칸은 뺍니다. Grammar는 문법반 평균입니다.
+          평균에 0점은 넣고 결시와 빈칸은 뺍니다. Grammar는 문법반 평균이며, 문법반이 없는 학생은
+          ‘해당 없음’입니다.{kind === "regular" && " 문법반은 ‘학년 · 교재’에서 고칩니다."}
         </p>
       )}
     </>

@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { examDefaults, parseScore, previousSubjects, type ExamClassRow } from "./report-cards";
+import {
+  examDefaults,
+  missingSubjects,
+  parseScore,
+  previousSubjects,
+  type ExamClassRow,
+  type ReportCardRow,
+} from "./report-cards";
 
 describe("parseScore", () => {
   it.each([
@@ -18,6 +25,15 @@ describe("parseScore", () => {
   it.each(["101", "-1", "85점", "8 5", "85.555", "1e2", "결시", "."])("%j는 저장하지 않는다", (input) =>
     expect(parseScore(input)).toBeUndefined(),
   );
+});
+
+it("0점, 결시, 해당 없음은 미입력으로 치지 않는다", () => {
+  const card = (grammar_class_id: string | null, scores: ReportCardRow["scores"]) =>
+    ({ grammar_class_id, scores }) as ReportCardRow;
+  const subjects = ["writing", "grammar"] as const;
+  expect(missingSubjects(card("반", { writing: "0", grammar: "X" }), subjects)).toEqual([]);
+  expect(missingSubjects(card("반", { writing: "0" }), subjects)).toEqual(["grammar"]);
+  expect(missingSubjects(card(null, {}), subjects)).toEqual(["writing"]);
 });
 
 it("시험 주기에 맞춰 출력월과 제목을 제안한다", () => {

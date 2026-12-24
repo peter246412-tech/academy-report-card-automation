@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { DataTable, EmptyRow, Td, Th } from "@/components/app/data-table";
-import { SaveMessage, useSave } from "@/components/app/form";
+import { ConfirmDialog } from "@/components/app/confirm-dialog";
 import { Section } from "@/components/app/page-layout";
 import { TermLink } from "@/components/app/term-link";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { AWARD_LABELS, SUBJECT_LABELS, type AwardCriteria, type Subject } from "@/lib/config/report";
 import type { AwardResultRow } from "@/lib/data/reports";
 import { formatDateTime } from "@/lib/dates";
-import type { AwardPreview, AwardRank } from "@/lib/report-cards";
+import type { AwardPreview, AwardRank, AwardScore, AwardUnranked } from "@/lib/report-cards";
 import { cn } from "@/lib/utils";
 import { cancelAward, confirmAward } from "../../../actions";
 
@@ -19,6 +19,16 @@ const signature = (ranking: AwardRank[]) =>
   JSON.stringify(
     ranking.map((item) => [item.student_id, item.rank, Object.entries(item.scores).sort()]).sort(),
   );
+
+const REASON_LABELS: Record<AwardUnranked["reason"], string> = {
+  withdrawn: "퇴원",
+  missing: "미입력 있음",
+  absent: "결시 있음",
+  na: "Grammar 해당 없음",
+};
+
+const scoreText = (score: AwardScore | undefined) =>
+  score === "na" ? "해당 없음" : (score ?? "–");
 
 export function AwardBoard({
   examId,
@@ -41,9 +51,9 @@ export function AwardBoard({
 }) {
   const confirmed = awards.find((award) => award.criteria === criteria);
   const [topN, setTopN] = useState(String(confirmed?.top_n ?? 3));
-  const { pending, error, notice, save } = useSave();
   const count = /^\d+$/.test(topN) ? Math.min(Number(topN), 50) : 0;
   const winners = preview.ranking.filter((item) => item.rank <= count);
+  const winnerNames = winners.map((item) => `${item.rank}위 ${item.name}`).join(", ");
   const outdated = confirmed && signature(confirmed.result) !== signature(preview.ranking);
   const blocked = preview.missing.length > 0 || preview.ranking.length === 0 || count < 1;
 
@@ -119,7 +129,7 @@ export function AwardBoard({
                   <Td className="text-[0.9375rem] font-semibold">{item.name}</Td>
                   {subjects.map((subject) => (
                     <Td key={subject} className="text-right tabular-nums">
-                      {item.scores[subject]}
+                      {scoreText(item.scores[subject])}
                     </Td>
                   ))}
                   <Td className="text-right tabular-nums">{item.total}</Td>
@@ -128,39 +138,65 @@ export function AwardBoard({
                 </tr>
               );
             })}
-            {preview.ranking.length === 0 && (
+            {preview.unranked.map((item) => (
+              <tr key={item.student_id}>
+                <Td>
+                  <span
+                    className={cn(
+                      "rounded-sm px-1.5 py-0.5",
+                      item.reason === "missing" ? "bg-notice text-notice-foreground" : "bg-muted",
+                    )}
+                  >
+                    {REASON_LABELS[item.reason]}
+                  </span>
+                </Td>
+                <Td className="text-[0.9375rem]">{item.name}</Td>
+                {subjects.map((subject) => (
+                  <Td key={subject} className="text-right tabular-nums">
+                    {scoreText(item.scores[subject])}
+                  </Td>
+                ))}
+                <Td className="text-right">–</Td>
+                <Td className="text-right">–</Td>
+                <Td className="pl-6">순위 제외</Td>
+              </tr>
+            ))}
+            {preview.ranking.length + preview.unranked.length === 0 && (
               <EmptyRow colSpan={subjects.length + 5}>
-                평가 과목을 모두 응시한 학생이 아직 없습니다.
+                아직 학생이 없습니다. 성적 입력 화면의 [응시 학생]에서 학생을 넣어 주세요.
               </EmptyRow>
             )}
           </tbody>
         </DataTable>
         <p className="mt-4 text-[0.8125rem] text-muted-foreground">
-          평가 과목을 모두 응시한 학생만 순위에 넣습니다. 같은 점수는 같은 순위이며 모두 시상합니다.
+          결시한 과목이 있거나 퇴원한 학생은 순위에서 뺍니다.{" "}
+          {criteria === "total" && subjects.includes("grammar")
+            ? "Grammar가 ‘해당 없음’인 학생은 총점 시상에서만 빠집니다. "
+            : criteria === "average" && subjects.includes("grammar")
+              ? "Grammar가 ‘해당 없음’인 학생은 나머지 과목으로 평균을 냅니다. "
+              : ""}
+          같은 점수는 같은 순위이며 모두 시상합니다.
         </p>
 
         {!readOnly && (
-          <div className="mt-5 flex flex-wrap items-center gap-3">
-            <Button
-              size="lg"
-              disabled={pending || blocked}
-              onClick={() =>
-                save(
-                  () =>
-                    confirmAward({
-                      examId,
-                      classId,
-                      criteria,
-                      topN: count,
-                      ranking: preview.ranking,
-                    }),
-                  () => `${AWARD_LABELS[criteria]} 시상을 확정했습니다.`,
-                )
+          <div className="mt-5">
+            <ConfirmDialog
+              trigger={
+                <Button size="lg" disabled={blocked}>
+                  {confirmed ? "시상 다시 확정하기" : "시상 확정하기"}
+                </Button>
+              }
+              title={`${AWARD_LABELS[criteria]} 시상을 확정할까요?`}
+              confirmLabel="확정하기"
+              onConfirm={() =>
+                confirmAward({ examId, classId, criteria, topN: count, ranking: preview.ranking })
               }
             >
-              {pending ? "저장하는 중" : confirmed ? "다시 확정" : "시상 확정"}
-            </Button>
-            <SaveMessage error={error} notice={notice} />
+              시상 대상은 {winners.length}명입니다: {winnerNames}.{" "}
+              {confirmed
+                ? "전에 확정한 명단은 이 명단으로 바뀝니다."
+                : "확정한 명단은 점수가 바뀌어도 그대로 남으며, 다시 확정하거나 취소할 수 있습니다."}
+            </ConfirmDialog>
           </div>
         )}
       </Section>
@@ -189,21 +225,28 @@ export function AwardBoard({
                     <p className="mt-1 text-xs text-muted-foreground tabular-nums">
                       {award.confirmed_by_name} {formatDateTime(award.confirmed_at)} 확정
                     </p>
-                    {award === confirmed && outdated && (
+                    {award === confirmed && outdated && !readOnly && (
                       <p className="mt-2 w-fit rounded-sm bg-notice px-1.5 py-0.5 text-sm text-notice-foreground">
-                        확정한 뒤 점수가 바뀌었습니다. 위 순위표를 보고 다시 확정해 주세요.
+                        확정한 뒤 점수나 대상 학생이 바뀌었습니다. 위 순위표를 보고 다시 확정해 주세요.
                       </p>
                     )}
                   </div>
                   {!readOnly && (
-                    <Button
-                      variant="ghost"
-                      aria-label={`${AWARD_LABELS[award.criteria]} 확정 취소`}
-                      disabled={pending}
-                      onClick={() => save(() => cancelAward(award.id))}
+                    <ConfirmDialog
+                      trigger={
+                        <Button
+                          variant="outline"
+                          aria-label={`${AWARD_LABELS[award.criteria]} 확정 취소하기`}
+                        >
+                          확정 취소하기
+                        </Button>
+                      }
+                      title={`${AWARD_LABELS[award.criteria]} 시상 확정을 취소할까요?`}
+                      confirmLabel="확정 취소하기"
+                      onConfirm={() => cancelAward(award.id)}
                     >
-                      확정 취소
-                    </Button>
+                      확정한 명단이 지워집니다. 점수는 그대로 남아 있어 언제든 다시 확정할 수 있습니다.
+                    </ConfirmDialog>
                   )}
                 </li>
               ))}

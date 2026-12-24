@@ -66,9 +66,21 @@ export type AwardRank = {
   rank: number;
   total: number;
   average: number;
-  scores: Partial<Record<Subject, number>>;
+  scores: Partial<Record<Subject, AwardScore>>;
 };
-export type AwardPreview = { missing: string[]; ranking: AwardRank[] };
+/** 결시 "X", 해당 없음 "na", 미입력 null. */
+export type AwardScore = number | "X" | "na" | null;
+/** 순위에 넣지 않은 학생과 그 이유. */
+export type AwardUnranked = Pick<AwardRank, "student_id" | "name" | "scores"> & {
+  reason: "withdrawn" | "missing" | "absent" | "na";
+  total: number | null;
+  average: number | null;
+};
+export type AwardPreview = {
+  missing: string[];
+  ranking: AwardRank[];
+  unranked: AwardUnranked[];
+};
 
 /** 표의 칸 이름. DB의 save_report_cells가 받는 이름과 같다. */
 export type CellField =
@@ -106,8 +118,18 @@ export function parseScore(input: string): string | null | undefined {
   return score <= 100 ? String(score) : undefined;
 }
 
+/** 문법반이 없는 학생의 Grammar는 '해당 없음'이다. 0점, 결시, 미입력과 다르다. */
+export function isNotApplicable(
+  card: Pick<ReportCardRow, "grammar_class_id">,
+  subject: Subject,
+): boolean {
+  return subject === "grammar" && card.grammar_class_id === null;
+}
+
 export function missingSubjects(card: ReportCardRow, subjects: readonly Subject[]): Subject[] {
-  return subjects.filter((subject) => !card.scores[subject]);
+  return subjects.filter(
+    (subject) => !card.scores[subject] && !isNotApplicable(card, subject),
+  );
 }
 
 const CYCLE: Record<string, { month: string; label: string }> = {

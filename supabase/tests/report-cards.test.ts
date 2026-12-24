@@ -56,7 +56,11 @@ const averages = async () =>
 
 type Ranking = { name: string; rank: number; total: number; average: number }[];
 const preview = async (name: string, criteria = "total") =>
-  value<{ missing: string[]; ranking: Ranking }>("select award_preview($1, $2, $3)", [
+  value<{
+    missing: string[];
+    ranking: Ranking;
+    unranked: { name: string; reason: string; scores: Record<string, unknown> }[];
+  }>("select award_preview($1, $2, $3)", [
     exam,
     await classId(name),
     criteria,
@@ -248,6 +252,15 @@ describe("평균", () => {
     expect(await averages()).toEqual({ "A grammar": 80.5, "B grammar": 40 });
   });
 
+  it("문법반이 없는 학생의 Grammar는 해당 없음이라 미입력으로 세지 않는다", async () => {
+    await addStudent("문법없음", "Starter1");
+    await addStudent("문법있음", "Starter1", "A");
+    await start("Starter1", ["grammar"]);
+    expect(
+      await value("select missing_count from exam_class_list where exam_id = $1", [exam]),
+    ).toBe(1);
+  });
+
   it("시험 후 퇴원한 학생은 넣고, 대상에서 뺀 학생과 평가하지 않는 과목은 뺀다", async () => {
     const [left, removed, stay] = [
       await addStudent("퇴원", "Beginner2"),
@@ -397,6 +410,65 @@ describe("시상", () => {
     expect(await rows("select criteria, top_n, confirmed_by_name from award_result_list")).toEqual([
       { criteria: "total", top_n: 3, confirmed_by_name: "미리보기" },
     ]);
+  });
+
+  it("Grammar가 해당 없음인 학생은 총점 시상에서만 빼고, 평균은 응시한 과목으로 낸다", async () => {
+    const students = await setup({
+      가: { writing: "90", grammar: "70" },
+      나: { writing: "85", grammar: null },
+      다: { writing: "100", grammar: "X" },
+    });
+    await save([
+      {
+        card_id: await cardId(students.나),
+        field: "grammar_class",
+        value: null,
+        expected: await classId("A", "grammar"),
+      },
+    ]);
+    const total = await preview("Inter1");
+    expect(total.missing).toEqual([]);
+    expect(places(total.ranking)).toEqual(["1 가"]);
+    expect(total.unranked).toMatchObject([
+      { name: "나", reason: "na", scores: { writing: 85, grammar: "na" } },
+      { name: "다", reason: "absent", scores: { writing: 100, grammar: "X" } },
+    ]);
+    // 가의 평균은 80, 나는 Writing만으로 85다.
+    const average = await preview("Inter1", "average");
+    expect(places(average.ranking)).toEqual(["1 나", "2 가"]);
+    expect(average.ranking.map((item) => item.average)).toEqual([85, 80]);
+    expect(places((await preview("Inter1", "writing")).ranking)).toEqual(["1 가", "2 나"]);
+    expect(places((await preview("Inter1", "grammar")).ranking)).toEqual(["1 가"]);
+    await confirm(1, average.ranking, "average");
+  });
+
+  it("시험 후 퇴원한 학생은 순위에서 빼고 따로 보여주며, 확정을 막지 않는다", async () => {
+    const students = await setup({
+      가: { writing: "80", grammar: "80" },
+      나: { writing: "100", grammar: null },
+    });
+    await db.query("select set_student_status($1, 'withdrawn', 'enrolled', private.today())", [
+      students.나,
+    ]);
+    const after = await preview("Inter1");
+    expect(after.missing).toEqual([]);
+    expect(places(after.ranking)).toEqual(["1 가"]);
+    expect(after.unranked).toMatchObject([
+      { name: "나", reason: "withdrawn", scores: { writing: 100, grammar: null } },
+    ]);
+    await confirm(1, after.ranking);
+  });
+
+  it("분기를 잠근 뒤에 퇴원한 학생은 그 분기의 순위표에 그대로 있다", async () => {
+    const students = await setup({ 가: { writing: "80", grammar: "80" } });
+    await db.query("select lock_term(id) from terms where quarter = 4");
+    await db.query("reset role");
+    // 분기를 잠근 다음 날 퇴원한 것으로 만든다.
+    await db.query(
+      "update students set status = 'withdrawn', withdrawn_at = private.today() + 1 where id = $1",
+      [students.가],
+    );
+    expect(places((await preview("Inter1")).ranking)).toEqual(["1 가"]);
   });
 
   it("확정한 순위표는 점수가 바뀌어도 남고, 다시 확정하면 바뀐다", async () => {

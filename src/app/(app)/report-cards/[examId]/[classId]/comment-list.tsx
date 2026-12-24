@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { SaveMessage, useSave } from "@/components/app/form";
 import { Button } from "@/components/ui/button";
 import { SUBJECT_LABELS, type Subject } from "@/lib/config/report";
-import type { ReportCardRow } from "@/lib/report-cards";
+import { isNotApplicable, type ReportCardRow } from "@/lib/report-cards";
 import { cn } from "@/lib/utils";
 import { polishCard, restoreComment } from "../../actions";
 import type { Cells } from "./use-cells";
@@ -141,7 +141,9 @@ export function CommentList({
               )}
             </div>
             <div className="grid gap-x-6 gap-y-4 lg:grid-cols-2">
-              {subjects.map((subject) => (
+              {subjects
+                .filter((subject) => !isNotApplicable(card, subject) || card.comments[subject])
+                .map((subject) => (
                 <CommentField
                   key={subject}
                   card={card}
@@ -183,7 +185,7 @@ function CommentField({
         <span className="font-medium">
           {SUBJECT_LABELS[subject]}
           <span className="ml-2 font-normal text-muted-foreground tabular-nums">
-            {score === "X" ? "결시" : score ? `${score}점` : "점수 미입력"}
+            {isNotApplicable(card, subject) ? "해당 없음" : score === "X" ? "결시" : score ? `${score}점` : "점수 미입력"}
           </span>
         </span>
         <textarea
