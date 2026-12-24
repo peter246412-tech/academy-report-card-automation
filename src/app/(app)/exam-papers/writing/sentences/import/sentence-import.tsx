@@ -211,8 +211,8 @@ export function SentenceImport({
                   </NativeSelect>
                 </label>
                 <p className="text-sm">
-                  확인할 내용이 있어도 맞는 문장이면 그대로 저장할 수 있습니다. 문제에 영어가 섞인
-                  문장은 처음부터 출제에서 뺍니다.
+                  확인할 내용이 있어도 맞는 문장이면 그대로 저장할 수 있습니다. 문제에 영어 이름이나
+                  표현이 있는 문장은 처음부터 출제에서 뺍니다.
                 </p>
               </div>
               <DataTable>

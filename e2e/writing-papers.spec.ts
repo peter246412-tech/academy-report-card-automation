@@ -101,8 +101,8 @@ test("문장 파일을 확인하고 고친 뒤 저장한다", async ({ page }) =
     "The cloud is white.",
     "그 토끼들은 좋아한다.",
     "The rabbits like.",
-    "그 꽃은 (will) 필 것이다.",
-    "The flower will bloom.",
+    "그 꽃은 Kim을 위해 필 것이다. (will)",
+    "The flower will bloom for Kim.",
   ];
   const xml = `<w:document><w:body>${lines.map((line) => `<w:p><w:r><w:t>${line}</w:t></w:r></w:p>`).join("")}</w:body></w:document>`;
   await visit(page, "/exam-papers/writing/sentences/import");
@@ -117,7 +117,7 @@ test("문장 파일을 확인하고 고친 뒤 저장한다", async ({ page }) =
   await answer.fill("The rabbits like carrots.");
   await page.getByLabel("볼 문장").selectOption("6-1");
   await expect(page.getByRole("checkbox", { name: /그 별은/ })).not.toBeChecked();
-  // 한국어로 설명한 힌트는 내고, 영어만 있는 힌트는 뺀다.
+  // 문법 힌트가 있는 문장은 내고, 영어 이름이 든 문장은 뺀다.
   await expect(page.getByRole("checkbox", { name: /그 구름은/ })).not.toBeChecked();
   await expect(page.getByRole("checkbox", { name: /그 꽃은/ })).toBeChecked();
   await page.getByRole("button", { name: "4문장 저장하기" }).click();

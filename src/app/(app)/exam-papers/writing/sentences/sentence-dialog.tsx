@@ -95,7 +95,7 @@ export function SentenceDialog({
             label="한국어 문제"
             hint={
               !sentence && mixesEnglish(korean)
-                ? "영어가 섞여 있어 출제에서 뺀 상태로 저장됩니다."
+                ? "영어 이름이나 표현이 있어 출제에서 뺀 상태로 저장됩니다."
                 : undefined
             }
           >

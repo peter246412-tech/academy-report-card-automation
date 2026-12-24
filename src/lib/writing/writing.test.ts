@@ -133,9 +133,14 @@ describe("문장 원자료", () => {
     expect(issues("새가 난다.", "")).toEqual(["영어 정답이 없습니다"]);
   });
 
-  it("한국어 문제에 영어가 섞이면 출제에서 빼고, 한국어 힌트는 그대로 둔다", () => {
+  it("영어 이름이나 정답 표현이 섞이면 출제에서 빼고, 문법 힌트는 그대로 둔다", () => {
     expect(mixesEnglish("Kim은 노래한다.")).toBe(true);
-    expect(mixesEnglish("그는 노래할 것이다. (will)")).toBe(true);
+    for (const hint of ["will", "be going to", "be able to", "have", "Will / be going to"]) {
+      expect(mixesEnglish(`그는 노래할 것이다. (${hint})`)).toBe(false);
+    }
+    expect(mixesEnglish("그는 노래할 것이다. (Kim)")).toBe(true);
+    expect(mixesEnglish("그는 노래할 것이다. (sing a song)")).toBe(true);
+    expect(mixesEnglish("Kim은 노래할 것이다. (will)")).toBe(true);
     expect(mixesEnglish("비가 올 때 그는 노래한다. (when을 뒤에 쓰기)")).toBe(false);
     expect(mixesEnglish("비가 온다.")).toBe(false);
   });
