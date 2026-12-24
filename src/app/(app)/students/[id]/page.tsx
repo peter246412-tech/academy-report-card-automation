@@ -7,11 +7,18 @@ import { TermLink } from "@/components/app/term-link";
 import { ViewOnly } from "@/components/app/view-only";
 import { getRole } from "@/lib/auth/viewer";
 import { CLASS_KIND_LABELS, CLASS_KINDS } from "@/lib/config/school";
-import { getStudent, getStudentContact, listClasses, listEnrollments } from "@/lib/data/school";
+import {
+  getStudent,
+  getStudentContact,
+  getStudentRecords,
+  listClasses,
+  listEnrollments,
+} from "@/lib/data/school";
 import { can } from "@/lib/config/staff";
 import { formatDate, todayInSeoul } from "@/lib/dates";
 import { ClassAssignment } from "./class-assignment";
 import { ContactForm } from "./contact-form";
+import { DeleteStudent } from "./delete-student";
 import { StatusActions } from "./status-actions";
 import { StudentForm } from "./student-form";
 
@@ -21,11 +28,12 @@ export default async function StudentPage({ params }: PageProps<"/students/[id]"
   const { id } = await params;
   const student = await getStudent(id);
   if (!student) notFound();
-  const [classes, history, contact, role] = await Promise.all([
+  const [classes, history, contact, role, records] = await Promise.all([
     listClasses(),
     listEnrollments({ student_id: id }),
     getStudentContact(id),
     getRole(),
+    getStudentRecords(id),
   ]);
   const canEdit = can(role, "students");
   const today = todayInSeoul();
@@ -44,7 +52,17 @@ export default async function StudentPage({ params }: PageProps<"/students/[id]"
             </>
           }
           actions={
-            canEdit && <StatusActions key={student.status} student={student} today={today} />
+            canEdit && (
+              <>
+                <StatusActions key={student.status} student={student} today={today} />
+                <DeleteStudent
+                  id={student.id}
+                  name={student.name}
+                  records={records}
+                  isAdmin={role === "admin"}
+                />
+              </>
+            )
           }
         />
         {!canEdit && <ViewOnly permission="students" what="학생 정보와 연락처, 반 배정은" />}

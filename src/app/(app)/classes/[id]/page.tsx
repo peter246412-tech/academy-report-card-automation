@@ -11,6 +11,7 @@ import { can } from "@/lib/config/staff";
 import {
   getClass,
   getClassFormOptions,
+  getClassRecords,
   listEnrollments,
   listStudents,
   listTeacherChanges,
@@ -20,6 +21,7 @@ import { ClassForm } from "../class-form";
 import { ClassTeacher } from "../class-table";
 import { ActiveToggle } from "./active-toggle";
 import { AddStudent } from "./add-student";
+import { DeleteClass } from "./delete-class";
 
 export const metadata: Metadata = { title: "반 상세" };
 
@@ -27,12 +29,13 @@ export default async function ClassPage({ params }: PageProps<"/classes/[id]">) 
   const { id } = await params;
   const item = await getClass(id);
   if (!item) notFound();
-  const [options, enrollments, students, teacherChanges, role] = await Promise.all([
+  const [options, enrollments, students, teacherChanges, role, records] = await Promise.all([
     getClassFormOptions(),
     listEnrollments({ class_id: id }),
     listStudents(),
     listTeacherChanges(id),
     getRole(),
+    getClassRecords(id),
   ]);
   const canEdit = can(role, "classes");
   const current = enrollments
@@ -54,13 +57,22 @@ export default async function ClassPage({ params }: PageProps<"/classes/[id]">) 
           }
           actions={
             canEdit && (
-              <ActiveToggle
-                key={String(item.is_active)}
-                classId={item.id}
-                name={item.name}
-                active={item.is_active}
-                studentCount={current.length}
-              />
+              <>
+                <ActiveToggle
+                  key={String(item.is_active)}
+                  classId={item.id}
+                  name={item.name}
+                  active={item.is_active}
+                  studentCount={current.length}
+                />
+                <DeleteClass
+                  id={item.id}
+                  name={item.name}
+                  kind={item.kind}
+                  records={records}
+                  isAdmin={role === "admin"}
+                />
+              </>
             )
           }
         />

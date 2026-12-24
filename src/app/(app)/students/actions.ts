@@ -177,3 +177,10 @@ export async function saveStudentContact(
     revalidatePath("/students/[id]", "page");
   });
 }
+
+export async function deleteStudent(studentId: string): Promise<ActionResult> {
+  return toResult("students", async () => {
+    await (await getDb()).call("delete_student", { p_id: id.parse(studentId) });
+    revalidatePath("/", "layout");
+  });
+}

@@ -20,12 +20,12 @@ const classSchema = z.object({
   updatedAt: z.string().nullable(),
 });
 
-export async function saveClass(
-  input: z.input<typeof classSchema>,
-): Promise<ActionResult<string>> {
+export async function saveClass(input: z.input<typeof classSchema>): Promise<ActionResult<string>> {
   return toResult("classes", async () => {
     const item = classSchema.parse(input);
-    const savedId = await (await getDb()).call<string>("save_class", {
+    const savedId = await (
+      await getDb()
+    ).call<string>("save_class", {
       p_id: item.id,
       p_kind: item.kind,
       p_name: item.name,
@@ -45,10 +45,19 @@ export async function saveClass(
 
 export async function setClassActive(classId: string, active: boolean): Promise<ActionResult> {
   return toResult("classes", async () => {
-    await (await getDb()).call("set_class_active", {
+    await (
+      await getDb()
+    ).call("set_class_active", {
       p_id: id.parse(classId),
       p_active: z.boolean().parse(active),
     });
+    revalidatePath("/", "layout");
+  });
+}
+
+export async function deleteClass(classId: string): Promise<ActionResult> {
+  return toResult("classes", async () => {
+    await (await getDb()).call("delete_class", { p_id: id.parse(classId) });
     revalidatePath("/", "layout");
   });
 }

@@ -24,7 +24,9 @@ export type NewTerm = { year: string; quarter: string; startDate: string; endDat
 export async function openTerm(input: NewTerm): Promise<ActionResult> {
   return toResult("terms", async () => {
     const term = termSchema.parse(input);
-    await (await getDb()).call("open_term", {
+    await (
+      await getDb()
+    ).call("open_term", {
       p_year: term.year,
       p_quarter: term.quarter,
       p_start_date: term.startDate,
@@ -43,10 +45,20 @@ export async function lockTerm(termId: string): Promise<ActionResult> {
 
 export async function unlockTerm(termId: string, reason: string): Promise<ActionResult> {
   return toResult("terms", async () => {
-    await (await getDb()).call("unlock_term", {
+    await (
+      await getDb()
+    ).call("unlock_term", {
       p_id: id.parse(termId),
       p_reason: requiredText("잠금을 푸는 이유를 적어 주세요.").parse(reason),
     });
+    revalidatePath("/", "layout");
+  });
+}
+
+/** 성적표나 시험지가 있는 분기는 DB가 막는다. */
+export async function deleteTerm(termId: string): Promise<ActionResult> {
+  return toResult("terms", async () => {
+    await (await getDb()).call("delete_term", { p_id: id.parse(termId) });
     revalidatePath("/", "layout");
   });
 }

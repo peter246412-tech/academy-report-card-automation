@@ -178,3 +178,41 @@ test("연락처를 저장하면 번호 형식을 맞추고, 잘못된 번호는 
   await expect(contact.getByLabel("돌봄교실 전화번호")).toHaveValue("02-123-4567");
   await expect(contact.getByLabel("내선 (반 번호)")).toHaveValue("302");
 });
+
+test("기록이 없는 학생은 바로 삭제하고, 기록이 있으면 퇴원 처리를 권한다", async ({ page }) => {
+  await registerStudent(page, "삭제학생");
+  await openStudent(page, "삭제학생");
+  await page.getByRole("button", { name: "학생 삭제" }).click();
+  await expect(page.getByRole("dialog")).toContainText("기록이 없는 학생입니다");
+  await page.getByRole("button", { name: "삭제하기" }).click();
+  await expect(page).toHaveURL(/\/students$/);
+  await page.getByLabel("이름 검색").fill("삭제학생");
+  await expect(page.getByText("조건에 맞는 학생이 없습니다")).toBeVisible();
+
+  await registerStudent(page, "기록학생", "Beginner1");
+  await openStudent(page, "기록학생");
+  const regular = page.getByRole("form", { name: "정규반" });
+  await regular.getByLabel("정규반").selectOption({ label: "Beginner2 · 화목 · 3:30-5:00" });
+  await regular.getByRole("button", { name: "반 옮기기" }).click();
+  await expect(page.getByRole("region", { name: "반 배정 이력" })).toContainText("Beginner2");
+  await page.getByRole("button", { name: "학생 삭제" }).click();
+  await expect(page.getByRole("dialog")).toContainText("퇴원 처리를 권장합니다");
+  await expect(page.getByRole("dialog")).toContainText("지난 반 배정 이력 1건까지 함께 삭제됩니다");
+});
+
+test("학생이 없는 반은 삭제하고, 학생이 있으면 이유를 알려준다", async ({ page }) => {
+  await visit(page, "/classes/new");
+  await page.getByLabel("반 이름").fill("Advanced8");
+  await page.getByLabel("레벨").selectOption({ label: "Advanced" });
+  await page.getByRole("button", { name: "반 만들기" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Advanced8" })).toBeVisible();
+  await page.getByRole("button", { name: "반 삭제" }).click();
+  await page.getByRole("button", { name: "삭제하기" }).click();
+  await expect(page).toHaveURL(/\/classes$/);
+  await expect(page.getByRole("link", { name: "Advanced8" })).toHaveCount(0);
+
+  await page.getByRole("link", { name: "Starter1", exact: true }).click();
+  await page.getByRole("button", { name: "반 삭제" }).click();
+  await expect(page.getByRole("dialog")).toContainText("명이 남아 있습니다");
+  await expect(page.getByRole("button", { name: "삭제하기" })).toHaveCount(0);
+});

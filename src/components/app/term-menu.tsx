@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
-import { lockTerm, openTerm, unlockTerm } from "@/lib/term-actions";
+import { deleteTerm, lockTerm, openTerm, unlockTerm } from "@/lib/term-actions";
 import { nextTerm, quarterDates, termLabel, type Term } from "@/lib/terms";
 import { Field, formValues, SaveMessage, useSave } from "./form";
 
@@ -22,7 +22,7 @@ const LOCK_WARNING =
 const ITEM =
   "flex h-11 cursor-pointer items-center rounded-md px-3 text-sm outline-none data-highlighted:bg-muted md:h-10";
 
-type Task = "open" | "lock" | "unlock";
+type Task = "open" | "lock" | "unlock" | "delete";
 
 /** 분기 열기와 잠금. 원장에게만 보이며, 권한은 DB에서도 확인한다. */
 export function TermMenu({
@@ -57,6 +57,11 @@ export function TermMenu({
                 {termLabel(term)} 잠그기
               </DropdownMenu.Item>
             )}
+            {term?.status === "open" && (
+              <DropdownMenu.Item className={ITEM} onSelect={() => setTask("delete")}>
+                {termLabel(term)} 삭제
+              </DropdownMenu.Item>
+            )}
             {term?.status === "locked" && (
               <DropdownMenu.Item className={ITEM} onSelect={() => setTask("unlock")}>
                 {termLabel(term)} 잠금 풀기
@@ -70,6 +75,7 @@ export function TermMenu({
         <DialogContent>
           {task === "open" && <OpenTerm terms={terms} today={today} onDone={close} />}
           {task === "lock" && term && <LockTerm term={term} onDone={close} />}
+          {task === "delete" && term && <DeleteTerm term={term} onDone={close} />}
           {task === "unlock" && term && <UnlockTerm term={term} onDone={close} />}
         </DialogContent>
       </Dialog>
@@ -187,6 +193,35 @@ function LockTerm({ term, onDone }: { term: Term; onDone: () => void }) {
       </DialogHeader>
       <SaveMessage error={error} />
       <Buttons pending={pending} label="분기 잠그기" onCancel={onDone} />
+    </form>
+  );
+}
+
+/** 잘못 연 분기를 지운다. */
+function DeleteTerm({ term, onDone }: { term: Term; onDone: () => void }) {
+  const { pending, error, save } = useSave();
+  const router = useRouter();
+  function onSubmit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    save(
+      () => deleteTerm(term.id),
+      () => {
+        onDone();
+        router.replace("/");
+      },
+    );
+  }
+  return (
+    <form onSubmit={onSubmit} className="flex flex-col gap-4">
+      <DialogHeader>
+        <DialogTitle>{termLabel(term)}를 삭제할까요?</DialogTitle>
+        <DialogDescription>
+          잘못 연 분기를 지울 때 씁니다. 성적표나 시험지가 있는 분기는 삭제할 수 없으니 먼저 그
+          기록을 삭제해 주세요. 학생과 반은 그대로 남습니다.
+        </DialogDescription>
+      </DialogHeader>
+      <SaveMessage error={error} />
+      <Buttons pending={pending} label="분기 삭제하기" onCancel={onDone} />
     </form>
   );
 }

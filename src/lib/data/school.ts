@@ -61,6 +61,18 @@ export async function getStudent(id: string): Promise<StudentRow | undefined> {
   return (await (await getDb()).list<StudentRow>("student_list", { id }))[0];
 }
 
+/** 학생을 삭제하면 함께 지워지는 기록. locked면 잠긴 분기에 기록이 있어 지울 수 없다. */
+export type StudentRecords = { cards: number; papers: number; history: number; locked: boolean };
+export async function getStudentRecords(id: string): Promise<StudentRecords> {
+  return (await getDb()).call<StudentRecords>("student_records", { p_id: id });
+}
+
+/** 반을 삭제하면 함께 지워지는 기록. students는 지금 배정된 학생 수. */
+export type ClassRecords = { students: number; cards: number; history: number; locked: boolean };
+export async function getClassRecords(id: string): Promise<ClassRecords> {
+  return (await getDb()).call<ClassRecords>("class_records", { p_id: id });
+}
+
 export type StudentContactRow = {
   id: string;
   phone: string | null;
