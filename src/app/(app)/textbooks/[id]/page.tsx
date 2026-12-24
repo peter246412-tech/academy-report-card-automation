@@ -27,6 +27,11 @@ export default async function TextbookPage({ params, searchParams }: PageProps<"
   ]);
   const canEdit = can(role, "papers");
   const page = pages.find((item) => String(item.page_no) === requested) ?? pages[0];
+  const contents = [
+    book.page_count > 0 && `본문 ${book.page_count}쪽`,
+    book.file_name && "올린 원본 파일",
+    book.paper_count > 0 && `저장된 시험지 ${book.paper_count}개`,
+  ].filter(Boolean);
   const list = `/textbooks?area=${book.area}`;
 
   return (
@@ -45,8 +50,8 @@ export default async function TextbookPage({ params, searchParams }: PageProps<"
                 onDelete={deleteTextbook.bind(null, book.id)}
                 next={list}
               >
-                {book.page_count > 0
-                  ? `본문 ${book.page_count}쪽${book.file_name ? "과 올린 원본 파일" : ""}이 함께 삭제됩니다. `
+                {contents.length > 0
+                  ? `${contents.join(", ")}${book.paper_count > 0 ? "가" : "이"} 함께 삭제됩니다. `
                   : "교재 이름을 목록에서 지웁니다. "}
                 반과 성적표에 이미 적힌 교재 이름은 그대로 남습니다. 삭제한 교재는 되돌릴 수
                 없습니다.

@@ -97,7 +97,7 @@ describe("교재", () => {
     expect(await value("select file_path from textbooks where id = $1", [id])).toBe("a/1.pdf");
     expect(await saveBody(id, false, "a/2.pdf")).toBe("a/1.pdf");
     expect(await value("select page_count from textbook_list where id = $1", [id])).toBe(2);
-    expect(await value("select delete_textbook($1)", [id])).toBe("a/2.pdf");
+    expect(await value("select delete_textbook($1)", [id])).toEqual(["a/2.pdf"]);
     expect(await value("select count(*)::int from textbook_pages")).toBe(0);
   });
 

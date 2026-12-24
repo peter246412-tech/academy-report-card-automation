@@ -260,6 +260,10 @@ WorldPrep은 대규모 상용 ERP가 아니라 소규모 영어학원 내부에�
 - 위쪽 교재 버튼(교재관리에 등록한 Reading·Grammar 교재가 저절로 나온다)을 누르면 그 교재의 시험지 목록이 나온다. 범위를 크게("Unit 1~6 · Midterm"), '공식' / '새로 만듦' 배지, 난이도와 만든 날짜는 작게 보여주고 범위 순서로 정렬한다.
 - 목록에서 열면 미리보기 → [인쇄] [PDF 내려받기] [수정] [복제] [삭제]. 저장한 시험지는 다시 열어 고치고 다시 출력할 수 있다.
 - **[시험지 올리기]:** 공식 시험지 PDF와 범위·이름을 넣으면 AI를 쓰지 않고 각 페이지 위에 월드프렙 머리글(로고, 학원 이름, 선택으로 이름·날짜·점수 칸)을 얹는다. 원본 내용은 한 글자도 바꾸지 않고 출판사 표시도 지우지 않는다. 위 여백이 좁으면 원본을 줄이는 선택지를 둔다. 공식 시험지는 난이도와 별개다.
+  - 올린 원본은 그대로 보관하고 머리글은 열 때마다 새로 얹는다. 로고나 학원 이름을 바꾸면 다음에 열 때 반영된다.
+  - 머리글은 모든 쪽에 넣고, 이름·날짜·점수 칸은 첫 장에만(기본) / 모든 장에 / 넣지 않음 중에 고른다.
+  - 크기가 다른 원본(B4 등)은 A4에 맞춰 놓는다. 위 여백이 좁으면 줄이기를 저절로 켜고, 꺼서 겹치게 되면 몇 쪽인지 알려준다.
+  - 편집이 잠긴 PDF는 올릴 수 없다. 'PDF로 저장'해서 다시 올리도록 안내한다.
 - **[새로 만들기]:** 범위 → 양식과 난이도(교재 기본값, [더 보기]에서 변경) → 만들기 → 확인·수정 → 저장. 공식 시험지가 있는 교재도 새로 만들 수 있다. 같은 범위의 공식 시험지가 있으면 "공식 시험지 그대로"(기본)와 "양식으로 새로 만들기" 중에 고르게 한다.
 - **범위:** 만들 때 정한다. "Unit 1~6"처럼 적거나 고르고, Unit을 찾지 못한 교재는 "12~40쪽"처럼 쪽수로 정한다. Grammar는 챕터로 고르고 필요하면 챕터 안 항목까지 고른다.
 - **난이도 3단계**(Reading·Grammar 공통). 메모 칸의 글은 AI에 그대로 전달한다. 난이도별 프롬프트는 한 파일에 모은다.
@@ -321,8 +325,7 @@ WorldPrep은 대규모 상용 ERP가 아니라 소규모 영어학원 내부에�
 - `exam_templates`(id, area[reading | grammar], name, sort_no, question_count, question_language, choice_language, sections jsonb), unique(name). 시험 양식. 받은 기준표가 처음부터 들어 있다.
 - `textbooks`(id, area[reading | writing | grammar | listening | vocabulary], name, template_id, file_path, file_name), unique(area, 띄어쓰기를 뺀 name). 원본은 비공개 `textbooks` 버킷에 둔다.
 - `textbook_pages`(id, textbook_id, page_no, unit_no, unit_title, body), unique(textbook_id, page_no). `unit_no`는 자동으로 찾은 Unit(챕터) 번호.
-- `exam_papers`는 시험지 보관함을 만들 때 다시 정한다(아래는 초안).
-- `exam_papers`(id, term_id, class_id, student_id, textbook_id, unit_ids uuid[], difficulty, question_count, question_types text[], version_label, status[draft | final], content jsonb, created_by, created_at)
+- `exam_papers`(id, textbook_id, range_kind[unit | page | all], range_from, range_to, name, name_fields[first | all | none], shrink, file_path, file_name, created_at, updated_at). 교재별 시험지 보관함의 공식 시험지. 해마다 다시 쓰므로 분기에 묶지 않는다. 복제한 시험지는 같은 원본 파일을 함께 쓰고, 마지막 하나를 지울 때 파일도 지운다. 새로 만드는 시험지(난이도, 문항)의 열은 생성 기능을 만들 때 더한다.
 - `writing_sentences`(id, unit, sort_no, korean, english, excluded)
 - `writing_tests`(id, term_id, title), unique(term_id, title)
 - `writing_test_classes`(id, test_id, class_id, class_name, reading_range)

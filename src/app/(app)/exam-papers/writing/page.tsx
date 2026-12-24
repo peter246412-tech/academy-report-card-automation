@@ -10,6 +10,7 @@ import { listTerms } from "@/lib/data/terms";
 import { listSentences, listWritingTests } from "@/lib/data/writing";
 import { formatDateTime } from "@/lib/dates";
 import { resolveTerm } from "@/lib/terms";
+import { AreaTabs } from "../area-tabs";
 
 export const metadata: Metadata = { title: "Writing 시험지" };
 
@@ -30,9 +31,8 @@ export default async function WritingTestsPage({
   return (
     <>
       <PageHeader
-        title="Writing 시험지"
-        description="문장 은행에서 학생마다 25문항을 뽑아 시험지와 채점지를 만듭니다."
-        back={{ href: "/exam-papers", label: "영역 고르기" }}
+        title="시험지 만들기"
+        description="Writing은 문장 은행에서 학생마다 25문항을 뽑아 시험지와 채점지를 만듭니다."
         actions={
           <>
             <TermLink
@@ -54,6 +54,7 @@ export default async function WritingTestsPage({
           </>
         }
       />
+      <AreaTabs current="writing" />
       {!can(role, "papers") && <ViewOnly permission="papers" what="시험지는" />}
       {!ready && (
         <p className="mb-7 rounded-lg bg-notice px-4 py-3 text-notice-foreground">

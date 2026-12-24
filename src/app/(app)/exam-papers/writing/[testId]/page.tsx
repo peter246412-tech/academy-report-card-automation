@@ -98,7 +98,7 @@ export default async function WritingTestPage({
           </>
         }
       />
-      <Steps steps={PAPER_STEPS} current={3} />
+      <Steps steps={PAPER_STEPS} current={2} />
       {!can(role, "papers") && <ViewOnly permission="papers" what="시험지는" />}
 
       <div className="flex flex-col gap-9">

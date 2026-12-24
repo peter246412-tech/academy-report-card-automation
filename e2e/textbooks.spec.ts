@@ -97,7 +97,7 @@ test("PDF로 교재를 추가하면 그림 속 글자까지 읽고, 고치고, �
 
   await page.getByRole("button", { name: "교재 삭제" }).click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("본문 5쪽과 올린 원본 파일이 함께 삭제됩니다.");
+  await expect(dialog).toContainText("본문 5쪽, 올린 원본 파일이 함께 삭제됩니다.");
   await dialog.getByRole("button", { name: "삭제하기" }).click();
   await expect(page).toHaveURL(/\/textbooks\?area=reading$/);
   await expect(page.getByRole("link", { name: "알파리딩 9Z" })).toHaveCount(0);

@@ -2,15 +2,17 @@
 
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/app/confirm-dialog";
+import { FileInput, ReadStatus } from "@/components/app/file-input";
 import { Field, SaveMessage, useSave } from "@/components/app/form";
 import { Card } from "@/components/app/page-layout";
+import { useReader } from "@/components/app/use-reader";
 import { Button } from "@/components/ui/button";
 import type { BodyPage } from "@/lib/textbooks/body";
 import { splitText } from "@/lib/textbooks/body";
 import { readPhotos } from "@/lib/textbooks/read-file";
+import { uploadOriginal } from "@/lib/upload";
 import { saveTextbookBody } from "../actions";
-import { BookFileField, FileInput, ReadStatus } from "../file-field";
-import { uploadOriginal, useReader } from "../use-reader";
+import { BookFileField } from "../file-field";
 
 type Way = "file" | "text";
 

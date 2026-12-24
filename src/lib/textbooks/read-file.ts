@@ -1,4 +1,5 @@
 import type { Worker } from "tesseract.js";
+import { openPdf, ReadError } from "@/lib/pdf/open";
 import { readDocx } from "@/lib/writing/docx";
 import { findUnits, splitText, type BodyPage } from "./body";
 import { cleanOcr, needsOcr } from "./ocr-text";
@@ -6,13 +7,10 @@ import { cleanOcr, needsOcr } from "./ocr-text";
 // 교재 파일과 사진에서 글자를 읽는다. 모두 이 컴퓨터의 브라우저 안에서 하고 밖으로 보내지 않는다.
 // 읽는 데 쓰는 파일은 scripts/copy-assets.mjs가 public/vendor에 둔다.
 
-/** message를 그대로 화면에 보여준다. */
-export class ReadError extends Error {}
-
 export type Progress = (done: number, total: number) => void;
 
 /** Storage 보관함의 한도와 같다. */
-const MAX_FILE_MB = 50;
+export const MAX_FILE_MB = 50;
 // 작은 글씨까지 읽히면서 너무 느리지 않은 폭.
 const OCR_WIDTH = 2400;
 
@@ -45,22 +43,7 @@ async function readWord(file: File): Promise<BodyPage[]> {
 }
 
 async function readPdf(file: File, onProgress: Progress): Promise<BodyPage[]> {
-  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
-  pdfjs.GlobalWorkerOptions.workerSrc = "/vendor/pdfjs/pdf.worker.min.mjs";
-  const loading = pdfjs.getDocument({
-    data: new Uint8Array(await file.arrayBuffer()),
-    cMapUrl: "/vendor/pdfjs/cmaps/",
-    standardFontDataUrl: "/vendor/pdfjs/standard_fonts/",
-    wasmUrl: "/vendor/pdfjs/wasm/",
-    iccUrl: "/vendor/pdfjs/iccs/",
-  });
-  const pdf = await loading.promise.catch((error: Error) => {
-    throw new ReadError(
-      error.name === "PasswordException"
-        ? "비밀번호가 걸린 PDF입니다. 비밀번호를 풀어서 다시 저장한 뒤 올려 주세요."
-        : "PDF를 열지 못했습니다. 파일이 깨지지 않았는지 확인하고 다시 골라 주세요.",
-    );
-  });
+  const pdf = await openPdf(new Uint8Array(await file.arrayBuffer()));
   try {
     const texts: string[] = [];
     const scanned: number[] = [];
@@ -94,7 +77,7 @@ async function readPdf(file: File, onProgress: Progress): Promise<BodyPage[]> {
     });
     return findUnits(texts);
   } finally {
-    await loading.destroy();
+    await pdf.loadingTask.destroy();
   }
 }
 

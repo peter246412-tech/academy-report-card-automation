@@ -25,14 +25,15 @@ export async function createViewUrl(path: string): Promise<string> {
 }
 
 /** 쓰지 않게 된 파일을 지운다. 이미 저장한 내용에는 영향이 없으므로 실패해도 멈추지 않는다. */
-export async function removeFile(path: string | null): Promise<void> {
-  if (!path) return;
+export async function removeFiles(paths: readonly (string | null | undefined)[]): Promise<void> {
+  const list = paths.filter((path) => typeof path === "string");
+  if (list.length === 0) return;
   if (isPreview) {
-    previewFiles.delete(path);
+    for (const path of list) previewFiles.delete(path);
     return;
   }
   const supabase = await createClient();
-  const { error } = await supabase.storage.from(BUCKET).remove([path]);
+  const { error } = await supabase.storage.from(BUCKET).remove(list);
   if (error) console.error(error);
 }
 

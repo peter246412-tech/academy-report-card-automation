@@ -19,7 +19,8 @@ declare
     'award_results', 'exam_averages', 'report_card_list', 'exam_class_list', 'award_result_list',
     'student_contacts', 'student_guardians', 'student_contact_list',
     'writing_sentences', 'writing_tests', 'writing_test_classes', 'writing_test_students',
-    'writing_test_list', 'exam_templates', 'textbooks', 'textbook_pages', 'textbook_list'
+    'writing_test_list', 'exam_templates', 'textbooks', 'textbook_pages', 'textbook_list',
+    'exam_papers'
   ];
   teacher uuid;
   term uuid;
@@ -143,6 +144,13 @@ begin
     when insufficient_privilege then null;
   end;
   begin
+    insert into public.exam_papers (textbook_id, range_kind, file_path, file_name)
+    values (gen_random_uuid(), 'all', 'access-check.pdf', 'access-check.pdf');
+    raise exception '데스크실장이 시험지를 올릴 수 있습니다';
+  exception
+    when insufficient_privilege then null;
+  end;
+  begin
     insert into storage.objects (bucket_id, name) values ('textbooks', 'access-check.pdf');
     raise exception '데스크실장이 교재 원본을 올릴 수 있습니다';
   exception
@@ -222,6 +230,9 @@ begin
   select public.save_textbook(null, 'reading', 'access-check', null, null) into book;
   perform public.save_textbook_body(
     book, '[{"unit_no": 1, "unit_title": null, "text": "Fake."}]', false, null, null
+  );
+  perform public.save_exam_paper(
+    null, book, 'unit', 1, 2, null, 'first', false, 'access-check.pdf', 'access-check.pdf', null
   );
   insert into storage.objects (bucket_id, name) values ('textbooks', 'access-check.pdf');
   -- 분기를 잠가야 고정한 평균이 생긴다.

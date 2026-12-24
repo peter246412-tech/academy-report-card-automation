@@ -1,34 +1,13 @@
 "use client";
 
-import { useId, useRef, type ComponentProps } from "react";
+import { useId, useRef } from "react";
+import { FileInput, ReadStatus } from "@/components/app/file-input";
 import { SaveMessage } from "@/components/app/form";
+import type { Reader } from "@/components/app/use-reader";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { bodySummary, type BodyPage } from "@/lib/textbooks/body";
 import { readBookFile } from "@/lib/textbooks/read-file";
-import type { Reader } from "./use-reader";
-
-export function FileInput(props: Omit<ComponentProps<"input">, "type" | "className">) {
-  return (
-    <input
-      type="file"
-      className="h-11 w-full max-w-md rounded-lg border border-input bg-card p-1.5 text-sm file:mr-3 file:h-full file:rounded-md file:border file:border-input file:bg-background file:px-3 file:font-medium disabled:opacity-60"
-      {...props}
-    />
-  );
-}
-
-/** 읽는 중이거나 다 읽은 결과. */
-export function ReadStatus({ progress, done }: { progress: string | null; done: string | null }) {
-  return (
-    <p
-      role="status"
-      className="w-fit rounded-md bg-success px-3 py-2 text-sm font-medium text-success-foreground tabular-nums empty:hidden"
-    >
-      {progress ?? done}
-    </p>
-  );
-}
 
 /** PDF나 Word 파일을 고르면 바로 읽어 찾은 Unit을 보여준다. */
 export function BookFileField({

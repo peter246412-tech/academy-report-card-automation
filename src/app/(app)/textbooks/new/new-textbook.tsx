@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Field, SaveMessage, useSave } from "@/components/app/form";
 import { Card } from "@/components/app/page-layout";
+import { useReader } from "@/components/app/use-reader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -11,10 +12,10 @@ import type { TemplateOption } from "@/lib/data/textbooks";
 import { hasBody, type Area } from "@/lib/textbooks/areas";
 import type { BodyPage } from "@/lib/textbooks/body";
 import { matchTemplate, nameFromFile } from "@/lib/textbooks/name";
+import { uploadOriginal } from "@/lib/upload";
 import { createTextbook } from "../actions";
 import { BookFileField } from "../file-field";
 import { TemplateOptions } from "../template-options";
-import { uploadOriginal, useReader } from "../use-reader";
 
 /** 파일을 고르면 이름과 양식을 짐작해 채우고, 읽은 결과를 확인한 뒤 등록한다. */
 export function NewTextbook({ area, templates }: { area: Area; templates: TemplateOption[] }) {

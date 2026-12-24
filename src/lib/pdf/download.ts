@@ -3,7 +3,8 @@ import { uniqueFileNames } from "./text";
 export type PdfFile = {
   /** 확장자를 뺀 파일 이름. */
   name: string;
-  papers: HTMLElement[];
+  /** 화면의 종이. 이미 만든 PDF가 있으면 그 내용이다. */
+  papers: HTMLElement[] | Uint8Array;
 };
 
 function saveFile(bytes: Uint8Array, name: string, type: string) {
@@ -22,7 +23,6 @@ export async function downloadPdfs(
   zipName: string,
   onProgress: (done: number) => void,
 ) {
-  const { papersToPdf } = await import("./paper-pdf");
   const names = uniqueFileNames(
     files.map((file) => file.name),
     "pdf",
@@ -32,7 +32,10 @@ export async function downloadPdfs(
     onProgress(index);
     // 진행 상황이 화면에 보이게 잠깐 넘겨준다.
     await new Promise((resolve) => setTimeout(resolve));
-    made[names[index]] = await papersToPdf(file.papers, file.name);
+    made[names[index]] =
+      file.papers instanceof Uint8Array
+        ? file.papers
+        : await (await import("./paper-pdf")).papersToPdf(file.papers, file.name);
   }
   if (files.length === 1) {
     saveFile(made[names[0]], names[0], "application/pdf");

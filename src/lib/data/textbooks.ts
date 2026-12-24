@@ -12,6 +12,8 @@ export type TextbookRow = {
   /** 올린 원본 PDF의 이름. */
   file_name: string | null;
   page_count: number;
+  /** 시험지 보관함에 저장된 시험지 수. */
+  paper_count: number;
   updated_at: string;
 };
 

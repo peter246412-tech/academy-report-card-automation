@@ -23,7 +23,8 @@ export function PaperStack({
   const { width, height } = SIZES[size];
   return (
     <section aria-label="미리보기">
-      <style>{`@page { size: ${width}mm ${height}mm; margin: 0; }`}</style>
+      <style>{`@page { size: ${width}mm ${height}mm; margin: 0; }
+@page landscape { size: ${height}mm ${width}mm; margin: 0; }`}</style>
       <h2 className="mb-3 font-heading text-xl font-semibold print:hidden">미리보기</h2>
       <div className="overflow-x-auto print:overflow-visible">
         <div ref={ref} className="flex w-fit flex-col gap-6 print:block">
@@ -39,6 +40,7 @@ export function Paper({
   label,
   id,
   skip = false,
+  landscape = false,
   children,
 }: {
   size: PaperSize;
@@ -46,6 +48,8 @@ export function Paper({
   id: string;
   /** 미리보기에는 보여주지만 인쇄하지 않는다. */
   skip?: boolean;
+  /** 가로로 긴 종이. */
+  landscape?: boolean;
   children: ReactNode;
 }) {
   const { width, height, zoom } = SIZES[size];
@@ -56,7 +60,11 @@ export function Paper({
       data-paper={id}
       data-skip={skip || undefined}
       className={cn("paper", skip && "print:hidden")}
-      style={{ width: `${width}mm`, height: `${height}mm` }}
+      style={
+        landscape
+          ? { width: `${height}mm`, height: `${width}mm`, page: "landscape" }
+          : { width: `${width}mm`, height: `${height}mm` }
+      }
     >
       <div style={{ zoom }}>{children}</div>
     </div>

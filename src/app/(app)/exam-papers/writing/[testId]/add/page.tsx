@@ -28,7 +28,7 @@ export default async function AddStudentsPage({
         description="이미 있는 학생의 문제는 바뀌지 않습니다. 새 학생만 출제합니다."
         back={{ href: path, label: test.title }}
       />
-      <Steps steps={PAPER_STEPS} current={2} />
+      <Steps steps={PAPER_STEPS} current={1} />
       <DraftForm
         termId={term.id}
         test={{

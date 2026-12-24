@@ -54,7 +54,7 @@ export default async function WritingPrintPage({ params, searchParams }: Props) 
           description={test.title}
           back={{ href: path, label: "출제 확인하기" }}
         />
-        <Steps steps={PAPER_STEPS} current={4} />
+        <Steps steps={PAPER_STEPS} current={3} />
         <div className="mb-7 flex flex-wrap items-end gap-x-7 gap-y-4">
           <nav aria-label="종류" className="flex gap-2">
             {(["test", "key"] as const).map((value) => (

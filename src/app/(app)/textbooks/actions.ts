@@ -4,9 +4,9 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { toResult, type ActionResult } from "@/lib/action-result";
 import { getDb } from "@/lib/db";
-import { createUploadUrl, removeFile } from "@/lib/storage";
+import { removeFiles } from "@/lib/storage";
 import { AREAS } from "@/lib/textbooks/areas";
-import { cleanText, id, optionalId, requiredText } from "@/lib/validation";
+import { id, optionalId, requiredText, uploadedFile, type UploadedFile } from "@/lib/validation";
 
 const refresh = () => revalidatePath("/", "layout");
 
@@ -34,30 +34,16 @@ const pagesSchema = z
   .refine((pages) => pages.some((page) => page.text.trim()), {
     message: "글자를 찾지 못했습니다. 파일을 확인하거나 글을 붙여넣어 주세요.",
   });
-/** 보관함에 먼저 올린 PDF. 경로는 startUpload가 만든 것이다. */
-const fileSchema = z
-  .object({
-    path: z.string().regex(/^[0-9a-f-]{36}\.pdf$/),
-    name: z.string().transform(cleanText).pipe(z.string().min(1).max(255)),
-  })
-  .nullable();
-export type UploadedFile = z.input<typeof fileSchema>;
-
 const bookSchema = z.object({
   area: z.enum(AREAS),
   name: requiredText("교재 이름을 적어 주세요."),
   templateId: optionalId,
 });
 
-/** PDF를 올릴 주소. 브라우저가 이 주소로 파일을 바로 보낸다. */
-export async function startUpload(): Promise<ActionResult<{ path: string; url: string }>> {
-  return toResult("papers", async () => {
-    const path = `${crypto.randomUUID()}.pdf`;
-    return { path, url: await createUploadUrl(path) };
-  });
-}
-
-const createSchema = bookSchema.extend({ pages: pagesSchema.nullable(), file: fileSchema });
+const createSchema = bookSchema.extend({
+  pages: pagesSchema.nullable(),
+  file: uploadedFile.nullable(),
+});
 
 export async function createTextbook(
   input: z.input<typeof createSchema>,
@@ -78,7 +64,7 @@ export async function createTextbook(
     } catch (error) {
       // 이름만 남은 교재가 생기지 않게 되돌린다.
       if (created) await db.call("delete_textbook", { p_id: created });
-      await removeFile(book.file?.path ?? null);
+      await removeFiles([book.file?.path]);
       throw error;
     }
     refresh();
@@ -104,7 +90,12 @@ export async function updateTextbook(input: z.input<typeof updateSchema>): Promi
   });
 }
 
-const bodySchema = z.object({ id, pages: pagesSchema, file: fileSchema, append: z.boolean() });
+const bodySchema = z.object({
+  id,
+  pages: pagesSchema,
+  file: uploadedFile.nullable(),
+  append: z.boolean(),
+});
 
 /** 본문을 통째로 바꾸거나 뒤에 더한다. 돌려주는 값은 넣은 쪽수다. */
 export async function saveTextbookBody(
@@ -113,9 +104,9 @@ export async function saveTextbookBody(
   return toResult("papers", async () => {
     const body = bodySchema.parse(input);
     try {
-      await removeFile(await callSaveBody(body.id, body.pages, body.file, body.append));
+      await removeFiles([await callSaveBody(body.id, body.pages, body.file, body.append)]);
     } catch (error) {
-      await removeFile(body.file?.path ?? null);
+      await removeFiles([body.file?.path]);
       throw error;
     }
     refresh();
@@ -127,7 +118,7 @@ export async function saveTextbookBody(
 async function callSaveBody(
   textbookId: string,
   pages: z.output<typeof pagesSchema>,
-  file: z.output<typeof fileSchema>,
+  file: UploadedFile | null,
   append: boolean,
 ): Promise<string | null> {
   return (await getDb()).call<string | null>("save_textbook_body", {
@@ -167,10 +158,10 @@ export async function saveTextbookPage(input: z.input<typeof pageSchema>): Promi
 
 export async function deleteTextbook(textbookId: string): Promise<ActionResult> {
   return toResult("papers", async () => {
-    const path = await (
+    const paths = await (
       await getDb()
-    ).call<string | null>("delete_textbook", { p_id: id.parse(textbookId) });
-    await removeFile(path);
+    ).call<string[]>("delete_textbook", { p_id: id.parse(textbookId) });
+    await removeFiles(paths);
     refresh();
   });
 }

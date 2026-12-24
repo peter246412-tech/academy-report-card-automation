@@ -34,3 +34,9 @@ export const optionalPhone = (message: string) =>
     context.addIssue({ code: "custom", message });
     return z.NEVER;
   });
+/** 보관함에 먼저 올린 PDF. 경로는 startUpload가 만든 것이다. */
+export const uploadedFile = z.object({
+  path: z.string().regex(/^[0-9a-f-]{36}\.pdf$/),
+  name: text.pipe(z.string().min(1).max(255)),
+});
+export type UploadedFile = z.infer<typeof uploadedFile>;

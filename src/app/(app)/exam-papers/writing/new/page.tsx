@@ -31,7 +31,7 @@ export default async function NewWritingTestPage({
         title="새 Writing 시험지"
         back={{ href: "/exam-papers/writing", label: "Writing 시험지" }}
       />
-      <Steps steps={PAPER_STEPS} current={2} />
+      <Steps steps={PAPER_STEPS} current={1} />
       <DraftForm key={term.id} termId={term.id} {...roster} />
     </>
   );

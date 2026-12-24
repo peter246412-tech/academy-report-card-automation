@@ -48,7 +48,7 @@ async function readFonts() {
   return { bytes: { regular, bold }, glyphs };
 }
 
-function loadFonts() {
+export function loadFonts() {
   fontFiles ??= readFonts().catch((error) => {
     // 다시 누르면 새로 받는다.
     fontFiles = undefined;
