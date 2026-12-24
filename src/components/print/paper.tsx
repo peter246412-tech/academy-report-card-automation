@@ -54,6 +54,7 @@ export function Paper({
       role="group"
       aria-label={label}
       data-paper={id}
+      data-skip={skip || undefined}
       className={cn("paper", skip && "print:hidden")}
       style={{ width: `${width}mm`, height: `${height}mm` }}
     >
@@ -62,11 +63,10 @@ export function Paper({
   );
 }
 
-export function PrintHelp({ size }: { size: PaperSize }) {
+export function PrintHelp({ size, pdf }: { size: PaperSize; pdf: string }) {
   return (
     <p className="mt-3 text-sm">
-      [인쇄하기]를 누른 뒤 프린터 대신 <strong>PDF로 저장</strong>을 고르면 파일 하나로 저장됩니다.
-      용지는 {size}, 배율은 100%로 두세요.
+      [인쇄하기]를 누르면 나오는 창에서 용지는 {size}, 배율은 100%로 두세요. [PDF 내려받기]는 {pdf}
     </p>
   );
 }

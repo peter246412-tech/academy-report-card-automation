@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Section } from "@/components/app/page-layout";
 import { TermLink } from "@/components/app/term-link";
+import { OutputButtons, printedPapers } from "@/components/print/output-buttons";
 import { Paper, PaperStack, PrintHelp } from "@/components/print/paper";
-import { Button } from "@/components/ui/button";
 import type { OutputSettings } from "@/lib/config/output";
 import type { PrintCheck, Report } from "@/lib/report-output";
 import { cn } from "@/lib/utils";
@@ -36,6 +36,8 @@ export function ReportPrint({
   checks,
   awardsConfirmed,
   path,
+  fileNames,
+  zipName,
 }: {
   reports: Report[];
   frame: SheetFrame;
@@ -44,6 +46,9 @@ export function ReportPrint({
   awardsConfirmed: boolean;
   /** 성적 입력 화면 주소. */
   path: string;
+  /** 성적표마다 PDF 파일 이름. */
+  fileNames: Record<string, string>;
+  zipName: string;
 }) {
   const sheets = useRef<HTMLDivElement>(null);
   const [fitted, setFitted] = useState<{
@@ -110,9 +115,18 @@ export function ReportPrint({
         <Section
           title="인쇄 전 점검"
           action={
-            <Button size="lg" disabled={!ready || printable === 0} onClick={() => window.print()}>
-              {ready ? `${printable}장 인쇄하기` : "준비 중"}
-            </Button>
+            <OutputButtons
+              printLabel={`${printable}장 인쇄하기`}
+              ready={ready}
+              disabled={printable === 0}
+              files={() =>
+                printedPapers(sheets.current).map((item) => ({
+                  name: fileNames[item.dataset.paper!],
+                  papers: [item],
+                }))
+              }
+              zipName={zipName}
+            />
           }
         >
           <div
@@ -145,7 +159,7 @@ export function ReportPrint({
                   )}
                 </dl>
                 <p className="mt-3 flex flex-wrap items-center gap-x-5 text-sm">
-                  이대로도 인쇄할 수 있습니다.
+                  이대로도 인쇄하거나 내려받을 수 있습니다.
                   {notices.length > 0 && (
                     <TermLink href={path} className="inline-flex min-h-10 items-center">
                       성적 입력에서 고치기
@@ -160,7 +174,14 @@ export function ReportPrint({
               </>
             )}
           </div>
-          <PrintHelp size={paper} />
+          <PrintHelp
+            size={paper}
+            pdf={
+              reports.length > 1
+                ? "학생마다 파일을 1개씩 만들어 zip 파일 하나로 묶어 줍니다."
+                : "이 학생의 성적표를 파일로 저장합니다."
+            }
+          />
         </Section>
       </div>
 

@@ -1,4 +1,7 @@
+import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
+import { unzipSync } from "fflate";
+import { PDFDocument } from "pdf-lib";
 
 // 미리보기 DB 하나를 함께 쓰므로 테스트마다 다른 반을 만든다. 시험은 미리 있는 2026년 4분기 중간을 쓴다.
 const visit = (page: Page, path: string) => page.goto(path, { waitUntil: "networkidle" });
@@ -330,6 +333,13 @@ async function pdfPages(page: Page) {
   return pdf.match(/\/Type\s*\/Page\b/g)?.length;
 }
 
+async function downloadPdf(page: Page) {
+  const waiting = page.waitForEvent("download");
+  await page.getByRole("button", { name: "PDF 내려받기" }).click();
+  const download = await waiting;
+  return { name: download.suggestedFilename(), bytes: await readFile(await download.path()) };
+}
+
 test("성적표는 한 명에 한 장씩 인쇄되고, 빠진 내용을 먼저 알려준다", async ({ page }) => {
   await importClass(page, "Beginner31", [
     { name: "인쇄하나", writing: "80", grammar: "70", reading: "90", group: "A", comment: "잘함" },
@@ -360,13 +370,24 @@ test("성적표는 한 명에 한 장씩 인쇄되고, 빠진 내용을 먼저 �
   await expect(checks).toContainText("시상 미확정");
   await expect(page.getByRole("button", { name: "2장 인쇄하기" })).toBeEnabled();
   expect(await pdfPages(page)).toBe(2);
-  // PDF 파일 이름은 문서 제목을 따른다.
   await expect(page).toHaveTitle("2026년 10월_Beginner31_영어성적표");
+  // 반 전체는 학생마다 PDF 하나씩, zip 하나로 받는다. 인쇄에서 빠지는 학생은 여기서도 빠진다.
+  const zip = await downloadPdf(page);
+  expect(zip.name).toBe("2026년 10월_Beginner31_영어성적표.zip");
+  const files = unzipSync(zip.bytes);
+  expect(Object.keys(files).sort()).toEqual([
+    "2026년 10월_Beginner31_인쇄둘_영어성적표.pdf",
+    "2026년 10월_Beginner31_인쇄하나_영어성적표.pdf",
+  ]);
+  for (const file of Object.values(files)) {
+    expect((await PDFDocument.load(file)).getPageCount()).toBe(1);
+  }
 
   await page.getByLabel("인쇄할 학생").selectOption({ label: "인쇄하나" });
   await expect(page.getByRole("button", { name: "1장 인쇄하기" })).toBeEnabled();
   await expect(page).toHaveTitle("2026년 10월_Beginner31_인쇄하나_영어성적표");
   expect(await pdfPages(page)).toBe(1);
+  expect((await downloadPdf(page)).name).toBe("2026년 10월_Beginner31_인쇄하나_영어성적표.pdf");
 });
 
 test("잠긴 분기에서는 시험을 만들 수 없다", async ({ page }) => {

@@ -97,6 +97,13 @@ export default async function PrintPage({ params, searchParams }: Props) {
           checks={printChecks(targets, subjects, settings.show)}
           awardsConfirmed={row.award_count > 0}
           path={path}
+          fileNames={Object.fromEntries(
+            targets.map((card) => [
+              card.id,
+              reportFileName(exam.output_month, row.class_name_snapshot, card.student_name),
+            ]),
+          )}
+          zipName={reportFileName(exam.output_month, row.class_name_snapshot)}
         />
       )}
     </>
