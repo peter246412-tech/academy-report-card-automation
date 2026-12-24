@@ -176,6 +176,20 @@ describe("역할별 권한", () => {
     }
   });
 
+  it("문장 은행과 Writing 시험지는 원장, 선생님, 조교가 고친다", async () => {
+    const add = `select save_writing_test(null, (select id from terms where quarter = 4), '가상', '[]')`;
+    for (const sql of [
+      add,
+      "select save_writing_sentence(null, '9-1', '가상.', 'Fake.', false, null)",
+      `select save_writing_sentence(id, unit, korean, english, true, updated_at)
+        from writing_sentences where unit = '1-1' and sort_no = 1`,
+    ]) {
+      expect(await whoCan(sql), sql).toEqual(GRADERS);
+    }
+    await db.query(add);
+    expect(await whoCan("select delete_writing_test(id) from writing_tests")).toEqual(GRADERS);
+  });
+
   it("승인된 직원은 역할과 관계없이 같은 자료를 본다", async () => {
     for (const role of ROLES) {
       await as(role);

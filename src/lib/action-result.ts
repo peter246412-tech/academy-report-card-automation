@@ -35,6 +35,12 @@ const DB_MESSAGES: Record<string, string> = {
   student_contacts_phone: "학생 전화번호를 확인해 주세요. 예: 010-1234-5678",
   student_guardians_phone: "보호자 전화번호를 확인해 주세요. 예: 010-1234-5678",
   student_contacts_care_phone: "돌봄교실 전화번호를 확인해 주세요. 예: 02-123-4567",
+  writing_tests_title:
+    "이 분기에 같은 이름의 시험지가 이미 있습니다. 시험명을 다르게 적어 주세요.",
+  writing_test_students_once:
+    "이 시험지에 이미 있는 학생이 들어 있습니다. 새로고침한 뒤 다시 확인해 주세요.",
+  writing_questions_invalid:
+    "학생마다 서로 다른 25문항이어야 하는데 맞지 않아 저장하지 않았습니다. 문장 은행을 확인한 뒤 다시 출제해 주세요.",
   "row-level security":
     "이 계정으로는 할 수 없는 일입니다. 필요하면 원장님께 역할 변경을 요청해 주세요.",
   classes_regular_needs_level: "정규반은 레벨을 골라야 합니다.",

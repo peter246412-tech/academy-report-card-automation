@@ -58,3 +58,22 @@ from public.students where name = '최보기';
 insert into public.exams (term_id, kind, report_title, output_month)
 select id, 'midterm', 'English Achievement Report – 2nd Semester Midterm 2026', '2026-10-01'
 from public.terms where year = 2026 and quarter = 4;
+
+-- 가상 문장 은행. 단원 5개에 20문장씩이고 1-4의 첫 문장은 출제에서 뺀다.
+insert into public.writing_sentences (unit, sort_no, korean, english, excluded)
+select
+  u.unit, (w.no - 1) * 4 + v.no, w.ko || ' ' || u.ko || ' ' || v.ko || '.',
+  w.en || ' ' || v.en || ' ' || u.en || '.', u.unit = '1-4' and w.no = 1 and v.no = 1
+from (values
+  ('1-1', '매일', 'every day'), ('1-2', '아침마다', 'every morning'),
+  ('1-3', '일요일에', 'on Sundays'), ('1-4', '비가 오는 날에', 'on rainy days'),
+  ('2-1', '점심을 먹은 뒤에', 'after lunch')
+) u (unit, ko, en)
+cross join (values
+  (1, '그 고양이는', 'The cat'), (2, '내 동생은', 'My brother'), (3, '그 로봇은', 'The robot'),
+  (4, '우리 삼촌은', 'My uncle'), (5, '그 화가는', 'The painter')
+) w (no, ko, en)
+cross join (values
+  (1, '공원을 걷는다', 'walks in the park'), (2, '노래를 부른다', 'sings a song'),
+  (3, '창문을 닦는다', 'cleans the window'), (4, '그림을 그린다', 'draws a picture')
+) v (no, ko, en);

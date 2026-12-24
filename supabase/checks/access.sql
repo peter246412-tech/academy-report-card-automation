@@ -17,7 +17,9 @@ declare
     'class_teacher_history', 'class_teacher_changes', 'staff_allowlist',
     'exams', 'exam_classes', 'report_cards', 'report_card_subjects', 'exam_average_snapshots',
     'award_results', 'exam_averages', 'report_card_list', 'exam_class_list', 'award_result_list',
-    'student_contacts', 'student_guardians', 'student_contact_list'
+    'student_contacts', 'student_guardians', 'student_contact_list',
+    'writing_sentences', 'writing_tests', 'writing_test_classes', 'writing_test_students',
+    'writing_test_list'
   ];
   teacher uuid;
   term uuid;
@@ -27,6 +29,7 @@ declare
   regular uuid;
   student uuid;
   card uuid;
+  writing uuid;
   visible int;
   tbl text;
 begin
@@ -126,6 +129,12 @@ begin
   exception
     when insufficient_privilege then null;
   end;
+  begin
+    perform public.save_writing_sentence(null, '99-99', '가상', 'Fake.', false, null);
+    raise exception '데스크실장이 문장 은행을 고칠 수 있습니다';
+  exception
+    when insufficient_privilege then null;
+  end;
 
   -- 선생님: 성적은 고치고 학생, 반, 허용 이메일, 분기는 고치지 못한다.
   perform set_config('request.jwt.claims', json_build_object('sub', approved)::text, true);
@@ -181,6 +190,12 @@ begin
   perform public.confirm_award(
     exam, regular, 'total', 1, public.award_preview(exam, regular, 'total') -> 'ranking'
   );
+  perform public.save_writing_sentence(null, '99-99', '가상', 'Fake.', false, null);
+  select public.save_writing_test(null, open_term, '가상 시험지', jsonb_build_array(
+    jsonb_build_object('class_id', regular, 'class_name', '가상', 'students', jsonb_build_array(
+      jsonb_build_object('student_id', student, 'student_name', '가상', 'units', '["99-99"]'::jsonb)
+    ))
+  )) into writing;
   -- 분기를 잠가야 고정한 평균이 생긴다.
   reset role;
   update public.terms set status = 'locked' where id = open_term;
@@ -190,6 +205,13 @@ begin
       'card_id', card, 'field', 'score.writing', 'value', '1', 'expected', '0'
     )));
     raise exception '잠긴 분기의 점수를 고칠 수 있습니다';
+  exception
+    when raise_exception then
+      if sqlerrm <> 'term_locked' then raise; end if;
+  end;
+  begin
+    perform public.delete_writing_test(writing);
+    raise exception '잠긴 분기의 시험지를 지울 수 있습니다';
   exception
     when raise_exception then
       if sqlerrm <> 'term_locked' then raise; end if;

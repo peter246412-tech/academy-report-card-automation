@@ -1,0 +1,149 @@
+/* 시험지. 치수는 예시 시험지(A4, 여백 1인치, 맑은 고딕 11pt)와 같다. */
+.exam-page {
+  position: relative;
+  width: 210mm;
+  height: 297mm;
+  color: #000;
+  /* 어느 컴퓨터에서나 PDF와 같은 모양이 되게 앱에 든 글꼴을 쓴다. */
+  font-family: var(--font-sans);
+  font-size: 11pt;
+}
+.exam-area {
+  position: absolute;
+  top: 72pt;
+  left: 72pt;
+  width: 451pt;
+  height: 650pt;
+}
+.exam-title {
+  margin-bottom: 15pt;
+  padding-bottom: 4pt;
+  border-bottom: 1pt solid #4f81bd;
+  color: #17365d;
+  font-size: 26pt;
+  font-weight: 700;
+  line-height: 34.6pt;
+  text-align: center;
+}
+.exam-info {
+  width: 431.5pt;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.exam-info th,
+.exam-info td {
+  height: 31.7pt;
+  padding: 0 5.4pt;
+  border: 0.75pt solid #000;
+  line-height: 15pt;
+  vertical-align: top;
+}
+.exam-info th {
+  font-weight: 700;
+  text-align: center;
+}
+.exam-guide {
+  margin: 26.8pt 0 36.8pt;
+  font-size: 12pt;
+  font-style: italic;
+  line-height: 18.4pt;
+}
+.exam-item {
+  position: relative;
+}
+.exam-question {
+  position: relative;
+  padding-left: 18pt;
+  line-height: 23.4pt;
+}
+.exam-number {
+  position: absolute;
+  left: 0;
+}
+.exam-answer {
+  width: 375pt;
+  height: 14pt;
+  margin: 0 0 14.8pt 15pt;
+  border-bottom: 0.75pt solid #000;
+  box-sizing: border-box;
+}
+.exam-logo {
+  position: absolute;
+  bottom: 69pt;
+  left: 50%;
+  width: 181pt;
+  height: 45pt;
+  object-fit: contain;
+  transform: translateX(-50%);
+}
+/* 화면에서만 보이는 버튼. 종이의 오른쪽 여백에 놓는다. */
+.exam-replace {
+  position: absolute;
+  top: 0;
+  left: calc(100% + 6px);
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--input);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: 15px;
+}
+.exam-replace:hover {
+  border-color: var(--gold);
+}
+.exam-replace:focus-visible {
+  outline: 3px solid var(--ring);
+}
+.exam-replace:disabled {
+  opacity: 0.5;
+}
+@media print {
+  .exam-replace {
+    display: none;
+  }
+}
+
+/* 채점지. 치수는 예시 채점지(A4, 두 단, Arial 10.5pt)와 같다. */
+.key-page {
+  position: relative;
+  display: flex;
+  gap: 22.7pt;
+  width: 210mm;
+  height: 297mm;
+  padding: 42.5pt;
+  color: #000;
+  font-family: Arial, var(--font-sans);
+  font-size: 10.5pt;
+  line-height: 13pt;
+}
+.key-student {
+  width: 243.8pt;
+  height: 756pt;
+}
+.key-name {
+  margin-bottom: 4pt;
+  font-size: 13pt;
+  font-weight: 700;
+}
+.key-about {
+  margin-bottom: 10pt;
+}
+.key-answer {
+  position: relative;
+  margin-bottom: 3pt;
+  padding-left: 19.85pt;
+}
+.key-number {
+  position: absolute;
+  left: 0;
+}
+.key-footer {
+  position: absolute;
+  right: 0;
+  bottom: 19.85pt;
+  left: 0;
+  font-size: 8pt;
+  text-align: center;
+}
