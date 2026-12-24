@@ -76,6 +76,11 @@
   object-fit: contain;
   transform: translateX(-50%);
 }
+/* 학생마다 첫 장에는 위쪽 여백에도 넣는다. */
+.exam-logo-top {
+  top: 22pt;
+  bottom: auto;
+}
 /* 화면에서만 보이는 버튼. 종이의 오른쪽 여백에 놓는다. */
 .exam-replace {
   position: absolute;

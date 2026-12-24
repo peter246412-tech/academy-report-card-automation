@@ -36,6 +36,13 @@ export function TestSheets({
           skip={skipped.includes(student.id)}
         >
           <div className="exam-page">
+            {page === 0 && (
+              <img
+                className="exam-logo exam-logo-top"
+                src={logo ?? "/report-logo.png"}
+                alt="World Prep"
+              />
+            )}
             <div className="exam-area" data-area={student.id}>
               {page === 0 && (
                 <>
@@ -86,7 +93,7 @@ export function TestSheets({
                 );
               })}
             </div>
-            <img className="exam-logo" src={logo ?? "/report-logo.png"} alt="World Prep" />
+            <img className="exam-logo" src={logo ?? "/report-logo.png"} alt="" />
           </div>
         </Paper>
       ))}

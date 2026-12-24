@@ -47,6 +47,9 @@ test("받은 글을 정리해 출제하고, 학생을 더해도 기존 문제는
   await openSheet(page, "시험지");
   const before = await questions(page);
   expect(before).toHaveLength(50);
+  // 로고는 장마다 아래에 하나, 학생별 첫 장에는 위에도 하나.
+  await expect(page.locator(".exam-logo")).toHaveCount(8);
+  await expect(page.locator(".exam-logo-top")).toHaveCount(2);
   // 시험지 화면으로는 영어 정답을 보내지 않는다.
   expect(await page.content()).not.toMatch(/every (morning|day)\./);
   expect(await downloadPdf(page)).toEqual({ name: "가상 출제 시험 시험지.pdf", pages: 6 });
