@@ -5,22 +5,13 @@ import { Field, formValues, SaveButton, SaveMessage, useSave } from "@/component
 import { Card, Section } from "@/components/app/page-layout";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
-import type { TemplateOption, TextbookRow } from "@/lib/data/textbooks";
-import { AREA_LABELS, AREAS, hasBody } from "@/lib/textbooks/areas";
+import type { TextbookRow } from "@/lib/data/textbooks";
+import { AREA_LABELS, AREAS } from "@/lib/textbooks/areas";
 import { updateTextbook } from "../actions";
-import { TemplateOptions } from "../template-options";
 
 const FORM_ID = "textbook-form";
 
-export function BookForm({
-  book,
-  templates,
-  canEdit,
-}: {
-  book: TextbookRow;
-  templates: TemplateOption[];
-  canEdit: boolean;
-}) {
+export function BookForm({ book, canEdit }: { book: TextbookRow; canEdit: boolean }) {
   const [area, setArea] = useState(book.area);
   const { pending, error, dirty, touch, save } = useSave();
   return (
@@ -42,13 +33,12 @@ export function BookForm({
                 id: book.id,
                 area,
                 name: value("name"),
-                templateId: value("template"),
                 updatedAt: book.updated_at,
               }),
             );
           }}
         >
-          <fieldset disabled={!canEdit} className="grid gap-5 md:grid-cols-3">
+          <fieldset disabled={!canEdit} className="grid gap-5 md:grid-cols-2">
             <Field label="교재 이름">
               {(id) => (
                 <Input
@@ -77,22 +67,6 @@ export function BookForm({
                 </NativeSelect>
               )}
             </Field>
-            {hasBody(area) && (
-              <Field label="기본 시험 양식">
-                {(id) => (
-                  <NativeSelect
-                    // 양식은 영역마다 다르므로 영역을 바꾸면 다시 고른다.
-                    key={area}
-                    id={id}
-                    name="template"
-                    defaultValue={area === book.area ? (book.template_id ?? "") : ""}
-                    className="w-full"
-                  >
-                    <TemplateOptions templates={templates.filter((item) => item.area === area)} />
-                  </NativeSelect>
-                )}
-              </Field>
-            )}
           </fieldset>
           <div className="mt-4 has-[>:only-child:empty]:hidden">
             <SaveMessage error={error} />

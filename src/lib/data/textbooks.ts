@@ -7,8 +7,6 @@ export type TextbookRow = {
   id: string;
   area: Area;
   name: string;
-  template_id: string | null;
-  template_name: string | null;
   /** 올린 원본 PDF의 이름. */
   file_name: string | null;
   page_count: number;
@@ -54,16 +52,6 @@ export async function listTextbookPages(textbookId: string): Promise<TextbookPag
     await getDb()
   ).list<TextbookPageRow>("textbook_pages", { textbook_id: textbookId });
   return rows.sort((a, b) => a.page_no - b.page_no);
-}
-
-export type TemplateOption = { id: string; area: Area; name: string; question_count: number };
-
-/** 시험 양식. 받은 기준표의 순서다. */
-export async function listTemplates(): Promise<TemplateOption[]> {
-  const rows = await (await getDb()).list<TemplateOption & { sort_no: number }>("exam_templates");
-  return rows
-    .sort((a, b) => a.sort_no - b.sort_no || byName(a, b))
-    .map(({ id, area, name, question_count }) => ({ id, area, name, question_count }));
 }
 
 /** 반 기본 교재와 성적표의 교재 칸에서 고를 이름. 목록에 없는 이름도 직접 적을 수 있다. */

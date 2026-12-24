@@ -12,10 +12,13 @@ import { saveTextbookPage } from "../actions";
 
 const FORM_ID = "textbook-page-form";
 
+/** 고른 쪽이 이 목록에 없으면 빈칸으로 두고, [다음 쪽]은 첫 쪽부터 보여준다. */
 export function PagePicker({
+  label,
   value,
   pages,
 }: {
+  label: string;
   value: number;
   pages: Pick<TextbookPageRow, "page_no" | "unit_no" | "unit_title">[];
 }) {
@@ -41,12 +44,17 @@ export function PagePicker({
         이전 쪽
       </Button>
       <NativeSelect
-        aria-label="볼 쪽"
-        value={value}
+        aria-label={label}
+        value={at < 0 ? "" : value}
         disabled={pending}
         onChange={(event) => show(Number(event.target.value))}
         className="w-64"
       >
+        {at < 0 && (
+          <option value="" disabled>
+            쪽 고르기
+          </option>
+        )}
         {pages.map((page) => (
           <option key={page.page_no} value={page.page_no}>
             {page.page_no}쪽{page.unit_no && ` · Unit ${page.unit_no}`}

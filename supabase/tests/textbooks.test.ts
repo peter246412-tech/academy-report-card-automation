@@ -36,7 +36,7 @@ afterEach(async () => {
 const value = async <T>(sql: string, params: unknown[] = []) =>
   Object.values((await db.query<Record<string, T>>(sql, params)).rows[0])[0];
 const add = (area = "reading", name = "가상리딩 9Z") =>
-  value<string>("select save_textbook(null, $1, $2, null, null)", [area, name]);
+  value<string>("select save_textbook(null, $1, $2, null)", [area, name]);
 const saveBody = (id: string, append = false, path: string | null = "a/1.pdf") =>
   value<string | null>("select save_textbook_body($1, $2, $3, $4, $5)", [
     id,
@@ -65,19 +65,10 @@ describe("교재", () => {
     await add();
     await expectRejected(
       db,
-      "select save_textbook(null, 'reading', '가상 리딩 9z', null, null)",
+      "select save_textbook(null, 'reading', '가상 리딩 9z', null)",
       /textbooks_name/,
     );
     await add("listening", "가상리딩 9Z");
-  });
-
-  it("다른 영역의 양식은 기본 양식으로 고를 수 없다", async () => {
-    await expectRejected(
-      db,
-      `select save_textbook(null, 'reading', '가상', id, null) from exam_templates
-       where name = '포인트그래머'`,
-      /textbooks_template_area/,
-    );
   });
 
   it("본문을 바꾸면 예전 원본 경로를 돌려주고, 더하면 뒤에 붙인다", async () => {
@@ -106,10 +97,10 @@ describe("교재", () => {
     await saveBody(id);
     await expectRejected(
       db,
-      `select save_textbook(id, 'listening', name, null, updated_at) from textbooks`,
+      `select save_textbook(id, 'listening', name, updated_at) from textbooks`,
       /textbook_has_body/,
     );
-    await db.query("select save_textbook(id, 'grammar', name, null, updated_at) from textbooks");
+    await db.query("select save_textbook(id, 'grammar', name, updated_at) from textbooks");
     const words = await add("vocabulary", "가상 단어");
     await expectRejected(
       db,
@@ -166,7 +157,7 @@ describe("권한", () => {
       }
       await expectRejected(
         db,
-        "select save_textbook(null, 'reading', '침입', null, null)",
+        "select save_textbook(null, 'reading', '침입', null)",
         /row-level security/,
       );
       await expectRejected(db, file, /row-level security/);

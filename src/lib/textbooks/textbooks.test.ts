@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { bodySummary, findUnits, splitText } from "./body";
-import { matchTemplate, nameFromFile } from "./name";
+import { bodySummary, findUnits, splitPages, splitText } from "./body";
+import { matchTemplate, nameFromFile, repeatedNames } from "./name";
 import { cleanOcr, needsOcr, type OcrLine } from "./ocr-text";
 
 const units = (pages: string[]) => findUnits(pages).map((page) => page.unit_no);
@@ -115,6 +115,16 @@ describe("Unit 찾기", () => {
     expect(bodySummary(findUnits(book("1 1 2 2")))).toBe("4쪽 · Unit 1~2");
   });
 
+  it("Unit에 들지 않는 쪽은 시험지에 쓰지 않고, Unit이 없는 책은 모든 쪽을 쓴다", () => {
+    const { used, outside } = splitPages(findUnits(book("- R 1 1 2 2 R")));
+    expect(used.map((page) => page.unit_no)).toEqual([1, 1, 2, 2]);
+    expect(outside).toHaveLength(3);
+    expect(splitPages(findUnits(["가나다", "라마바"]))).toMatchObject({
+      used: [{ text: "가나다" }, { text: "라마바" }],
+      outside: [],
+    });
+  });
+
   it("붙여넣은 글은 Unit 제목이 있는 줄에서 나눈다", () => {
     expect(splitText("Unit 1. A Red Hat\nTom has a hat.\r\n\r\nUnit 2\nA Dog\nIt runs.")).toEqual([
       { unit_no: 1, unit_title: "A Red Hat", text: "Unit 1. A Red Hat\nTom has a hat." },
@@ -182,6 +192,14 @@ describe("교재 이름", () => {
     expect(nameFromFile("260108_가상리딩 1A 교사용.pdf")).toBe("가상리딩 1A");
     expect(nameFromFile("가상리딩 2B 교사용_260122.pdf")).toBe("가상리딩 2B");
     expect(nameFromFile("Fake_Grammar_1 (1).pdf")).toBe("Fake Grammar 1");
+  });
+
+  it("이미 있는 이름과 함께 올리는 이름이 겹치면 알려준다", () => {
+    expect(repeatedNames(["새 책", "가상읽기 1", "새책"], ["가상 읽기 1"])).toEqual([
+      false,
+      true,
+      true,
+    ]);
   });
 
   it("이름이 들어맞는 가장 자세한 양식을 고른다", () => {

@@ -11,7 +11,18 @@ export function nameFromFile(fileName: string): string {
     .slice(0, 100);
 }
 
-const key = (text: string) => text.replace(/\s+/g, "").toLowerCase();
+/** DB의 textbooks.name_key와 같다. */
+const key = (text: string) => text.replace(/[\s-]+/g, "").toLowerCase();
+
+/** 이미 있는 교재나 앞에 적은 이름과 같은지. 띄어쓰기, 붙임표, 대소문자는 구별하지 않는다. */
+export function repeatedNames(names: readonly string[], existing: readonly string[]): boolean[] {
+  const taken = new Set(existing.map(key));
+  return names.map((name) => {
+    const repeated = taken.has(key(name));
+    taken.add(key(name));
+    return repeated;
+  });
+}
 
 /** 교재 이름에 이름이 들어 있는 양식. 여럿이면 가장 자세한 이름을 고른다. */
 export function matchTemplate<T extends { name: string }>(

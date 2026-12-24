@@ -6,9 +6,9 @@ import { ViewOnly } from "@/components/app/view-only";
 import { buttonVariants } from "@/components/ui/button";
 import { getRole } from "@/lib/auth/viewer";
 import { can } from "@/lib/config/staff";
-import { getTextbook, listTemplates, listTextbookPages } from "@/lib/data/textbooks";
+import { getTextbook, listTextbookPages } from "@/lib/data/textbooks";
 import { AREA_LABELS, hasBody } from "@/lib/textbooks/areas";
-import { bodySummary } from "@/lib/textbooks/body";
+import { bodySummary, splitPages } from "@/lib/textbooks/body";
 import { deleteTextbook } from "../actions";
 import { AddBody } from "./add-body";
 import { BookForm } from "./book-form";
@@ -20,19 +20,26 @@ export default async function TextbookPage({ params, searchParams }: PageProps<"
   const [{ id }, { page: requested }] = await Promise.all([params, searchParams]);
   const book = await getTextbook(id);
   if (!book) notFound();
-  const [role, templates, pages] = await Promise.all([
-    getRole(),
-    listTemplates(),
-    listTextbookPages(id),
-  ]);
+  const [role, pages] = await Promise.all([getRole(), listTextbookPages(id)]);
   const canEdit = can(role, "papers");
-  const page = pages.find((item) => String(item.page_no) === requested) ?? pages[0];
+  const { used, outside } = splitPages(pages);
+  const page = pages.find((item) => String(item.page_no) === requested) ?? used[0];
+  const isOutside = outside.includes(page);
   const contents = [
     book.page_count > 0 && `본문 ${book.page_count}쪽`,
     book.file_name && "올린 원본 파일",
     book.paper_count > 0 && `저장된 시험지 ${book.paper_count}개`,
   ].filter(Boolean);
   const list = `/textbooks?area=${book.area}`;
+
+  const toOption = ({ page_no, unit_no, unit_title }: (typeof pages)[number]) => ({
+    page_no,
+    unit_no,
+    unit_title,
+  });
+  const pageText = page && (
+    <PageText key={`${page.id}|${page.updated_at}`} page={page} canEdit={canEdit} />
+  );
 
   return (
     <div className="flex max-w-3xl flex-col gap-8">
@@ -61,7 +68,7 @@ export default async function TextbookPage({ params, searchParams }: PageProps<"
         />
         {!canEdit && <ViewOnly permission="papers" what="교재는" />}
       </div>
-      <BookForm key={book.updated_at} book={book} templates={templates} canEdit={canEdit} />
+      <BookForm key={book.updated_at} book={book} canEdit={canEdit} />
       {hasBody(book.area) && (
         <Section
           title="본문"
@@ -85,18 +92,27 @@ export default async function TextbookPage({ params, searchParams }: PageProps<"
               <p>아직 본문이 없습니다. 본문을 넣으면 이 교재로 시험지를 만들 수 있습니다.</p>
             )}
             {canEdit && <AddBody bookId={book.id} pageCount={pages.length} />}
-            {page && (
-              <>
-                <PagePicker
-                  value={page.page_no}
-                  pages={pages.map(({ page_no, unit_no, unit_title }) => ({
-                    page_no,
-                    unit_no,
-                    unit_title,
-                  }))}
-                />
-                <PageText key={`${page.id}|${page.updated_at}`} page={page} canEdit={canEdit} />
-              </>
+            {page && <PagePicker label="볼 쪽" value={page.page_no} pages={used.map(toOption)} />}
+            {page && !isOutside && pageText}
+            {outside.length > 0 && (
+              <details open={isOutside}>
+                <summary className="flex min-h-11 w-fit cursor-pointer items-center rounded-lg border border-input bg-card px-4 text-sm font-medium [&::-webkit-details-marker]:hidden">
+                  Unit 밖의 쪽 {outside.length}쪽 보기
+                </summary>
+                <div className="mt-4 flex flex-col gap-5">
+                  <p className="text-sm">
+                    표지, 차례, Review처럼 Unit에 들지 않는 쪽입니다. 시험지를 만들 때 쓰지
+                    않습니다.
+                    {canEdit && " 본문이 여기에 있으면 Unit 번호를 적고 저장해 주세요."}
+                  </p>
+                  <PagePicker
+                    label="Unit 밖에서 볼 쪽"
+                    value={page.page_no}
+                    pages={outside.map(toOption)}
+                  />
+                  {isOutside && pageText}
+                </div>
+              </details>
             )}
           </div>
         </Section>

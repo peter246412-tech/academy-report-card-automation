@@ -163,7 +163,20 @@ export function splitText(text: string): BodyPage[] {
   });
 }
 
-/** "Unit 1~9 (74쪽)" */
+/**
+ * 시험지에 쓰는 쪽과 표지·차례·Review처럼 Unit에 들지 않는 쪽. AI에는 앞의 것만 보낸다.
+ * Unit을 하나도 찾지 못한 책은 모든 쪽을 쓴다.
+ */
+export function splitPages<T extends Pick<BodyPage, "unit_no">>(
+  pages: readonly T[],
+): { used: T[]; outside: T[] } {
+  const used = pages.filter((page) => page.unit_no !== null);
+  return used.length === 0
+    ? { used: [...pages], outside: [] }
+    : { used, outside: pages.filter((page) => page.unit_no === null) };
+}
+
+/** "74쪽 · Unit 1~9" */
 export function bodySummary(pages: readonly Pick<BodyPage, "unit_no">[]): string {
   const units = [...new Set(pages.flatMap((page) => page.unit_no ?? []))].sort((a, b) => a - b);
   const found =

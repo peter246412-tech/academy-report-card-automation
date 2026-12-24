@@ -6,7 +6,7 @@ import { toResult, type ActionResult } from "@/lib/action-result";
 import { getDb } from "@/lib/db";
 import { removeFiles } from "@/lib/storage";
 import { AREAS } from "@/lib/textbooks/areas";
-import { id, optionalId, requiredText, uploadedFile, type UploadedFile } from "@/lib/validation";
+import { id, requiredText, uploadedFile, type UploadedFile } from "@/lib/validation";
 
 const refresh = () => revalidatePath("/", "layout");
 
@@ -37,7 +37,6 @@ const pagesSchema = z
 const bookSchema = z.object({
   area: z.enum(AREAS),
   name: requiredText("교재 이름을 적어 주세요."),
-  templateId: optionalId,
 });
 
 const createSchema = bookSchema.extend({
@@ -57,7 +56,6 @@ export async function createTextbook(
         p_id: null,
         p_area: book.area,
         p_name: book.name,
-        p_template_id: book.templateId,
         p_expected_updated_at: null,
       });
       if (book.pages) await callSaveBody(created, book.pages, book.file, false);
@@ -83,7 +81,6 @@ export async function updateTextbook(input: z.input<typeof updateSchema>): Promi
       p_id: book.id,
       p_area: book.area,
       p_name: book.name,
-      p_template_id: book.templateId,
       p_expected_updated_at: book.updatedAt,
     });
     refresh();

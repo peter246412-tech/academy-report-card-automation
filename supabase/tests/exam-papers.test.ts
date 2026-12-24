@@ -23,7 +23,7 @@ async function as(uid: string) {
 beforeEach(async () => {
   await db.exec("begin; delete from public.textbooks");
   await as(ASSISTANT);
-  book = await value("select save_textbook(null, 'reading', '가상리딩 9Z', null, null)");
+  book = await value("select save_textbook(null, 'reading', '가상리딩 9Z', null)");
 });
 afterEach(async () => {
   await db.exec("rollback");
@@ -74,13 +74,13 @@ it.each([
 
 it("시험지를 만들지 않는 영역의 교재에는 올릴 수 없고, 시험지가 있으면 그 영역으로 옮길 수 없다", async () => {
   const words = await value<string>(
-    "select save_textbook(null, 'vocabulary', '가상 단어', null, null)",
+    "select save_textbook(null, 'vocabulary', '가상 단어', null)",
   );
   await expectRejected(db, SAVE, /stale_data/, [words, "unit", 1, 2, null, "1.pdf"]);
   await add();
   await expectRejected(
     db,
-    "select save_textbook(id, 'listening', name, null, updated_at) from textbooks where area = 'reading'",
+    "select save_textbook(id, 'listening', name, updated_at) from textbooks where area = 'reading'",
     /textbook_has_body/,
   );
 });
@@ -115,7 +115,7 @@ it("교재를 지우면 시험지도 지워지고 원본 경로를 한 번씩만
   const paths = await value<string[]>("select delete_textbook($1)", [book]);
   expect(paths.sort()).toEqual(["1.pdf", "2.pdf", "book.pdf"]);
   expect(await value("select count(*)::int from exam_papers")).toBe(0);
-  const empty = await value("select save_textbook(null, 'grammar', '가상 문법', null, null)");
+  const empty = await value("select save_textbook(null, 'grammar', '가상 문법', null)");
   expect(await value("select delete_textbook($1)", [empty])).toEqual([]);
 });
 

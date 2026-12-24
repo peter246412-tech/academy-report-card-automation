@@ -31,13 +31,24 @@ export default async function TextbooksPage({ searchParams }: PageProps<"/textbo
         description="등록한 교재는 반 기본 교재와 성적표의 교재 칸에서 고를 수 있습니다."
         actions={
           editable && (
-            <TermLink
-              plain
-              href={`/textbooks/new?area=${area}`}
-              className={buttonVariants({ size: "lg" })}
-            >
-              {label} 교재 추가
-            </TermLink>
+            <>
+              {withPapers && (
+                <TermLink
+                  plain
+                  href={`/textbooks/upload?area=${area}`}
+                  className={buttonVariants({ variant: "outline", size: "lg" })}
+                >
+                  여러 교재 올리기
+                </TermLink>
+              )}
+              <TermLink
+                plain
+                href={`/textbooks/new?area=${area}`}
+                className={buttonVariants({ size: "lg" })}
+              >
+                {label} 교재 추가
+              </TermLink>
+            </>
           )
         }
       />
@@ -58,7 +69,7 @@ export default async function TextbooksPage({ searchParams }: PageProps<"/textbo
             <Th>영역</Th>
             {withPapers && (
               <>
-                <Th>기본 시험 양식</Th>
+                <Th className="text-right">본문</Th>
                 <Th className="text-right">저장된 시험지</Th>
               </>
             )}
@@ -75,7 +86,9 @@ export default async function TextbooksPage({ searchParams }: PageProps<"/textbo
               <Td>{label}</Td>
               {withPapers && (
                 <>
-                  <Td>{book.template_name ?? "정하지 않음"}</Td>
+                  <Td className="text-right tabular-nums">
+                    {book.page_count > 0 ? `${book.page_count}쪽` : "없음"}
+                  </Td>
                   <Td className="text-right tabular-nums">{book.paper_count}개</Td>
                 </>
               )}

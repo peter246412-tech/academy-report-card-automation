@@ -58,9 +58,7 @@ test("PDF로 교재를 추가하면 그림 속 글자까지 읽고, 고치고, �
   });
   await expect(page.getByText("다 읽었습니다. 3쪽 · Unit 1~2.")).toBeVisible({ timeout: 40_000 });
   await expect(page.getByLabel("교재 이름")).toHaveValue("알파리딩 9Z");
-  await expect(page.getByLabel("기본 시험 양식").locator("option:checked")).toHaveText(
-    "알파리딩 (30문항)",
-  );
+  await expect(page.getByText("시험 양식")).toHaveCount(0);
   await add.click();
   await expect(page.getByRole("heading", { level: 1, name: "알파리딩 9Z" })).toBeVisible();
   const detail = page.url();
@@ -106,10 +104,62 @@ test("PDF로 교재를 추가하면 그림 속 글자까지 읽고, 고치고, �
   expect(outside).toEqual([]);
 });
 
+test("여러 PDF를 한 권씩 읽어 올리고, 실패한 파일만 다시 시도한다", async ({ page }) => {
+  test.setTimeout(60_000);
+  await visit(page, "/textbooks");
+  await page.getByRole("link", { name: "여러 교재 올리기" }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Reading 여러 교재 올리기" }),
+  ).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  const pdf = (name: string, buffer: Buffer) => ({ name, mimeType: "application/pdf", buffer });
+  const good = await makePdf([KITE, KITE.replace("Unit 1 The Green Kite", "Unit 2 Rain")]);
+  await page
+    .getByLabel("교재 PDF")
+    .setInputFiles([
+      pdf("묶음 읽기 2_교사용.pdf", good),
+      pdf("묶음 읽기 3.pdf", Buffer.from("PDF가 아닌 글")),
+      pdf("가상 읽기 1.pdf", good),
+      { name: "메모.txt", mimeType: "text/plain", buffer: Buffer.from("x") },
+    ]);
+  await expect(page.getByText("PDF가 아닌 파일 1개는 뺐습니다")).toBeVisible();
+  const list = page.getByRole("region", { name: "올릴 교재" });
+  await expect(list.getByRole("listitem")).toHaveCount(3);
+  // 이미 있는 이름은 고치기 전에는 올릴 수 없다.
+  const start = list.getByRole("button", { name: "3권 올리기" });
+  await expect(list).toContainText("같은 이름의 교재가 이미 있습니다");
+  await expect(start).toBeDisabled();
+  await page.getByLabel("가상 읽기 1.pdf의 교재 이름").fill("묶음 읽기 1");
+  await start.click();
+  await expect(list.getByRole("status")).toHaveText("3권 중 2권 완료 · 오류 1권");
+  await expect(list.getByRole("listitem").filter({ hasText: "완료" })).toHaveCount(2);
+  await expect(list).toContainText("2쪽 · Unit 1~2");
+  await list.getByRole("button", { name: "실패한 1권 다시 시도하기" }).click();
+  await expect(list.getByRole("status")).toHaveText("3권 중 2권 완료 · 오류 1권");
+  await list.getByRole("button", { name: "묶음 읽기 3 빼기" }).click();
+  await expect(list.getByRole("status")).toHaveText("2권 중 2권 완료");
+  await list.getByRole("link", { name: "묶음 읽기 2" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "묶음 읽기 2" })).toBeVisible();
+});
+
+test("Unit 밖의 쪽은 접어 두고, Unit 번호를 적으면 본문으로 옮긴다", async ({ page }) => {
+  await visit(page, "/textbooks");
+  await page.getByRole("link", { name: "가상 읽기 1" }).click();
+  await expect(page.getByLabel("1쪽 본문")).toBeVisible();
+  const picker = page.getByLabel("볼 쪽", { exact: true });
+  await expect(picker.locator("option")).toHaveCount(3);
+  const outside = page.getByLabel("Unit 밖에서 볼 쪽");
+  await expect(outside).toBeHidden();
+  await page.getByText("Unit 밖의 쪽 1쪽 보기").click();
+  await outside.selectOption("4");
+  await expect(page.getByLabel("4쪽 본문")).toHaveValue(/^Answer Key/);
+  await expect(page.getByLabel("1쪽 본문")).toHaveCount(0);
+});
+
 test("이름만 등록한 교재를 반과 성적표의 교재 칸에서 고를 수 있다", async ({ page }) => {
   await visit(page, "/textbooks?area=vocabulary");
   await page.getByRole("link", { name: "Vocabulary 교재 추가" }).click();
-  await expect(page.getByLabel(/교재 파일|기본 시험 양식/)).toHaveCount(0);
+  await expect(page.getByLabel(/교재 파일/)).toHaveCount(0);
   await page.getByLabel("교재 이름").fill("가상단어 1");
   await page.getByRole("button", { name: "교재 추가하기" }).click();
   await expect(page.getByText("같은 이름의 교재가 이미 있습니다")).toBeVisible();

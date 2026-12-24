@@ -4,6 +4,13 @@ import { useRef, useState } from "react";
 import { ReadError } from "@/lib/pdf/open";
 import type { Progress } from "@/lib/textbooks/read-file";
 
+/** 읽다가 멈춘 까닭을 화면에 보일 말로 바꾼다. */
+export function readFailure(reason: unknown): string {
+  if (reason instanceof ReadError) return reason.message;
+  console.error(reason);
+  return "파일을 읽지 못했습니다. 새로고침한 뒤 파일을 다시 골라 주세요.";
+}
+
 export type Reader<T> = ReturnType<typeof useReader<T>>;
 
 /** 고른 파일이나 사진을 읽는 동안의 진행과 결과. */
@@ -28,12 +35,9 @@ export function useReader<T>() {
       setResult(value);
       onRead?.(value);
     } catch (reason) {
-      const known = reason instanceof ReadError;
-      if (!known) console.error(reason);
+      const message = readFailure(reason);
       if (!current()) return;
-      setError(
-        known ? reason.message : "파일을 읽지 못했습니다. 새로고침한 뒤 파일을 다시 골라 주세요.",
-      );
+      setError(message);
     }
     setProgress(null);
   }
