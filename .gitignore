@@ -61,3 +61,6 @@ test-results/
 
 # Personal Claude Code settings
 .claude/settings.local.json
+
+# Teaching materials with real student names; kept outside the repository
+writing-pack/
