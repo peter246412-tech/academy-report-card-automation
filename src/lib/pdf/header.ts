@@ -26,14 +26,12 @@ const LONG = mm(297);
 export const HEADER_HEIGHT = 58;
 
 export type HeaderOptions = {
-  schoolName: string;
   nameFields: NameFields;
   /** 원본을 조금 줄여 머리글 자리를 만든다. */
   shrink: boolean;
 };
 export type HeaderAssets = {
   regular: Uint8Array | ArrayBuffer;
-  bold: Uint8Array | ArrayBuffer;
   /** PNG */
   logo: Uint8Array | ArrayBuffer | string;
 };
@@ -73,14 +71,13 @@ export async function addHeader(
   const doc = await openForHeader(original);
   if (!doc) throw new Error("encrypted");
   doc.registerFontkit(safeFontkit);
-  const regular = await doc.embedFont(assets.regular, { subset: true });
-  const bold = await doc.embedFont(assets.bold, { subset: true });
+  const font = await doc.embedFont(assets.regular, { subset: true });
   const logo = await doc.embedPng(assets.logo);
   for (const [index, page] of doc.getPages().entries()) {
     const toPage = await fitToSheet(doc, page, options.shrink);
     const fields = options.nameFields === "all" || (options.nameFields === "first" && index === 0);
     page.pushOperators(pushGraphicsState(), concatTransformationMatrix(...toPage.matrix));
-    drawHeader(page, toPage.sheet, { schoolName: options.schoolName, fields, regular, bold, logo });
+    drawHeader(page, toPage.sheet, { fields, font, logo });
     page.pushOperators(popGraphicsState());
   }
   return doc.save();
@@ -156,36 +153,23 @@ const FIELDS = [
 function drawHeader(
   page: PDFPage,
   sheet: Size,
-  {
-    schoolName,
-    fields,
-    regular,
-    bold,
-    logo,
-  }: { schoolName: string; fields: boolean; regular: PDFFont; bold: PDFFont; logo: PDFImage },
+  { fields, font, logo }: { fields: boolean; font: PDFFont; logo: PDFImage },
 ) {
   const line = sheet.height - 50;
   const base = line + 11;
   const drawn = logo.scaleToFit(112, 28);
   page.drawImage(logo, { ...drawn, x: SIDE, y: line + 21 - drawn.height / 2 });
-  page.drawText(schoolName, {
-    x: SIDE + drawn.width + 10,
-    y: base,
-    size: 9.5,
-    font: bold,
-    color: INK,
-  });
   page.drawRectangle({ x: SIDE, y: line, width: sheet.width - SIDE * 2, height: 1, color: GOLD });
   if (!fields) return;
   let right = sheet.width - SIDE;
   for (const [label, width] of [...FIELDS].reverse()) {
     page.drawRectangle({ x: right - width, y: base - 3, width, height: 0.6, color: LINE });
-    const labelWidth = regular.widthOfTextAtSize(label, 9.5);
+    const labelWidth = font.widthOfTextAtSize(label, 9.5);
     page.drawText(label, {
       x: right - width - labelWidth - 5,
       y: base,
       size: 9.5,
-      font: regular,
+      font,
       color: INK,
     });
     right -= width + labelWidth + 15;

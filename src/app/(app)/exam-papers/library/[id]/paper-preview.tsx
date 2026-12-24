@@ -22,7 +22,6 @@ export function PaperPreview({
   source,
   fileName,
   logo,
-  schoolName,
   nameFields,
   shrink,
 }: HeaderOptions & { source: string; fileName: string; logo: string }) {
@@ -38,7 +37,7 @@ export function PaperPreview({
       if (!response.ok) throw new Error(`file ${response.status}`);
       const original = new Uint8Array(await response.arrayBuffer());
       const [pdf, pages] = await Promise.all([
-        makeOfficial(original, { schoolName, nameFields, shrink }, logo),
+        makeOfficial(original, { nameFields, shrink }, logo),
         measureOfficial(original),
       ]);
       if (cancelled) return;
@@ -54,7 +53,7 @@ export function PaperPreview({
       cancelled = true;
       clear();
     };
-  }, [source, logo, schoolName, nameFields, shrink]);
+  }, [source, logo, nameFields, shrink]);
 
   const overlapped = made?.overlapped ?? [];
   return (

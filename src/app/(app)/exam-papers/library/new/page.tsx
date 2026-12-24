@@ -20,7 +20,7 @@ export default async function NewPaperPage({
     <div className="max-w-3xl">
       <PageHeader
         title="시험지 올리기"
-        description={`${book.name}의 공식 시험지에 월드프렙 로고와 학원 이름을 넣습니다. 시험지 내용은 바뀌지 않습니다.`}
+        description={`${book.name}의 공식 시험지에 월드프렙 로고를 넣습니다. 시험지 내용은 바뀌지 않습니다.`}
         back={{ href: `/exam-papers/library?book=${book.id}`, label: book.name }}
       />
       {can(role, "papers") ? (

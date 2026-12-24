@@ -92,7 +92,7 @@ export async function makeOfficial(
     import("./paper-pdf"),
   ]);
   const [{ bytes }, png] = await Promise.all([loadFonts(), logoPng(logo)]);
-  return addHeader(original, options, { ...bytes, logo: png });
+  return addHeader(original, options, { regular: bytes.regular, logo: png });
 }
 
 export type PageImage = { url: string; landscape: boolean };

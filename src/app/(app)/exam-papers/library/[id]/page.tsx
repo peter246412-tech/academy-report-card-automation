@@ -6,7 +6,7 @@ import { ViewOnly } from "@/components/app/view-only";
 import { getRole } from "@/lib/auth/viewer";
 import { can } from "@/lib/config/staff";
 import { getExamPaper } from "@/lib/data/exam-papers";
-import { getOutputSettings, listOutputImages } from "@/lib/data/settings";
+import { listOutputImages } from "@/lib/data/settings";
 import { getTextbook } from "@/lib/data/textbooks";
 import { paperTitle } from "@/lib/textbooks/papers";
 import { deleteExamPaper } from "../actions";
@@ -27,10 +27,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function PaperPage({ params }: Props) {
-  const [found, role, settings, images] = await Promise.all([
+  const [found, role, images] = await Promise.all([
     params.then(({ id }) => load(id)),
     getRole(),
-    getOutputSettings(),
     listOutputImages(),
   ]);
   if (!found) notFound();
@@ -74,7 +73,6 @@ export default async function PaperPage({ params }: Props) {
         key={paper.updated_at}
         source={`/exam-papers/library/${paper.id}/file`}
         fileName={`${book.name} ${title}`}
-        schoolName={settings.value.schoolName}
         logo={images.logo ?? "/report-logo.png"}
         nameFields={paper.name_fields}
         shrink={paper.shrink}

@@ -23,12 +23,11 @@ const A4 = { width: 595.28, height: 841.89 };
 const FONT = "node_modules/pretendard/dist/public/static/alternative/Pretendard";
 let assets: HeaderAssets;
 beforeAll(async () => {
-  const [regular, bold, logo] = await Promise.all([
+  const [regular, logo] = await Promise.all([
     readFile(`${FONT}-Regular.ttf`),
-    readFile(`${FONT}-Bold.ttf`),
     readFile("public/report-logo.png"),
   ]);
-  assets = { regular, bold, logo };
+  assets = { regular, logo };
 });
 
 // 지어낸 문제다.
@@ -69,7 +68,7 @@ async function read(bytes: Uint8Array) {
   }
   return pages;
 }
-const OPTIONS = { schoolName: "가상학원", nameFields: "first", shrink: false } as const;
+const OPTIONS = { nameFields: "first", shrink: false } as const;
 const find = (page: Awaited<ReturnType<typeof read>>[number], text: string) =>
   page.texts.find((item) => item.text === text)!;
 
@@ -81,15 +80,14 @@ describe("머리글 얹기", () => {
     after.forEach((page, index) => {
       expect(page.texts.map((item) => item.text)).toEqual([
         ...TEXTS,
-        "가상학원",
         ...(index === 0 ? ["점수", "날짜", "이름"] : []),
       ]);
       for (const text of TEXTS) {
         expect(find(page, text).x).toBeCloseTo(find(before[index], text).x, 1);
         expect(find(page, text).y).toBeCloseTo(find(before[index], text).y, 1);
       }
-      expect(find(page, "가상학원").y).toBeLessThan(HEADER_HEIGHT);
     });
+    expect(find(after[0], "이름").y).toBeLessThan(HEADER_HEIGHT);
   });
 
   it.each([
@@ -122,8 +120,8 @@ describe("머리글 얹기", () => {
         expect(to.x).toBeCloseTo(from.x * scale + x, 0);
         expect(to.y).toBeCloseTo(sheet.height - y - (before.height - from.y) * scale, 0);
       }
-      const name = find(after, "가상학원");
-      expect(name.x).toBeLessThan(200);
+      const name = find(after, "이름");
+      expect(name.x).toBeGreaterThan(sheet.width - 340);
       expect(name.y).toBeLessThan(HEADER_HEIGHT);
       if (shrink) expect(sheet.height - y - before.height * scale).toBeCloseTo(HEADER_HEIGHT, 5);
     }
@@ -131,13 +129,13 @@ describe("머리글 얹기", () => {
 
   it("원본에 남은 설정이 머리글에 섞이지 않고, 빈 쪽도 된다", async () => {
     const [page] = await read(await addHeader(await makePaper([{}], true), OPTIONS, assets));
-    expect(find(page, "가상학원").y).toBeLessThan(HEADER_HEIGHT);
-    expect(find(page, "가상학원").x).toBeGreaterThan(100);
+    expect(find(page, "이름").y).toBeLessThan(HEADER_HEIGHT);
+    expect(find(page, "이름").x).toBeGreaterThan(100);
 
     const blank = await PDFDocument.create();
     blank.addPage();
     const [only] = await read(await addHeader(await blank.save(), OPTIONS, assets));
-    expect(find(only, "가상학원")).toBeDefined();
+    expect(find(only, "이름")).toBeDefined();
   });
 
   it("쪽에 붙은 메모와 링크도 함께 옮긴다", async () => {
